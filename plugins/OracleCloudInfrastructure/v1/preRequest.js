@@ -106,9 +106,25 @@ function readPrivateKey(raw) {
     return match[1] ? pkcs1ToPkcs8(der) : der;
 }
 
+// --- settings ----------------------------------------------------------------------
+
+// A data source resolves scriptingVariables once, when it is created, so editing a
+// field later never reaches `secrets`. Prefer the live value from the data source
+// config, and fall back to the scripting variable. Autocomplete fields arrive as
+// { value, label } objects. Encrypted fields arrive still encrypted, so those fall
+// back too.
+const liveConfig = context.dataSources?.[0] ?? {};
+function setting(name) {
+    const live = [].concat(liveConfig[name] ?? []).map((v) => (v && v.value) || v)[0];
+    if (typeof live === "string" && live.trim() && !live.startsWith("squp_encrypted")) {
+        return live;
+    }
+    return String(secrets[name] ?? "");
+}
+
 // --- route -------------------------------------------------------------------------
 
-const homeRegion = String(secrets.homeRegion || "").trim().toLowerCase();
+const homeRegion = setting("homeRegion").trim().toLowerCase();
 const segments = url.pathname.replace(/\/{2,}/g, "/").split("/");
 const [, service, regionSegment, ...rest] = segments;
 
@@ -132,7 +148,7 @@ url.pathname = `/${rest.join("/")}`;
 
 // --- sign --------------------------------------------------------------------------
 
-const pkcs8 = readPrivateKey(secrets.privateKey);
+const pkcs8 = readPrivateKey(setting("privateKey"));
 if (typeof pkcs8 === "string") {
     api.report.error(pkcs8);
     return;
@@ -205,8 +221,8 @@ for (const [name, value] of signed) {
     }
 }
 
-const keyId = [secrets.tenancyOcid, secrets.userOcid, secrets.fingerprint]
-    .map((part) => String(part || "").trim())
+const keyId = ["tenancyOcid", "userOcid", "fingerprint"]
+    .map((name) => setting(name).trim())
     .join("/");
 
 headers["authorization"] =

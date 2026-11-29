@@ -51,20 +51,21 @@ On save, the plugin signs a request for the tenancy's details. A failure means o
 
 - **Inventory** — compute instances, block and boot volumes, VCNs, subnets, load balancers, network load balancers, Autonomous Databases, DB systems, buckets, Kubernetes clusters, file systems, and Functions applications and functions, across every subscribed region, with their compartment, state and tags.
 - **Performance** — CPU, memory, disk, network and load for compute instances; requests, connections and backend health for load balancers; CPU, storage and sessions for Autonomous Databases; size, object count and requests for buckets; invocations and duration for functions; and any other OCI Monitoring metric.
-- **Alarms** — the current status of every Monitoring alarm, in every region.
-- **Cost and usage** — daily or monthly cost and usage by service, compartment, region, SKU or resource, plus budgets with actual and forecast spend.
+- **Alarms** — the current status of every Monitoring alarm, in every region, and of the alarms that target each resource.
+- **Cost and usage** — daily or monthly cost and usage by service, compartment, region, SKU, resource or tag, with an optional forecast, plus budgets with actual and forecast spend.
 
-The out-of-the-box dashboards include an **Overview** and a **Cost** dashboard, plus perspectives for each **Compartment**, **Region**, **Compute Instance**, **Load Balancer**, **Autonomous Database**, **Bucket** and **Function**.
+The out-of-the-box dashboards include an **Overview** and a **Cost** dashboard, plus perspectives for each **Compartment**, **Region**, **Compute Instance**, **Load Balancer**, **Autonomous Database**, **Bucket** and **Function**. Each resource perspective shows the alarms that target it, and the Autonomous Database perspective shows its used storage.
 
 ## Data streams
 
 - **Resources** — resources in a region, optionally filtered to compartment(s). Per region.
 - **Compartments** — active compartments, including nested ones. Account-wide.
 - **Instance Details** — live shape, OCPUs, memory, placement and state of a compute instance. Per instance.
+- **Autonomous Database Details** — live workload, version, compute, used and allocated storage, and state of an Autonomous Database. Per database.
 - **Metrics** — any OCI Monitoring metric by namespace and name, with an optional dimension filter and compartment. Per region.
 - **Instance Metrics**, **Load Balancer Metrics**, **Autonomous Database Metrics**, **Bucket Metrics**, **Function Metrics** — a chosen metric and statistic over time. Per object.
-- **Alarm Status** — current state, severity and trigger time of each alarm. Per region.
-- **Cost and Usage** — cost or usage grouped by up to four of service, compartment, region, SKU and resource, optionally filtered to compartments or resources. Account-wide.
+- **Alarm Status** — current state, severity and trigger time of each alarm, optionally filtered by status. Per region, or per resource for the alarms that target it.
+- **Cost and Usage** — cost or usage grouped by up to four of service, compartment, region, SKU and resource, and optionally by a tag (`namespace.key`), filtered to compartments or resources, with an optional forecast. Account-wide.
 - **Budgets** — each budget's amount, actual spend and forecast spend. Account-wide.
 
 ## What gets indexed
@@ -88,13 +89,14 @@ The out-of-the-box dashboards include an **Overview** and a **Cost** dashboard, 
 | **Functions Application** | Search (`functionsapplication`) | A Functions application. |
 | **Function** | Search (`functionsfunction`) | A function. |
 
-Resources are imported from every subscribed region, excluding terminated and deleted ones. Each carries its region, compartment, availability domain, state, creation time, and freeform and defined tags.
+Resources are imported from every subscribed region, excluding those that are terminated, deleted or being removed. Each carries its region, compartment, availability domain, state, creation time, and freeform and defined tags.
 
 ## Known limitations
 
 - **Commercial cloud only** — government and sovereign realms are not supported.
 - **Unencrypted keys only** — passphrase-protected private keys are rejected. Export an unencrypted copy with `openssl pkcs8 -topk8 -nocrypt -in key.pem -out key-unencrypted.pem`.
 - **Cost data is daily or monthly** — ranges up to 90 days are daily, longer ranges monthly, so cost timeframes start at the last 7 days. OCI can take up to 48 hours to report cost, so the most recent days may be incomplete.
+- **Cost forecasts need a daily range that runs to today** — the forecast is added only when the timeframe is 90 days or less and ends today. Actual cost then stops at the end of yesterday (UTC), where OCI's forecast starts.
 - **Cost by resource shows resource OCIDs** — OCI's cost data does not include resource names.
 - **Budget spend lags** — OCI recalculates budget spend periodically, so a new budget shows no actual or forecast spend at first.
 - **Metrics cover the last 90 days** — OCI Monitoring keeps 90 days of data, so metric timeframes stop at last month. New instances take a few minutes to start reporting.

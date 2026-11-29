@@ -1,7 +1,7 @@
 {
     "name": "costAndUsage",
     "displayName": "Cost and Usage",
-    "description": "Cost or usage for the tenancy, grouped by service, compartment, region, SKU or resource",
+    "description": "Cost or usage for the tenancy, grouped by service, compartment, region, SKU, resource or tag, with an optional forecast",
     "tags": [
         "Cost"
     ],
@@ -9,21 +9,44 @@
     "config": {
         "httpMethod": "post",
         "endpointPath": "usageapi/home/20200107/usage",
+        "getArgs": [
+            {
+                "key": "limit",
+                "value": "1000"
+            }
+        ],
         "postBody": {
             "tenantId": "{{dataSource.tenancyOcid.trim()}}",
-            "granularity": "{{ (()=>{const t=typeof timeframe!=='undefined'&&timeframe&&timeframe.unixStart&&timeframe.unixEnd?timeframe:null;const e0=t?+t.unixEnd:Math.floor(Date.now()/1000);const s0=t?+t.unixStart:e0-604800;const D=86400;const ds=Math.floor(s0/D)*D;const de=Math.ceil(e0/D)*D;const daily=(de-ds)/D<=90;const a=new Date(s0*1000);const b=new Date(e0*1000);const ms=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1);const mb=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),1);const me=(b.getTime()===mb)?mb:Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,1);return daily?'DAILY':'MONTHLY';})() }}",
-            "timeUsageStarted": "{{ (()=>{const t=typeof timeframe!=='undefined'&&timeframe&&timeframe.unixStart&&timeframe.unixEnd?timeframe:null;const e0=t?+t.unixEnd:Math.floor(Date.now()/1000);const s0=t?+t.unixStart:e0-604800;const D=86400;const ds=Math.floor(s0/D)*D;const de=Math.ceil(e0/D)*D;const daily=(de-ds)/D<=90;const a=new Date(s0*1000);const b=new Date(e0*1000);const ms=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1);const mb=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),1);const me=(b.getTime()===mb)?mb:Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,1);return new Date((daily?ds:ms/1000)*1000).toISOString();})() }}",
-            "timeUsageEnded": "{{ (()=>{const t=typeof timeframe!=='undefined'&&timeframe&&timeframe.unixStart&&timeframe.unixEnd?timeframe:null;const e0=t?+t.unixEnd:Math.floor(Date.now()/1000);const s0=t?+t.unixStart:e0-604800;const D=86400;const ds=Math.floor(s0/D)*D;const de=Math.ceil(e0/D)*D;const daily=(de-ds)/D<=90;const a=new Date(s0*1000);const b=new Date(e0*1000);const ms=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1);const mb=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),1);const me=(b.getTime()===mb)?mb:Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,1);return new Date((daily?de:me/1000)*1000).toISOString();})() }}",
+            "granularity": "{{ (()=>{const t=timeframe&&timeframe.unixStart&&timeframe.unixEnd?timeframe:null;const e0=t?+t.unixEnd:Math.floor(Date.now()/1000);const s0=t?+t.unixStart:e0-604800;const D=86400;const ds=Math.floor(s0/D)*D;const de=Math.ceil(e0/D)*D;const daily=(de-ds)/D<=90;const a=new Date(s0*1000);const b=new Date(e0*1000);const ms=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1)/1000;const mb=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),1);const me=(b.getTime()===mb?mb:Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,1))/1000;const today=Math.floor(Date.now()/1000/D)*D;const fc=daily&&ds<today-D&&de>today&&String([].concat(includeForecast)[0])==='true'?Math.min(Math.max(Math.round(Number([].concat(forecastDays)[0]))||30,1),365):0;const end=fc?today-D:de;return daily?'DAILY':'MONTHLY';})() }}",
+            "timeUsageStarted": "{{ (()=>{const t=timeframe&&timeframe.unixStart&&timeframe.unixEnd?timeframe:null;const e0=t?+t.unixEnd:Math.floor(Date.now()/1000);const s0=t?+t.unixStart:e0-604800;const D=86400;const ds=Math.floor(s0/D)*D;const de=Math.ceil(e0/D)*D;const daily=(de-ds)/D<=90;const a=new Date(s0*1000);const b=new Date(e0*1000);const ms=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1)/1000;const mb=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),1);const me=(b.getTime()===mb?mb:Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,1))/1000;const today=Math.floor(Date.now()/1000/D)*D;const fc=daily&&ds<today-D&&de>today&&String([].concat(includeForecast)[0])==='true'?Math.min(Math.max(Math.round(Number([].concat(forecastDays)[0]))||30,1),365):0;const end=fc?today-D:de;return new Date((daily?ds:ms)*1000).toISOString();})() }}",
+            "timeUsageEnded": "{{ (()=>{const t=timeframe&&timeframe.unixStart&&timeframe.unixEnd?timeframe:null;const e0=t?+t.unixEnd:Math.floor(Date.now()/1000);const s0=t?+t.unixStart:e0-604800;const D=86400;const ds=Math.floor(s0/D)*D;const de=Math.ceil(e0/D)*D;const daily=(de-ds)/D<=90;const a=new Date(s0*1000);const b=new Date(e0*1000);const ms=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1)/1000;const mb=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),1);const me=(b.getTime()===mb?mb:Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,1))/1000;const today=Math.floor(Date.now()/1000/D)*D;const fc=daily&&ds<today-D&&de>today&&String([].concat(includeForecast)[0])==='true'?Math.min(Math.max(Math.round(Number([].concat(forecastDays)[0]))||30,1),365):0;const end=fc?today-D:de;return new Date((daily?end:me)*1000).toISOString();})() }}",
             "queryType": "{{queryType || 'COST'}}",
             "isAggregateByTime": false,
-            "compartmentDepth": "{{ [].concat(groupBy || []).map((g) => g && g.value || g).includes('compartmentName') ? 6 : null }}",
-            "groupBy": "{{ (() => { const g = [].concat(groupBy || []).map((x) => x && x.value || x).filter(Boolean); const d = (g.length ? g : ['service']).slice(0, 4); return d.concat(['currency', 'unit'].filter((x) => !d.includes(x))).slice(0, 4); })() }}",
-            "filter": "{{ (() => { const ids = (o) => [].concat(o || []).map((c) => [].concat(c.rawId)[0]).filter(Boolean); const mk = (k, o) => ids(o).length ? { operator: 'OR', dimensions: ids(o).map((v) => ({ key: k, value: v })) } : null; const f = [mk('compartmentId', compartment), mk('resourceId', resource)].filter(Boolean); return f.length ? { operator: 'AND', filters: f } : null; })() }}"
+            "compartmentDepth": "{{ (() => { const tag=String([].concat(groupByTag||[])[0]||'').trim();const i=tag.indexOf('.');const hasTag=i>0&&i<tag.length-1; return !hasTag && [].concat(groupBy || []).map((g) => g && g.value || g).includes('compartmentName') ? 6 : null; })() }}",
+            "groupBy": "{{ (() => { const tag=String([].concat(groupByTag||[])[0]||'').trim();const i=tag.indexOf('.');const hasTag=i>0&&i<tag.length-1; if (hasTag) { return []; } const g = [].concat(groupBy || []).map((x) => x && x.value || x).filter(Boolean); const d = (g.length ? g : ['service']).slice(0, 4); return d.concat(['currency', 'unit'].filter((x) => !d.includes(x))).slice(0, 4); })() }}",
+            "groupByTag": "{{ (() => { const tag=String([].concat(groupByTag||[])[0]||'').trim();const i=tag.indexOf('.');const hasTag=i>0&&i<tag.length-1; return hasTag ? [{ namespace: tag.slice(0, i), key: tag.slice(i + 1) }] : null; })() }}",
+            "filter": "{{ (() => { const ids = (o) => [].concat(o || []).map((c) => [].concat(c.rawId)[0]).filter(Boolean); const mk = (k, o) => ids(o).length ? { operator: 'OR', dimensions: ids(o).map((v) => ({ key: k, value: v })) } : null; const f = [mk('compartmentId', compartment), mk('resourceId', resource)].filter(Boolean); return f.length ? { operator: 'AND', filters: f } : null; })() }}",
+            "forecast": "{{ (()=>{const t=timeframe&&timeframe.unixStart&&timeframe.unixEnd?timeframe:null;const e0=t?+t.unixEnd:Math.floor(Date.now()/1000);const s0=t?+t.unixStart:e0-604800;const D=86400;const ds=Math.floor(s0/D)*D;const de=Math.ceil(e0/D)*D;const daily=(de-ds)/D<=90;const a=new Date(s0*1000);const b=new Date(e0*1000);const ms=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1)/1000;const mb=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),1);const me=(b.getTime()===mb?mb:Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,1))/1000;const today=Math.floor(Date.now()/1000/D)*D;const fc=daily&&ds<today-D&&de>today&&String([].concat(includeForecast)[0])==='true'?Math.min(Math.max(Math.round(Number([].concat(forecastDays)[0]))||30,1),365):0;const end=fc?today-D:de;return fc?{forecastType:'BASIC',timeForecastStarted:new Date((end)*1000).toISOString(),timeForecastEnded:new Date((end+fc*D)*1000).toISOString()}:null;})() }}"
         },
         "paging": {
-            "mode": "none"
+            "mode": "token",
+            "pageSize": {
+                "realm": "none"
+            },
+            "in": {
+                "realm": "header",
+                "path": "opc-next-page"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page"
+            }
         },
-        "pathToData": "items"
+        "pathToData": "items",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/ociError.js"
+        }
     },
     "matches": "none",
     "ui": [
@@ -103,6 +126,38 @@
                     ]
                 }
             }
+        },
+        {
+            "type": "text",
+            "name": "groupByTag",
+            "label": "Group by tag",
+            "placeholder": "Oracle-Tags.CreatedBy",
+            "help": "Groups by a defined or freeform tag, entered as `namespace.key`, in place of the **Group by** choices."
+        },
+        {
+            "type": "toggle",
+            "name": "includeForecast",
+            "label": "Add forecast",
+            "defaultValue": false,
+            "help": "Adds OCI's forecast from today, when the timeframe runs to today and is 90 days or less. Actual cost then ends yesterday (UTC)."
+        },
+        {
+            "type": "fieldGroup",
+            "visible": {
+                "includeForecast": "true"
+            },
+            "fields": [
+                {
+                    "type": "number",
+                    "name": "forecastDays",
+                    "label": "Forecast days",
+                    "defaultValue": 30,
+                    "validation": {
+                        "min": 1,
+                        "max": 365
+                    }
+                }
+            ]
         }
     ],
     "metadata": [
@@ -179,6 +234,22 @@
             "name": "resourceName",
             "displayName": "Resource",
             "shape": "string"
+        },
+        {
+            "name": "tags",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ],
+            "valueExpression": "{{ (() => { let v = $['tags']; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = []; } } return JSON.stringify([].concat(v || []).map((t) => (t && typeof t === 'object' ? t.namespace + '.' + t.key + '=' + t.value : t))); })() }}"
+        },
+        {
+            "name": "isForecast",
+            "displayName": "Forecast",
+            "shape": "boolean"
         }
     ],
     "timeframes": [

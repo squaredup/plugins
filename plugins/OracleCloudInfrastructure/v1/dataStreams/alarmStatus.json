@@ -1,14 +1,14 @@
 {
     "name": "alarmStatus",
     "displayName": "Alarm Status",
-    "description": "Current status of Monitoring alarms in the tenancy (including all compartments) for a region",
+    "description": "Current status of Monitoring alarms in a region, or of the alarms that target one resource (including all compartments)",
     "tags": [
         "Alerts"
     ],
     "baseDataSourceName": "httpRequestScopedSingle",
     "config": {
         "httpMethod": "get",
-        "endpointPath": "telemetry/{{object.rawId}}/20180401/alarms/status",
+        "endpointPath": "telemetry/{{ [].concat(object.region || object.rawId)[0] }}/20180401/alarms/status",
         "getArgs": [
             {
                 "key": "compartmentId",
@@ -17,6 +17,10 @@
             {
                 "key": "compartmentIdInSubtree",
                 "value": "true"
+            },
+            {
+                "key": "resourceId",
+                "value": "{{ object.region ? [].concat(object.rawId)[0] : null }}"
             }
         ],
         "paging": {
@@ -35,16 +39,55 @@
                 "path": "page"
             }
         },
-        "postRequestScript": "alarmStatus.js"
+        "postRequestScript": "alarmStatus.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/ociError.js"
+        }
     },
     "matches": {
         "sourceType": {
             "type": "oneOf",
             "values": [
-                "Region"
+                "Region",
+                "Compute Instance",
+                "Load Balancer",
+                "Network Load Balancer",
+                "Autonomous Database",
+                "DB System",
+                "Bucket",
+                "Function",
+                "Kubernetes Cluster"
             ]
         }
     },
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "statuses",
+            "label": "Status",
+            "isMulti": true,
+            "defaultValue": [
+                "FIRING",
+                "OK",
+                "SUSPENDED"
+            ],
+            "options": [
+                {
+                    "value": "FIRING",
+                    "label": "Firing"
+                },
+                {
+                    "value": "OK",
+                    "label": "OK"
+                },
+                {
+                    "value": "SUSPENDED",
+                    "label": "Suspended"
+                }
+            ]
+        }
+    ],
     "metadata": [
         {
             "name": "id",

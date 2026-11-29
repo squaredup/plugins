@@ -1,7 +1,7 @@
 {
     "name": "resources",
     "displayName": "Resources",
-    "description": "Compute, storage, network, database, container and serverless resources in a region (excludes terminated and deleted resources)",
+    "description": "Compute, storage, network, database, container and serverless resources in a region (excludes resources that are terminated, deleted or being removed)",
     "tags": [
         "Infrastructure"
     ],
@@ -11,7 +11,7 @@
         "endpointPath": "query/{{object.rawId}}/20180409/resources",
         "postBody": {
             "type": "Structured",
-            "query": "query instance, volume, bootvolume, vcn, subnet, loadbalancer, networkloadbalancer, autonomousdatabase, dbsystem, bucket, clusterscluster, filesystem, functionsapplication, functionsfunction resources where lifecycleState != 'TERMINATED' && lifecycleState != 'DELETED'{{ [].concat(compartment || []).length ? ' && (' + [].concat(compartment).map((c) => \"compartmentId = '\" + [].concat(c.rawId)[0] + \"'\").join(' || ') + ')' : '' }}",
+            "query": "query instance, volume, bootvolume, vcn, subnet, loadbalancer, networkloadbalancer, autonomousdatabase, dbsystem, bucket, clusterscluster, filesystem, functionsapplication, functionsfunction resources where lifecycleState != 'TERMINATED' && lifecycleState != 'DELETED' && lifecycleState != 'TERMINATING' && lifecycleState != 'DELETING'{{ [].concat(compartment || []).length ? ' && (' + [].concat(compartment).map((c) => \"compartmentId = '\" + [].concat(c.rawId)[0] + \"'\").join(' || ') + ')' : '' }}",
             "matchingContextType": "NONE"
         },
         "paging": {
@@ -30,7 +30,11 @@
                 "path": "page"
             }
         },
-        "postRequestScript": "resources.js"
+        "postRequestScript": "resources.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/ociError.js"
+        }
     },
     "matches": {
         "sourceType": {
