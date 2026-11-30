@@ -1,7 +1,8 @@
 // Copilot data spans several Microsoft APIs, and Entra issues a separate client-credentials
 // token for each one's audience. Each stream targets its API's own host, so the host picks
-// the audience. Tokens are cached in state until a minute before they expire, keyed by tenant,
-// app and host so a change of tenant or app registration never reuses another one's token.
+// the audience. Each environment's Dataverse host is an audience of its own. Tokens are cached
+// in state until a minute before they expire, keyed by tenant, app and host so a change of
+// tenant or app registration never reuses another one's token.
 const audiences = {
     "graph.microsoft.com": "https://graph.microsoft.com/.default",
     "management.azure.com": "https://management.azure.com/.default",
@@ -9,7 +10,8 @@ const audiences = {
     "api.bap.microsoft.com": "https://service.powerapps.com/.default",
 };
 
-const scope = audiences[url.host];
+const host = url.host.toLowerCase();
+const scope = audiences[host] ?? (host.endsWith(".dynamics.com") ? `https://${host}/.default` : undefined);
 if (!scope) {
     api.report.error(`No token audience is configured for ${url.host}`);
 }
