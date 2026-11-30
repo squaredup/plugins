@@ -11,15 +11,15 @@ You need the URL of your Device42 appliance and an **API client** (a client key 
 5. Copy the **Client Key** and the client secret into the fields below.
 6. If your Device42 appliance isn't reachable from the internet, turn on **Via relay agent** and choose the agent group of a [relay agent](https://docs.squaredup.com/features/connect-and-explore/relay-agents/configuring-an-agent-windows-platforms) that can reach it.
 
-> ⚠️ **Internal certificates and relay agents.** If the appliance uses a certificate from an internal CA, or doesn't send its intermediate certificate, the relay agent can fail with "unable to verify the first certificate", even with **Ignore certificate errors** on, because that setting doesn't yet apply to the plugin's token request. Fix the certificate chain on the appliance, or make the relay agent's Node.js trust it by setting the `NODE_EXTRA_CA_CERTS` environment variable on the relay agent service to a file containing the issuing and root certificates, then restart the service.
+> ⚠️ **Internal certificates.** If the appliance uses a certificate from an internal CA, or doesn't send its intermediate certificate, setup fails with "unable to verify the first certificate". Turn on **Ignore certificate errors**, or, to keep certificate checks on, fix the chain on the appliance or make the relay agent trust it: set the `NODE_EXTRA_CA_CERTS` environment variable on the relay agent service to a file containing the issuing and root certificates, then restart the service.
 
 ## Configuration fields
 
 | Field | What it is | Where to find it | Required |
 | --- | --- | --- | --- |
 | **Device42 URL** | The address of your Device42 appliance, for example `https://device42.example.com`. | The address you use to sign in to Device42. | Yes |
-| **API Client Key** | Identifies the API client. The plugin exchanges the key and secret for a short-lived token. | Device42 → **Resources > Secrets > API Clients** → **Client Key**. | Yes |
-| **API Client Secret** | The secret shown when the API client was created. | Shown once when you create the API client. | Yes |
+| **API client key** | Identifies the API client. The plugin exchanges the key and secret for a short-lived token. | Device42 → **Resources > Secrets > API Clients** → **Client Key**. | Yes |
+| **API client secret** | The secret shown when the API client was created. | Shown once when you create the API client. | Yes |
 
 When you save, the plugin fetches one building from Device42. If that fails, check the URL, that the API client is **Active** and not **Locked**, and that its resource owner can view buildings.
 
