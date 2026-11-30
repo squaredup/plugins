@@ -10,8 +10,9 @@
 // One resource can still return several streams, e.g. a bucket with standard and archive
 // tiers, or function responses grouped by responseType. "series" names each one by
 // adding the dimension values that differ between that resource's streams, so charts
-// can tell them apart. The dimensions already held in their own columns are dropped
-// from each row to keep tenancy-wide responses small.
+// can tell them apart. Per-object rows keep the remaining dimensions; tenancy-wide rows
+// (scoped to a Region) leave them out, because one series per resource for hundreds of
+// resources would otherwise exceed SquaredUp's response size.
 
 const first = (value) => [].concat(value ?? [])[0];
 
@@ -44,20 +45,22 @@ const streams = (Array.isArray(data) ? data : []).map((series) => {
     return { series, resourceId, resourceName, dimensions };
 });
 
-// Dimension keys whose values differ between streams of the same resource.
-const varying = {};
+// Dimension keys whose values differ between streams of the same resource. A Map, so a
+// custom metric's resourceId such as "constructor" can't collide with inherited keys.
+const byResource = new Map();
 for (const s of streams) {
     const key = String(s.resourceId);
-    (varying[key] = varying[key] || []).push(s.dimensions);
+    byResource.set(key, [...(byResource.get(key) || []), s.dimensions]);
 }
-for (const key of Object.keys(varying)) {
-    const list = varying[key];
+const varying = new Map();
+for (const [key, list] of byResource) {
     const keys = [...new Set(list.flatMap((d) => Object.keys(d)))];
-    varying[key] = list.length > 1 ? keys.filter((k) => new Set(list.map((d) => d[k])).size > 1) : [];
+    varying.set(key, list.length > 1 ? keys.filter((k) => new Set(list.map((d) => d[k])).size > 1) : []);
 }
+const perObject = Boolean(scope?.region);
 
 result = streams.flatMap(({ series, resourceId, resourceName, dimensions }) => {
-    const parts = varying[String(resourceId)].map((k) => dimensions[k]).filter((v) => v != null && v !== "");
+    const parts = varying.get(String(resourceId)).map((k) => dimensions[k]).filter((v) => v != null && v !== "");
     const label = parts.length ? `${resourceName} (${parts.join(" / ")})` : resourceName;
 
     return (series.aggregatedDatapoints || []).map((point) => ({
@@ -70,6 +73,6 @@ result = streams.flatMap(({ series, resourceId, resourceName, dimensions }) => {
         resourceName,
         series: label,
         region,
-        dimensions
+        ...(perObject ? { dimensions } : {})
     }));
 });

@@ -103,7 +103,7 @@ Resources are imported from every subscribed region, excluding those that are te
 - **Metrics cover the last 90 days** — OCI Monitoring keeps 90 days of data, so metric timeframes stop at last month. New instances take a few minutes to start reporting.
 - **Functions metrics in the Metrics stream** — tenancy-wide queries for the `oci_faas` namespace return no data; choose the function's compartment, or use **Function Metrics**.
 - **Bucket size metrics are hourly** — **Bucket Metrics** timeframes start at the last 24 hours.
-- **Tenancy-wide metrics return one series per resource** — the **Metrics** stream uses coarser intervals for longer timeframes (15 minutes for the last 24 hours) to stay within SquaredUp's response size. In tenancies with hundreds of resources, filter by compartment or dimension.
+- **Tenancy-wide metrics return one series per resource** — the **Metrics** stream returns at most about 60 points per series (30-minute intervals for the last 24 hours, 3-hour for the last 7 days) and no dimensions, to stay within SquaredUp's response size. Beyond about 250 resources, filter by compartment or dimension.
 - **Quantity is empty when grouping cost by tag** — OCI does not allow grouping by unit alongside a tag, and quantities in different units cannot be added up.
 - **Compartment filters are not recursive** — filtering resources or cost to a compartment excludes its child compartments.
 - **Saved data sources keep their original setup script** — after a plugin update, open the data source and click **Save** to pick up changes to request signing.
