@@ -1,0 +1,139 @@
+{
+    "name": "tableQuery",
+    "displayName": "Table Query",
+    "description": "Rows from any Dataverse table, with optional column selection, OData filter, sort order and row limit",
+    "tags": [
+        "Tables"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "baseUrl": "{{object.dataverseUrl}}",
+        "endpointPath": "api/data/v9.2/{{table.trim()}}",
+        "headers": [
+            {
+                "key": "Accept",
+                "value": "application/json"
+            },
+            {
+                "key": "OData-MaxVersion",
+                "value": "4.0"
+            },
+            {
+                "key": "OData-Version",
+                "value": "4.0"
+            },
+            {
+                "key": "Prefer",
+                "value": "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\",odata.maxpagesize=500"
+            }
+        ],
+        "getArgs": [
+            {
+                "key": "$select",
+                "value": "{{ select && select.trim() ? select.split(',').map((c) => c.trim()).filter(Boolean).join(',') : null }}"
+            },
+            {
+                "key": "$filter",
+                "value": "{{ [filter && filter.trim() ? '(' + filter.trim() + ')' : null, dateColumn && dateColumn.trim() ? '(' + dateColumn.trim() + ' ge ' + timeframe.start + ' and ' + dateColumn.trim() + ' le ' + timeframe.end + ')' : null].filter(Boolean).join(' and ') || null }}"
+            },
+            {
+                "key": "$orderby",
+                "value": "{{ orderBy && orderBy.trim() ? orderBy.trim() : null }}"
+            },
+            {
+                "key": "$top",
+                "value": "{{ top ? String(top) : null }}"
+            }
+        ],
+        "postRequestScript": "dataverseRows.js",
+        "paging": {
+            "mode": "nextUrl",
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "equals",
+            "value": "Environment"
+        },
+        "dataverseUrl": {
+            "type": "contains",
+            "value": ".dynamics.com"
+        }
+    },
+    "ui": [
+        {
+            "type": "text",
+            "name": "table",
+            "label": "Table",
+            "placeholder": "accounts",
+            "help": "Use the table's entity set name, the plural name the **Tables** data stream lists, such as `accounts` or `incidents`.",
+            "validation": {
+                "required": true
+            }
+        },
+        {
+            "type": "text",
+            "name": "select",
+            "label": "Columns",
+            "placeholder": "name,createdon,statuscode",
+            "help": "Comma-separated column logical names. Leave empty for every column."
+        },
+        {
+            "type": "text",
+            "name": "filter",
+            "label": "Filter",
+            "placeholder": "statecode eq 0",
+            "help": "Supports the [OData filter syntax](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/query/filter-rows)."
+        },
+        {
+            "type": "text",
+            "name": "orderBy",
+            "label": "Sort order",
+            "placeholder": "createdon desc"
+        },
+        {
+            "type": "number",
+            "name": "top",
+            "label": "Row limit",
+            "placeholder": "500",
+            "validation": {
+                "min": 1
+            }
+        },
+        {
+            "type": "text",
+            "name": "dateColumn",
+            "label": "Date column",
+            "placeholder": "createdon",
+            "help": "Applies the tile's timeframe to this column. Leave empty to ignore the timeframe.",
+            "tileEditorStep": [
+                "Timeframe"
+            ]
+        }
+    ],
+    "timeframes": true,
+    "manualConfigApply": true,
+    "metadata": [
+        {
+            "name": "environment",
+            "displayName": "Environment",
+            "shape": "string",
+            "sourceId": "environmentId",
+            "sourceType": "Environment"
+        },
+        {
+            "name": "environmentId",
+            "displayName": "Environment ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "pattern": ".*"
+        }
+    ]
+}
