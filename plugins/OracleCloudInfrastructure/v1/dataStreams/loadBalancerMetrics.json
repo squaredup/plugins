@@ -17,7 +17,7 @@
         ],
         "postBody": {
             "namespace": "oci_lbaas",
-            "query": "{{ metric || 'HttpRequests' }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
+            "query": "{{ metric || 'HttpRequests' }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"{{ ['HttpRequests', 'ActiveConnections', 'BytesReceived', 'BytesSent'].includes(metric || 'HttpRequests') ? ', lbComponent = \"loadBalancer\"}.grouping()' : '}' }}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
             "startTime": "{{timeframe.start}}",
             "endTime": "{{timeframe.end}}",
             "resolution": "{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}"
@@ -67,8 +67,8 @@
                     "label": "Unhealthy backend servers (count)"
                 },
                 {
-                    "value": "HealthyBackendServers",
-                    "label": "Healthy backend servers (count)"
+                    "value": "BackendServers",
+                    "label": "Backend servers (count)"
                 },
                 {
                     "value": "HttpResponses2xx",
@@ -149,6 +149,12 @@
             "displayName": "Resource",
             "shape": "string",
             "role": "label"
+        },
+        {
+            "name": "series",
+            "displayName": "Series",
+            "shape": "string",
+            "visible": false
         },
         {
             "name": "resourceId",

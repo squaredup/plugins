@@ -17,7 +17,7 @@
         ],
         "postBody": {
             "namespace": "oci_faas",
-            "query": "{{ metric || 'FunctionInvocationCount' }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
+            "query": "{{ metric || 'FunctionInvocationCount' }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"}.{{ (metric || 'FunctionInvocationCount') === 'FunctionResponseCount' ? 'groupBy(responseType)' : 'grouping()' }}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
             "startTime": "{{timeframe.start}}",
             "endTime": "{{timeframe.end}}",
             "resolution": "{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}"
@@ -59,12 +59,8 @@
                     "label": "Responses (count)"
                 },
                 {
-                    "value": "FunctionAllocatedProvisionedConcurrency",
-                    "label": "Allocated provisioned concurrency (units)"
-                },
-                {
-                    "value": "FunctionProvisionedConcurrencyRequests",
-                    "label": "Provisioned concurrency requests (count)"
+                    "value": "AllocatedProvisionedConcurrency",
+                    "label": "Allocated provisioned concurrency (MB)"
                 }
             ]
         },
@@ -129,6 +125,12 @@
             "displayName": "Resource",
             "shape": "string",
             "role": "label"
+        },
+        {
+            "name": "series",
+            "displayName": "Series",
+            "shape": "string",
+            "visible": false
         },
         {
             "name": "resourceId",

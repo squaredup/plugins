@@ -33,7 +33,7 @@ The plugin authenticates with an OCI **API signing key** belonging to a user wit
     | `read usage-budgets` | Budgets. |
 
 4. Open the user's details page, go to **API keys** and click **Add API key**. Choose **Generate API key pair**, click **Download private key**, then click **Add**. See [Required keys and OCIDs](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/apisigningkey.htm).
-5. Copy the values from the **Configuration file preview** that OCI shows into the fields below, and paste the contents of the downloaded private key file into **Private key**.
+5. Copy the values from the **Configuration file preview** that OCI shows into the fields below, and paste the contents of the downloaded private key file into **Private key**. The preview's `region` is the region the Console was showing, which may not be the home region, so check **Home region** against **Tenancy details**.
 
 ## Configuration fields
 
@@ -43,7 +43,7 @@ The plugin authenticates with an OCI **API signing key** belonging to a user wit
 | **User OCID** | The user the API key belongs to. | `user` in the **Configuration file preview**. | Yes |
 | **Fingerprint** | Identifies which of the user's API keys signs requests. | `fingerprint` in the **Configuration file preview**, or next to the key under **API keys**. | Yes |
 | **Private key** | The private half of the API key, used to sign every request. Paste the whole file, including the `BEGIN` and `END` lines. Passphrase-protected keys are not supported. | The `.pem` file downloaded when the key was added. | Yes |
-| **Home region** | The tenancy's home region. Cost, budget and identity requests are sent here; inventory, metrics and alarms cover every subscribed region. | `region` in the **Configuration file preview**, or **Governance & Administration → Tenancy details → Home region**. | Yes |
+| **Home region** | The tenancy's home region. Cost, budget and identity requests are sent here; inventory, metrics and alarms cover every subscribed region. | **Governance & Administration → Tenancy details → Home region**. The preview's `region` matches only if the Console was showing the home region. | Yes |
 
 On save, the plugin signs a request for the tenancy's details. A failure means one of the five values doesn't match the API key, or the key hasn't been added to the user.
 
@@ -63,9 +63,9 @@ The out-of-the-box dashboards include an **Overview** and a **Cost** dashboard, 
 - **Instance Details** — live shape, OCPUs, memory, placement and state of a compute instance. Per instance.
 - **Autonomous Database Details** — live workload, version, compute, storage limit, used and allocated storage, and state of an Autonomous Database. Per database.
 - **Metrics** — any OCI Monitoring metric by namespace and name, with an optional dimension filter and compartment. Per region.
-- **Instance Metrics**, **Load Balancer Metrics**, **Autonomous Database Metrics**, **Bucket Metrics**, **Function Metrics** — a chosen metric and statistic over time. Per object.
+- **Instance Metrics**, **Load Balancer Metrics**, **Autonomous Database Metrics**, **Bucket Metrics**, **Function Metrics** — a chosen metric and statistic over time. Per object. Function metrics combine all of a function's streams (responses are split by response type), and load balancer traffic and connection metrics combine the load balancer's hosts.
 - **Alarm Status** — current state, severity and trigger time of each alarm, optionally filtered by status. Per region, or per resource for the alarms currently firing on it.
-- **Cost and Usage** — cost or usage grouped by up to four of service, compartment, region, SKU and resource, or by the values of one tag (`namespace.key`), filtered to compartments or resources, with an optional forecast. Account-wide.
+- **Cost and Usage** — cost or usage grouped by up to three of service, compartment (by path), region, SKU and resource, or by the values of one tag (`namespace.key`), filtered to compartments or resources, with an optional forecast. Account-wide.
 - **Budgets** — each budget's amount, actual spend and forecast spend. Account-wide.
 
 ## What gets indexed
@@ -103,6 +103,8 @@ Resources are imported from every subscribed region, excluding those that are te
 - **Metrics cover the last 90 days** — OCI Monitoring keeps 90 days of data, so metric timeframes stop at last month. New instances take a few minutes to start reporting.
 - **Functions metrics in the Metrics stream** — tenancy-wide queries for the `oci_faas` namespace return no data; choose the function's compartment, or use **Function Metrics**.
 - **Bucket size metrics are hourly** — **Bucket Metrics** timeframes start at the last 24 hours.
+- **Tenancy-wide metrics return one series per resource** — the **Metrics** stream uses coarser intervals for longer timeframes (15 minutes for the last 24 hours) to stay within SquaredUp's response size. In tenancies with hundreds of resources, filter by compartment or dimension.
+- **Quantity is empty when grouping cost by tag** — OCI does not allow grouping by unit alongside a tag, and quantities in different units cannot be added up.
 - **Compartment filters are not recursive** — filtering resources or cost to a compartment excludes its child compartments.
 - **Saved data sources keep their original setup script** — after a plugin update, open the data source and click **Save** to pick up changes to request signing.
 - **Imports run every 12 hours** — new resources appear after the next import; their live data streams are always current.

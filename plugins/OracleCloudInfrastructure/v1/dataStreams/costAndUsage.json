@@ -23,7 +23,7 @@
             "queryType": "{{queryType || 'COST'}}",
             "isAggregateByTime": false,
             "compartmentDepth": "{{ (() => { const tag=String([].concat(groupByTag||[])[0]||'').trim();const i=tag.indexOf('.');const hasTag=i>0&&i<tag.length-1; return !hasTag && [].concat(groupBy || []).map((g) => g && g.value || g).includes('compartmentName') ? 6 : null; })() }}",
-            "groupBy": "{{ (() => { const tag=String([].concat(groupByTag||[])[0]||'').trim();const i=tag.indexOf('.');const hasTag=i>0&&i<tag.length-1; if (hasTag) { return []; } const g = [].concat(groupBy || []).map((x) => x && x.value || x).filter(Boolean); const d = (g.length ? g : ['service']).slice(0, 4); return d.concat(['currency', 'unit'].filter((x) => !d.includes(x))).slice(0, 4); })() }}",
+            "groupBy": "{{ (() => { const tag=String([].concat(groupByTag||[])[0]||'').trim();const i=tag.indexOf('.');const hasTag=i>0&&i<tag.length-1; if (hasTag) { return []; } const g = [...new Set([].concat(groupBy || []).map((x) => x && x.value || x).filter(Boolean).map((x) => x === 'compartmentName' ? 'compartmentPath' : x))]; const d = (g.length ? g : ['service']).slice(0, 3); const m = String(queryType || 'COST') === 'USAGE' ? ['unit', 'currency'] : ['currency', 'unit']; return d.concat(m.filter((x) => !d.includes(x))).slice(0, 4); })() }}",
             "groupByTag": "{{ (() => { const tag=String([].concat(groupByTag||[])[0]||'').trim();const i=tag.indexOf('.');const hasTag=i>0&&i<tag.length-1; return hasTag ? [{ namespace: tag.slice(0, i), key: tag.slice(i + 1) }] : null; })() }}",
             "filter": "{{ (() => { const ids = (o) => [].concat(o || []).map((c) => [].concat(c.rawId)[0]).filter(Boolean); const mk = (k, o) => ids(o).length ? { operator: 'OR', dimensions: ids(o).map((v) => ({ key: k, value: v })) } : null; const f = [mk('compartmentId', compartment), mk('resourceId', resource)].filter(Boolean); return f.length ? { operator: 'AND', filters: f } : null; })() }}",
             "forecast": "{{ (()=>{const t=timeframe&&timeframe.unixStart&&timeframe.unixEnd?timeframe:null;const e0=t?+t.unixEnd:Math.floor(Date.now()/1000);const s0=t?+t.unixStart:e0-604800;const D=86400;const ds=Math.floor(s0/D)*D;const de=Math.ceil(e0/D)*D;const daily=(de-ds)/D<=90;const a=new Date(s0*1000);const b=new Date(e0*1000);const ms=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1)/1000;const mb=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),1);const me=(b.getTime()===mb?mb:Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,1))/1000;const today=Math.floor(Date.now()/1000/D)*D;const fc=daily&&ds<today-D&&de>today&&String([].concat(includeForecast)[0])==='true'?Math.min(Math.max(Math.round(Number([].concat(forecastDays)[0]))||30,1),365):0;const end=fc?today-D:de;return fc?{forecastType:'BASIC',timeForecastStarted:new Date((end)*1000).toISOString(),timeForecastEnded:new Date((end+fc*D)*1000).toISOString()}:null;})() }}"
@@ -55,6 +55,7 @@
             "name": "groupBy",
             "label": "Group by",
             "isMulti": true,
+            "help": "Choose up to three. OCI allows four groupings, and one is kept for the currency (cost) or unit (usage).",
             "defaultValue": [
                 "service"
             ],
