@@ -6,7 +6,7 @@ You need the URL of your Device42 appliance and an **API client** (a client key 
 
 1. Sign in to your Device42 appliance as an administrator.
 2. Open **Resources > Secrets > API Clients** and create an API client. On older Device42 versions, API clients are under **Tools > Admins & Permissions**.
-3. Set **Resource Owner** to a Device42 user that can view everything you want in SquaredUp. The plugin reads with that user's permissions, so a read-only user is enough. Give it view permission for devices, buildings, rooms, racks, customers, business applications, subnets and IP addresses. Leave **Superuser Status** off unless you want SquaredUp to see everything.
+3. Set **Resource Owner** to an active Device42 user that can view everything you want in SquaredUp. A dedicated read-only user is best; Device42 recommends turning off its **Staff Status** so it can use the API but can't sign in to the web UI. The plugin reads with that user's permissions, so a read-only user is enough. Give it view permission for devices, buildings, rooms, racks, customers, business applications, subnets and IP addresses. Leave **Superuser Status** off unless you want SquaredUp to see everything.
 4. Make sure **Active** is on, and save. Any **Token Time to Live** works: the plugin renews its token automatically.
 5. Copy the **Client Key** and the client secret into the fields below.
 6. If your Device42 appliance isn't reachable from the internet, turn on **Via relay agent** and choose the agent group of a [relay agent](https://docs.squaredup.com/features/connect-and-explore/relay-agents/configuring-an-agent-windows-platforms) that can reach it.
