@@ -1,20 +1,30 @@
 {
     "config": {
-        "endpointPath": "/ea/isp-metrics/5m",
+        "endpointPath": "/v1/isp-metrics/{{ ['last7days', 'last30days'].includes(timeframe.enum) ? '1h' : '5m' }}",
         "expandInnerObjects": true,
         "getArgs": [
             {
                 "key": "beginTimestamp",
                 "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "endTimestamp",
+                "value": "{{timeframe.end}}"
             }
         ],
         "headers": [],
         "httpMethod": "get",
-        "paging": { "mode": "none" },
+        "paging": {
+            "mode": "none"
+        },
         "postRequestScript": "wanMetrics.js"
     },
     "baseDataSourceName": "httpRequestUnscoped",
     "displayName": "WAN Metrics",
+    "description": "ISP latency, throughput and uptime for each site, in 5-minute intervals up to 24 hours and hourly intervals beyond",
+    "tags": [
+        "Networks"
+    ],
     "manualConfigApply": true,
     "matches": "none",
     "metadata": [
@@ -31,7 +41,7 @@
         {
             "name": "download_kbps",
             "displayName": "Download Speed",
-            "formatExpression": "{{ $['download_kbps'] / 1000 }} Mbps",
+            "formatExpression": "{{ $['download_kbps'] == null ? '' : $['download_kbps'] / 1000 + ' Mbps' }}",
             "shape": "number"
         },
         {
@@ -47,8 +57,18 @@
         {
             "name": "upload_kbps",
             "displayName": "Upload Speed",
-            "formatExpression": "{{ $['upload_kbps'] / 1000 }} Mbps",
+            "formatExpression": "{{ $['upload_kbps'] == null ? '' : $['upload_kbps'] / 1000 + ' Mbps' }}",
             "shape": "number"
+        },
+        {
+            "name": "speedTestAt",
+            "displayName": "Download Speed Tested",
+            "shape": "date"
+        },
+        {
+            "name": "uploadSpeedTestAt",
+            "displayName": "Upload Speed Tested",
+            "shape": "date"
         },
         {
             "name": "uptime",
@@ -61,10 +81,44 @@
             ]
         },
         {
+            "name": "packetLoss",
+            "displayName": "Packet Loss",
+            "shape": [
+                "percent",
+                {
+                    "asZeroToOne": false,
+                    "decimalPlaces": 0
+                }
+            ]
+        },
+        {
+            "name": "downtime",
+            "displayName": "Downtime",
+            "shape": "seconds"
+        },
+        {
+            "name": "hostId",
+            "displayName": "Host ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "siteId",
+            "displayName": "Site ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
             "pattern": ".*"
         }
     ],
     "name": "wanMetrics",
     "rowPath": [],
-    "timeframes": ["last1hour", "last12hours", "last24hours"]
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days"
+    ]
 }
