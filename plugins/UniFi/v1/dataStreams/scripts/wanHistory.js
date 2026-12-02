@@ -17,6 +17,19 @@ const getJson = async (u) => {
         return null;
     }
 };
+// Site Manager lists are paged by nextToken; a failed page ends the list with what was read
+const getList = async (u) => {
+    const rows = [];
+    let token = null;
+    do {
+        const body = await getJson(`${u}${token ? `?nextToken=${encodeURIComponent(token)}` : ''}`);
+        rows.push(...(body?.data ?? []));
+        token = body?.nextToken ?? null;
+    } while (token);
+    return rows;
+};
+let smSitesCache;
+const getSmSites = async () => (smSitesCache ??= await getList(`https://${url.host}/v1/sites`));
 
 // The WAN's own name and the number of WANs on its site, from the Network API
 const wanList = await getJson(`${connector}/${networkSiteId}/wans?limit=200`);
@@ -29,8 +42,7 @@ let candidates = (data.data || []).filter((s) => s.hostId === hostId);
 if (candidates.length > 1) {
     const sites = await getJson(connector);
     const ref = sites?.data?.find((s) => s.id === networkSiteId)?.internalReference;
-    const smSites = await getJson(`https://${url.host}/v1/sites`);
-    const smSiteIds = (smSites?.data ?? [])
+    const smSiteIds = (await getSmSites())
         .filter((s) => s.hostId === hostId && s.meta?.name === ref)
         .map((s) => s.siteId);
     candidates = candidates.filter((s) => smSiteIds.includes(s.siteId));
@@ -68,7 +80,7 @@ if (candidates.length !== 1 || match.length !== 1) {
     // and upload are looked up separately, as a test can pass in one direction only. A read failure leaves
     // the measured speeds null with a warning. Site Manager's own speed values are the configured speed.
     const passed = { download: [], upload: [] };
-    const smSite = (await getJson(`https://${url.host}/v1/sites`))?.data?.find(
+    const smSite = (await getSmSites()).find(
         (s) => s.hostId === entry.hostId && s.siteId === entry.siteId
     );
     const body = smSite?.meta?.name

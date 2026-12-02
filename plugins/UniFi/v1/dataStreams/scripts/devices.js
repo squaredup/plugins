@@ -35,7 +35,14 @@ const topologyForHost = async (hostId, hostName) => {
         const sites = await getAll(`${connector}/integration/v1/sites`);
         for (const site of sites) {
             const siteKey = `${hostId}-${site.id}`;
-            const devices = await getAll(`${connector}/integration/v1/sites/${site.id}/devices`);
+            let devices;
+            try {
+                devices = await getAll(`${connector}/integration/v1/sites/${site.id}/devices`);
+            } catch (err) {
+                // One failing site leaves only its own devices without the Network columns
+                api.report.warning(`Couldn't read the devices of ${hostName} / ${site.name}: ${err.message}`);
+                continue;
+            }
             for (const d of devices) {
                 byMac[normaliseMac(d.macAddress)] = { siteKey, networkSiteId: site.id, networkDeviceId: d.id };
             }

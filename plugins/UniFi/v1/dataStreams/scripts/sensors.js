@@ -23,6 +23,8 @@ for (const host of otherHosts) {
 
 // Values the sensor reports when a channel is absent or disabled
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > -1000 ? v : null);
+// Event times arrive as Unix milliseconds
+const iso = (ms) => (ms ? new Date(ms).toISOString() : null);
 
 result = sensors
     .filter((s) => ids.has(s.id))
@@ -39,7 +41,7 @@ result = sensors
         light: num(s.stats && s.stats.light && s.stats.light.value),
         isOpened: s.isOpened,
         isMotionDetected: s.isMotionDetected,
-        leakDetectedAt: s.leakDetectedAt || null,
-        motionDetectedAt: s.motionDetectedAt || null,
-        openStatusChangedAt: s.openStatusChangedAt || null
+        leakDetectedAt: iso(s.leakDetectedAt),
+        motionDetectedAt: iso(s.motionDetectedAt),
+        openStatusChangedAt: iso(s.openStatusChangedAt)
     }));

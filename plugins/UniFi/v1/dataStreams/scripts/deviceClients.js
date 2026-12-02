@@ -25,8 +25,14 @@ if (mine.some((c) => c.type === 'WIRELESS')) {
             return resp.json();
         };
         // The topology is addressed by the site's internal reference, which isn't on the device object
-        const sites = await getJson(`${connector}/integration/v1/sites?limit=200`);
-        const ref = (sites.data || []).find((s) => s.id === networkSiteId)?.internalReference;
+        let ref;
+        for (let offset = 0; !ref; offset += 200) {
+            const sites = await getJson(`${connector}/integration/v1/sites?limit=200&offset=${offset}`);
+            ref = (sites.data || []).find((s) => s.id === networkSiteId)?.internalReference;
+            if (!sites.data?.length || offset + 200 >= (sites.totalCount ?? 0)) {
+                break;
+            }
+        }
         if (!ref) {
             throw new Error('site not found');
         }

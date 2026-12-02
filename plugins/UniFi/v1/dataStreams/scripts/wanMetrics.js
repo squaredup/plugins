@@ -12,12 +12,31 @@ const getJson = async (u) => {
         return null;
     }
 };
+// Site Manager lists are paged by nextToken; a failed page ends the list with what was read
+const getList = async (path) => {
+    const rows = [];
+    let token = null;
+    do {
+        const body = await getJson(`https://${url.host}${path}${token ? `?nextToken=${encodeURIComponent(token)}` : ''}`);
+        rows.push(...(body?.data ?? []));
+        token = body?.nextToken ?? null;
+    } while (token);
+    return rows;
+};
 
-// "hostId|siteId" -> the site's internal reference (its name in Site Manager)
-const smSites = await getJson(`https://${url.host}/v1/sites`);
+// "hostId|siteId" -> the site's internal reference (its name in Site Manager), and a name for each WAN
+// connection that stays apart from other sites' WANs on the same ISP: "<console> / <site> / <ISP>",
+// the site part matching the Site object's name
+const [smSites, smHosts] = await Promise.all([getList('/v1/sites'), getList('/v1/hosts')]);
+const consoleNames = {};
+for (const h of smHosts) {
+    consoleNames[h.id] = h.reportedState?.name ?? h.reportedState?.hostname ?? h.id;
+}
 const siteRefs = {};
-for (const s of smSites?.data ?? []) {
+const siteNames = {};
+for (const s of smSites) {
     siteRefs[`${s.hostId}|${s.siteId}`] = s.meta?.name ?? null;
+    siteNames[`${s.hostId}|${s.siteId}`] = `${consoleNames[s.hostId] ?? s.hostId} / ${s.meta?.desc ?? s.meta?.name ?? s.siteId}`;
 }
 
 // Speed tests per host + site, as ascending lists of passed tests per direction and WAN key
@@ -73,6 +92,7 @@ result = data.data.flatMap((site) =>
                 hostId: site.hostId ?? null,
                 siteId: site.siteId ?? null,
                 ...metrics,
+                wan: `${siteNames[`${site.hostId}|${site.siteId}`] ?? site.siteId} / ${metrics.ispName ?? label.toUpperCase()}`,
                 download_kbps: down ? down.mbps * 1000 : null,
                 upload_kbps: up ? up.mbps * 1000 : null,
                 speedTestAt: down ? new Date(down.time).toISOString() : null,
