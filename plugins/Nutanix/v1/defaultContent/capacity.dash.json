@@ -129,7 +129,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH h AS (SELECT SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\"), v AS (SELECT SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON') SELECT COALESCE(v.\"vcpus\", 0) AS \"vcpus\", h.\"cores\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", h.\"hostMemory\", 100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0) AS \"memoryAllocated\" FROM h, v",
+                            "sql": "WITH h AS (SELECT SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\"), v AS (SELECT SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON') SELECT COALESCE(v.\"vcpus\", 0) AS \"vcpus\", h.\"cores\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", h.\"hostMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h, v",
                             "tables": [
                                 {
                                     "tableName": "hosts",
@@ -154,7 +154,10 @@
                                         "dataStream": {
                                             "id": "{{dataStreams.[vms]}}",
                                             "name": "vms",
-                                            "pluginConfigId": "{{configId}}"
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
                                         },
                                         "timeframe": "none"
                                     }
@@ -230,7 +233,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH h AS (SELECT SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\"), v AS (SELECT SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON') SELECT COALESCE(v.\"vcpus\", 0) AS \"vcpus\", h.\"cores\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", h.\"hostMemory\", 100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0) AS \"memoryAllocated\" FROM h, v",
+                            "sql": "WITH h AS (SELECT SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\"), v AS (SELECT SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON') SELECT COALESCE(v.\"vcpus\", 0) AS \"vcpus\", h.\"cores\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", h.\"hostMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h, v",
                             "tables": [
                                 {
                                     "tableName": "hosts",
@@ -255,7 +258,10 @@
                                         "dataStream": {
                                             "id": "{{dataStreams.[vms]}}",
                                             "name": "vms",
-                                            "pluginConfigId": "{{configId}}"
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
                                         },
                                         "timeframe": "none"
                                     }
@@ -339,7 +345,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", 100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
+                            "sql": "WITH h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
                             "tables": [
                                 {
                                     "tableName": "hosts",
@@ -364,7 +370,10 @@
                                         "dataStream": {
                                             "id": "{{dataStreams.[vms]}}",
                                             "name": "vms",
-                                            "pluginConfigId": "{{configId}}"
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
                                         },
                                         "timeframe": "none"
                                     }
@@ -521,7 +530,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", 100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
+                            "sql": "WITH h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
                             "tables": [
                                 {
                                     "tableName": "hosts",
@@ -546,7 +555,10 @@
                                         "dataStream": {
                                             "id": "{{dataStreams.[vms]}}",
                                             "name": "vms",
-                                            "pluginConfigId": "{{configId}}"
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
                                         },
                                         "timeframe": "none"
                                     }
@@ -611,7 +623,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", 100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
+                            "sql": "WITH h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
                             "tables": [
                                 {
                                     "tableName": "hosts",
@@ -636,7 +648,10 @@
                                         "dataStream": {
                                             "id": "{{dataStreams.[vms]}}",
                                             "name": "vms",
-                                            "pluginConfigId": "{{configId}}"
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
                                         },
                                         "timeframe": "none"
                                     }

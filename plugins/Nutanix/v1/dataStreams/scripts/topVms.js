@@ -15,11 +15,11 @@ const metrics = {
 
 result = ((data && data.data) || []).map((vm) => {
     const tuples = (vm.stats || []).filter(Boolean);
+    // vmName and clusterName are filled in by the platform from the imported objects. A key emitted
+    // here, even as null, would take the place of that lookup.
     const row = {
         vmExtId: vm.extId,
-        vmName: null,
-        clusterExtId: (tuples.find((tuple) => tuple.cluster) || {}).cluster || null,
-        clusterName: null
+        clusterExtId: (tuples.find((tuple) => tuple.cluster) || {}).cluster || null
     };
     for (const [column, [metric, convert]] of Object.entries(metrics)) {
         const values = tuples.map((tuple) => tuple[metric]).filter((v) => typeof v === 'number');

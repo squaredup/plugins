@@ -20,7 +20,7 @@
             },
             {
                 "key": "$samplingInterval",
-                "value": "{{ (typeof summary !== 'undefined' && ['average', 'peak', 'latest'].includes(summary)) ? Math.max(30, timeframe.unixEnd - timeframe.unixStart) : Math.max(30, Math.ceil((timeframe.unixEnd - timeframe.unixStart) / 120 / 30) * 30) }}"
+                "value": "{{ Math.max(30, Math.ceil((timeframe.unixEnd - timeframe.unixStart) / 120 / 30) * 30) }}"
             },
             {
                 "key": "$statType",
@@ -28,7 +28,7 @@
             },
             {
                 "key": "$select",
-                "value": "hypervisorCpuUsagePpm,aggregateHypervisorMemoryUsagePpm,overallMemoryUsageBytes,memoryCapacityBytes,controllerNumIops,controllerNumReadIops,controllerNumWriteIops,controllerAvgIoLatencyUsecs,controllerAvgReadIoLatencyUsecs,controllerAvgWriteIoLatencyUsecs,ioBandwidthKbps,storageUsageBytes,storageCapacityBytes,freePhysicalStorageBytes,healthCheckScore,powerConsumptionInstantWatt"
+                "value": "{{ (typeof metrics !== 'undefined' && metrics === 'capacity') ? 'hypervisorCpuUsagePpm,aggregateHypervisorMemoryUsagePpm,overallMemoryUsageBytes,memoryCapacityBytes,storageUsageBytes,storageCapacityBytes,freePhysicalStorageBytes' : 'hypervisorCpuUsagePpm,aggregateHypervisorMemoryUsagePpm,overallMemoryUsageBytes,memoryCapacityBytes,controllerNumIops,controllerNumReadIops,controllerNumWriteIops,controllerAvgIoLatencyUsecs,controllerAvgReadIoLatencyUsecs,controllerAvgWriteIoLatencyUsecs,ioBandwidthKbps,storageUsageBytes,storageCapacityBytes,freePhysicalStorageBytes,healthCheckScore,powerConsumptionInstantWatt' }}"
             }
         ],
         "postRequestScript": "clusterPerformance.js"
@@ -63,6 +63,23 @@
                 {
                     "value": "latest",
                     "label": "Latest"
+                }
+            ]
+        },
+        {
+            "type": "choiceChips",
+            "name": "metrics",
+            "label": "Metrics",
+            "defaultValue": "all",
+            "help": "Capacity asks Prism Central for CPU, memory and storage only, which answers faster over long timeframes",
+            "options": [
+                {
+                    "value": "all",
+                    "label": "All"
+                },
+                {
+                    "value": "capacity",
+                    "label": "Capacity"
                 }
             ]
         }

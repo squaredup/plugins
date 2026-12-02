@@ -1,7 +1,7 @@
 {
     "name": "alerts",
     "displayName": "Alerts",
-    "description": "Prism Central alerts with severity, source entity, impact and possible cause (open alerts, or all alerts raised in the timeframe)",
+    "description": "Prism Central alerts with severity, source entity, impact and possible cause (open alerts, or all alerts raised in the timeframe; critical and warning by default)",
     "tags": ["Alerts"],
     "baseDataSourceName": "httpRequestUnscoped",
     "config": {
@@ -10,7 +10,7 @@
         "getArgs": [
             {
                 "key": "$filter",
-                "value": "{{ (typeof status !== 'undefined' && status === 'all') ? null : 'isResolved eq false' }}"
+                "value": "{{ [((typeof status !== 'undefined' && status === 'all') ? ((typeof timeframe !== 'undefined' && timeframe && timeframe.start) ? 'creationTime gt ' + timeframe.start : null) : 'isResolved eq false'), (typeof severity !== 'undefined' && severity === 'all') ? null : \"(severity eq Monitoring.Common.Severity'CRITICAL' or severity eq Monitoring.Common.Severity'WARNING')\"].filter(Boolean).join(' and ') || null }}"
             },
             { "key": "$orderby", "value": "creationTime desc" }
         ],
@@ -36,6 +36,16 @@
             "options": [
                 { "value": "open", "label": "Open" },
                 { "value": "all", "label": "All raised in the timeframe" }
+            ]
+        },
+        {
+            "type": "choiceChips",
+            "name": "severity",
+            "label": "Severity",
+            "defaultValue": "important",
+            "options": [
+                { "value": "important", "label": "Critical and warning" },
+                { "value": "all", "label": "All, including info" }
             ]
         },
         {
@@ -68,12 +78,13 @@
         { "name": "sourceEntityName", "displayName": "Entity", "shape": "string" },
         { "name": "sourceEntityExtId", "displayName": "Entity ID", "shape": "string", "visible": false },
         { "name": "clusterExtId", "displayName": "Cluster ID", "shape": "string", "visible": false },
-        { "name": "clusterName", "displayName": "Cluster", "shape": "string", "sourceId": "clusterExtId", "sourceType": "Cluster", "objectPropertyPath": "name" },
+        { "name": "clusterName", "displayName": "Cluster", "shape": "string", "sourceId": "clusterExtId", "sourceType": "Cluster" },
         { "name": "impactTypes", "displayName": "Impact", "shape": ["array", { "itemShape": "string" }] },
         { "name": "classifications", "displayName": "Classification", "shape": ["array", { "itemShape": "string" }], "visible": false },
         { "name": "possibleCause", "displayName": "Possible cause", "shape": "string" },
         { "name": "resolution", "displayName": "Resolution", "shape": "string", "visible": false },
         { "name": "creationTime", "displayName": "Raised", "shape": "date", "role": "timestamp" },
+        { "name": "day", "displayName": "Day", "shape": "string", "visible": false },
         { "name": "lastUpdatedTime", "displayName": "Updated", "shape": "date", "visible": false },
         { "name": "resolvedTime", "displayName": "Resolved at", "shape": "date", "visible": false },
         { "name": "isAcknowledged", "displayName": "Acknowledged", "shape": "boolean", "visible": false },

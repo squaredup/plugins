@@ -1,8 +1,11 @@
 // Runs once per page, so every rule here looks at a single alert.
 const config = context.config || {};
 const showAll = config.status === 'all';
+// Prism Central filters severity itself; this repeats it in case a version ignores the filter.
+const allSeverities = config.severity === 'all';
 
-// The API can't filter on creation time, so "All" keeps alerts raised inside the timeframe here.
+// "All" asks the API for alerts created after the timeframe starts (an unquoted timestamp; a quoted
+// one is rejected). The end of the timeframe, and timeframes with no start, are applied here.
 const start = context.timeframe && context.timeframe.start ? new Date(context.timeframe.start).getTime() : null;
 const end = context.timeframe && context.timeframe.end ? new Date(context.timeframe.end).getTime() : null;
 const inTimeframe = (time) => {
@@ -59,6 +62,7 @@ const statusOf = (alert) => {
 
 result = ((data && data.data) || [])
     .filter((alert) => (showAll ? inTimeframe(alert.creationTime) : !alert.isResolved))
+    .filter((alert) => allSeverities || alert.severity === 'CRITICAL' || alert.severity === 'WARNING')
     .filter(matchesSelection)
     .map((alert) => {
         const source = alert.sourceEntity || {};
@@ -73,12 +77,14 @@ result = ((data && data.data) || [])
             sourceEntityName: source.name || null,
             sourceEntityExtId: source.extId || null,
             clusterExtId: alert.clusterUUID || alert.originatingClusterUUID || null,
-            clusterName: null,
+            clusterName: alert.clusterName || null,
             impactTypes: alert.impactTypes || [],
             classifications: alert.classifications || [],
             possibleCause: rootCause.cause || null,
             resolution: rootCause.resolution || null,
             creationTime: alert.creationTime || null,
+            // The UTC date, so tiles can count alerts per day by grouping on it.
+            day: alert.creationTime ? String(alert.creationTime).slice(0, 10) : null,
             lastUpdatedTime: alert.lastUpdatedTime || null,
             resolvedTime: alert.resolvedTime || null,
             isAcknowledged: Boolean(alert.isAcknowledged),

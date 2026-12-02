@@ -1,6 +1,5 @@
 // Host stats come back as one { timestamp, value } array per metric. This pivots them into
-// one row per timestamp. With a summary selected, the API is asked for one sample covering the
-// whole timeframe; if it returns more than one anyway, they are reduced here to a single row.
+// one row per timestamp. With a summary selected, the samples are reduced here to a single row.
 const stats = (data && data.data) || {};
 const object = context.objects[0] || {};
 const summary = (context.config && context.config.summary) || 'timeline';
@@ -31,19 +30,33 @@ const metrics = {
     healthScore: ['healthCheckScore', (v) => (v < 0 ? null : v)]
 };
 
+// Metrics that rarely change, such as memoryCapacityBytes, come back as a single point stamped
+// with when they last changed, which can be months before the timeframe. Those apply to every
+// row instead of becoming a row of their own.
+const series = Object.entries(metrics).map(([column, [metric, convert]]) => [
+    column,
+    (stats[metric] || [])
+        .filter((point) => point && typeof point.value === 'number')
+        .map((point) => ({ timestamp: point.timestamp, value: convert(point.value) }))
+]);
+const longest = Math.max(0, ...series.map(([, points]) => points.length));
+const constants = {};
 const rowsByTime = new Map();
-for (const [column, [metric, convert]] of Object.entries(metrics)) {
-    for (const point of stats[metric] || []) {
-        if (!point || typeof point.value !== 'number') {
-            continue;
-        }
+for (const [column, points] of series) {
+    if (points.length === 1 && longest > 1) {
+        constants[column] = points[0].value;
+        continue;
+    }
+    for (const point of points) {
         const row = rowsByTime.get(point.timestamp) || { timestamp: point.timestamp };
-        row[column] = convert(point.value);
+        row[column] = point.value;
         rowsByTime.set(point.timestamp, row);
     }
 }
 
-let rows = [...rowsByTime.values()].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+let rows = [...rowsByTime.values()]
+    .map((row) => ({ ...constants, ...row }))
+    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
 if (summary !== 'timeline' && rows.length > 1) {
     const reduced = { timestamp: rows[rows.length - 1].timestamp };
@@ -53,8 +66,7 @@ if (summary !== 'timeline' && rows.length > 1) {
             continue;
         }
         if (column === 'healthScore' && summary !== 'latest') {
-            // When several samples come back, keep the worst score so a summary doesn't hide a dip.
-            // A single summary sample is whatever $statType gives (best score for Peak).
+            // Keep the worst score so a summary doesn't hide a dip.
             reduced[column] = Math.min(...values);
         } else if (summary === 'peak') {
             reduced[column] = Math.max(...values);
@@ -67,8 +79,9 @@ if (summary !== 'timeline' && rows.length > 1) {
     rows = [reduced];
 }
 
-// Health score to state, using the bands Nutanix documents for NCC: Good 100, Info 98,
-// Warning 74, Critical 24, Error 13.
+// Health score to state. Nutanix documents NCC bands of Good 100, Info 98, Warning 74, Critical
+// 24 and Error 13, but real scores fall between them (71 to 84 were seen on a live Prism
+// Central), so anything above the Critical band counts as Warning.
 const healthOf = (score) => {
     if (typeof score !== 'number') {
         return 'Unknown';
@@ -76,7 +89,7 @@ const healthOf = (score) => {
     if (score >= 98) {
         return 'Good';
     }
-    return score >= 74 ? 'Warning' : 'Critical';
+    return score > 24 ? 'Warning' : 'Critical';
 };
 
 result = rows.map((row) => ({

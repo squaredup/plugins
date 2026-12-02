@@ -1,0 +1,46 @@
+{
+    "name": "categories",
+    "displayName": "Categories",
+    "description": "Prism Central categories (key and value pairs such as App: Payroll) with how many VMs each is assigned to",
+    "tags": ["Inventory"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/prism/v4.0/config/categories",
+        "getArgs": [{ "key": "$expand", "value": "associations" }],
+        "paging": {
+            "mode": "offset",
+            "pageSize": { "realm": "queryArg", "path": "$limit", "value": "100" },
+            "offset": {
+                "mode": "page",
+                "base": 0,
+                "rowCountIn": { "realm": "payloadArraySize", "path": "data" }
+            },
+            "out": { "realm": "queryArg", "path": "$page" }
+        },
+        "postRequestScript": "categories.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "type",
+            "label": "Categories",
+            "defaultValue": "user",
+            "options": [
+                { "value": "user", "label": "User-defined" },
+                { "value": "all", "label": "All, including system" }
+            ]
+        }
+    ],
+    "metadata": [
+        { "name": "extId", "displayName": "ID", "shape": "string", "role": "id", "visible": false },
+        { "name": "label", "displayName": "Category", "shape": "string", "role": "label", "sourceId": "extId", "sourceType": "Category" },
+        { "name": "key", "displayName": "Key", "shape": "string" },
+        { "name": "value", "displayName": "Value", "shape": "string" },
+        { "name": "vmCount", "displayName": "VMs", "shape": "number", "role": "value" },
+        { "name": "type", "displayName": "Type", "shape": "string" },
+        { "name": "description", "displayName": "Description", "shape": "string" }
+    ],
+    "timeframes": false
+}

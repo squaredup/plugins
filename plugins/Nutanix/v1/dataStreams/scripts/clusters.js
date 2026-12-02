@@ -34,6 +34,7 @@ result = ((data && data.data) || [])
             name: cluster.name,
             status: statusOf(config, faultTolerance),
             aosVersion: (config.buildInfo && config.buildInfo.version) || null,
+            nccVersion: ((config.clusterSoftwareMap || []).find((software) => software && software.softwareType === 'NCC') || {}).version || null,
             hypervisorTypes: config.hypervisorTypes || [],
             nodeCount: cluster.nodes ? value(cluster.nodes.numberOfNodes) : null,
             vmCount: value(cluster.vmCount),

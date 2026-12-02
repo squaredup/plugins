@@ -38,7 +38,13 @@ result = ((data && data.data) || []).map((host) => {
         cpuSockets: value(host.numberOfCpuSockets),
         cpuCores: value(host.numberOfCpuCores),
         cpuThreads: value(host.numberOfCpuThreads),
-        cpuCapacityGhz: typeof host.cpuCapacityHz === 'number' ? host.cpuCapacityHz / 1e9 : null,
+        // Prism Central 7.5 leaves out cpuCapacityHz, so it is worked out from the clock and core count.
+        cpuCapacityGhz:
+            typeof host.cpuCapacityHz === 'number'
+                ? host.cpuCapacityHz / 1e9
+                : typeof host.cpuFrequencyHz === 'number' && typeof host.numberOfCpuCores === 'number'
+                  ? (host.cpuFrequencyHz * host.numberOfCpuCores) / 1e9
+                  : null,
         memoryGiB: typeof host.memorySizeBytes === 'number' ? host.memorySizeBytes / 1073741824 : null,
         cvmIp: ipv4(controllerVm.externalAddress),
         hypervisorIp: ipv4(hypervisor.externalAddress),

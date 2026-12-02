@@ -1,0 +1,863 @@
+{
+    "name": "Apps and Owners",
+    "schemaVersion": "1.5",
+    "timeframe": "last24hours",
+    "variables": [],
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 12,
+        "version": 1,
+        "contents": [
+            {
+                "i": "fe4113f3-57bd-529f-bc35-f976fd186fb8",
+                "x": 0,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Category Keys",
+                    "description": "User-defined category keys, such as App or Owner",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT COUNT(DISTINCT \"key\") AS \"n\" FROM \"categories\"",
+                            "tables": [
+                                {
+                                    "tableName": "categories",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[categories]}}",
+                                            "name": "categories",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "n",
+                                        "type": "quantitative",
+                                        "title": "Category Keys",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "05a4451c-035f-5446-a70a-8aca0e699605",
+                "x": 3,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Categories in Use",
+                    "description": "User-defined categories assigned to at least one VM",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT COUNT(*) AS \"n\" FROM \"categories\" WHERE \"vmCount\" > 0",
+                            "tables": [
+                                {
+                                    "tableName": "categories",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[categories]}}",
+                                            "name": "categories",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "n",
+                                        "type": "quantitative",
+                                        "title": "Categories in Use",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "c21583b1-d67f-55b5-ae16-8c4142561b87",
+                "x": 6,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "VMs Tagged",
+                    "description": "VMs that carry at least one user-defined category",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT COUNT(*) AS \"n\" FROM tagged",
+                            "tables": [
+                                {
+                                    "tableName": "categories",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[categories]}}",
+                                            "name": "categories",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vms",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "n",
+                                        "type": "quantitative",
+                                        "title": "VMs Tagged",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "148541e4-9779-5e83-9cb4-70e20a0b2a92",
+                "x": 9,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "VMs Not Tagged",
+                    "description": "VMs with no user-defined category, so no application or owner",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT (SELECT COUNT(*) FROM \"vms\") - (SELECT COUNT(*) FROM tagged) AS \"n\"",
+                            "tables": [
+                                {
+                                    "tableName": "categories",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[categories]}}",
+                                            "name": "categories",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vms",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "n",
+                                        "type": "quantitative",
+                                        "title": "VMs Not Tagged",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "9ffe220e-d394-5c88-973c-14156e83e832",
+                "x": 0,
+                "y": 2,
+                "w": 12,
+                "h": 6,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Categories and Their VMs",
+                    "description": "Each category with its VMs' size, protection and open critical and warning alerts. A VM counts towards every category it carries",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), al AS (SELECT \"sourceEntityExtId\" AS \"vm\", COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'CRITICAL') AS \"crit\", COUNT(*) AS \"open\" FROM \"alerts\" GROUP BY 1), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COALESCE(SUM(al.\"crit\"), 0) AS \"critical\", COALESCE(SUM(al.\"open\"), 0) AS \"alerts\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" LEFT JOIN al ON al.\"vm\" = vc.\"vm\" GROUP BY ALL) SELECT CASE WHEN \"critical\" > 0 THEN 'error' WHEN \"alerts\" > 0 THEN 'warning' ELSE 'success' END AS \"state\", \"category\", \"categoryId\", \"key\", \"value\", \"vms\", \"on\", \"vCpus\", ROUND(\"memory\") AS \"memory\", ROUND(\"disk\" / 1024, 1) AS \"disk\", \"protected\", \"alerts\" FROM t ORDER BY \"critical\" > 0 DESC, \"alerts\" > 0 DESC, \"vms\" DESC, \"category\"",
+                            "tables": [
+                                {
+                                    "tableName": "categories",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[categories]}}",
+                                            "name": "categories",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vms",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "alerts",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[alerts]}}",
+                                            "name": "alerts",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "status": "open",
+                                                "severity": "important"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "state",
+                                "shape": [
+                                    "state",
+                                    {
+                                        "map": {
+                                            "error": [
+                                                "error"
+                                            ],
+                                            "warning": [
+                                                "warning"
+                                            ],
+                                            "success": [
+                                                "success"
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "state",
+                                        "title": "",
+                                        "renderer": {
+                                            "type": "status",
+                                            "showLabel": false
+                                        },
+                                        "width": 50,
+                                        "align": "center"
+                                    },
+                                    {
+                                        "field": "key",
+                                        "title": "Key",
+                                        "renderer": {
+                                            "type": "text"
+                                        },
+                                        "width": 140
+                                    },
+                                    {
+                                        "field": "value",
+                                        "title": "Value",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "vms",
+                                        "title": "VMs",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right",
+                                        "width": 80
+                                    },
+                                    {
+                                        "field": "on",
+                                        "title": "On",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right",
+                                        "width": 80
+                                    },
+                                    {
+                                        "field": "vCpus",
+                                        "title": "vCPUs",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right",
+                                        "width": 90
+                                    },
+                                    {
+                                        "field": "memory",
+                                        "title": "Memory",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " GiB"
+                                        },
+                                        "align": "right",
+                                        "width": 110
+                                    },
+                                    {
+                                        "field": "disk",
+                                        "title": "Disk",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 1,
+                                            "suffix": " TiB"
+                                        },
+                                        "align": "right",
+                                        "width": 100
+                                    },
+                                    {
+                                        "field": "protected",
+                                        "title": "Protected",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right",
+                                        "width": 100
+                                    },
+                                    {
+                                        "field": "alerts",
+                                        "title": "Open Alerts",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right",
+                                        "width": 110
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "4c8ab667-0aa8-5beb-9b3a-ee9e6942af59",
+                "x": 0,
+                "y": 8,
+                "w": 6,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "VMs Tagged per Category Key",
+                    "description": "Share of VMs that carry a value for each category key. A key used for ownership or application should be close to 100%",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\") SELECT c.\"key\", ROUND(100.0 * COUNT(DISTINCT vc.\"vm\") / (SELECT COUNT(*) FROM \"vms\"), 1) AS \"percent\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\" GROUP BY 1 ORDER BY 2 DESC",
+                            "tables": [
+                                {
+                                    "tableName": "categories",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[categories]}}",
+                                            "name": "categories",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vms",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "percent",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "key",
+                                    "title": "Category key",
+                                    "type": "nominal"
+                                },
+                                "y": {
+                                    "field": "percent",
+                                    "title": "VMs tagged",
+                                    "type": "quantitative"
+                                }
+                            },
+                            "style": {
+                                "cartesianBarBorderRadius": 4,
+                                "cartesianShowVerticalGridLines": false,
+                                "legendPosition": "none",
+                                "cartesianHorizontal": true,
+                                "cartesianYAxisMax": 100
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "544af540-9d05-51dd-a13f-3d73a6430321",
+                "x": 6,
+                "y": 8,
+                "w": 6,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Largest Categories by Memory",
+                    "description": "The ten categories whose VMs are allocated the most memory, powered on or off",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), al AS (SELECT \"sourceEntityExtId\" AS \"vm\", COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'CRITICAL') AS \"crit\", COUNT(*) AS \"open\" FROM \"alerts\" GROUP BY 1), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COALESCE(SUM(al.\"crit\"), 0) AS \"critical\", COALESCE(SUM(al.\"open\"), 0) AS \"alerts\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" LEFT JOIN al ON al.\"vm\" = vc.\"vm\" GROUP BY ALL) SELECT \"category\", ROUND(\"memory\") AS \"memory\" FROM t WHERE \"memory\" > 0 ORDER BY \"memory\" DESC LIMIT 10",
+                            "tables": [
+                                {
+                                    "tableName": "categories",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[categories]}}",
+                                            "name": "categories",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vms",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "alerts",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[alerts]}}",
+                                            "name": "alerts",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "status": "open",
+                                                "severity": "important"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "memory",
+                                "shape": "gigabytes"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "category",
+                                    "title": "Category",
+                                    "type": "nominal"
+                                },
+                                "y": {
+                                    "field": "memory",
+                                    "title": "Memory allocated",
+                                    "type": "quantitative"
+                                }
+                            },
+                            "style": {
+                                "cartesianBarBorderRadius": 4,
+                                "cartesianShowVerticalGridLines": false,
+                                "legendPosition": "none",
+                                "cartesianHorizontal": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "c3d09f29-e3ec-59b0-b8a6-3a2aad8c1d89",
+                "x": 0,
+                "y": 12,
+                "w": 12,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "VMs with No Category",
+                    "description": "VMs that carry no user-defined category, so no application or owner can be found for them, largest first",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT \"powerState\", \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"guestOs\", \"createTime\" FROM \"vms\" WHERE \"extId\" NOT IN (SELECT \"vm\" FROM tagged) ORDER BY \"memoryGiB\" DESC NULLS LAST, \"name\"",
+                            "tables": [
+                                {
+                                    "tableName": "categories",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[categories]}}",
+                                            "name": "categories",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vms",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "createTime",
+                                "shape": "date"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "powerState",
+                                        "title": "Power",
+                                        "renderer": {
+                                            "type": "status",
+                                            "showLabel": false
+                                        },
+                                        "width": 70,
+                                        "align": "center"
+                                    },
+                                    {
+                                        "field": "vm",
+                                        "title": "VM",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "cluster",
+                                        "title": "Cluster",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "vCpus",
+                                        "title": "vCPUs",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right",
+                                        "width": 90
+                                    },
+                                    {
+                                        "field": "memoryGiB",
+                                        "title": "Memory",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " GiB"
+                                        },
+                                        "align": "right",
+                                        "width": 110
+                                    },
+                                    {
+                                        "field": "diskCapacityGiB",
+                                        "title": "Disk",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " GiB"
+                                        },
+                                        "align": "right",
+                                        "width": 110
+                                    },
+                                    {
+                                        "field": "guestOs",
+                                        "title": "Guest OS",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "createTime",
+                                        "title": "Created",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        },
+                                        "width": 120
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

@@ -129,17 +129,34 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT COUNT(*) FILTER (WHERE \"powerState[Expanded].rawState\" = 'ON') AS \"poweredOn\", COUNT(*) AS \"total\" FROM \"vms\"",
+                            "sql": "SELECT o.\"vms\" AS \"poweredOn\", a.\"vms\" AS \"total\" FROM \"vmsOn\" o CROSS JOIN \"vmsAll\" a",
                             "tables": [
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsOn",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
                                         ],
                                         "dataStream": {
-                                            "id": "{{dataStreams.[vms]}}",
-                                            "name": "vms",
+                                            "id": "{{dataStreams.[vmCount]}}",
+                                            "name": "vmCount",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "powerState": "ON"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsAll",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vmCount]}}",
+                                            "name": "vmCount",
                                             "pluginConfigId": "{{configId}}"
                                         },
                                         "timeframe": "none"
@@ -249,18 +266,40 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH a AS (SELECT COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'CRITICAL') AS \"critical\", COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'WARNING') AS \"warning\" FROM \"alerts\") SELECT 'Critical' AS \"severity\", CASE WHEN \"critical\" > 0 THEN 'error' ELSE 'success' END AS \"state\", \"critical\" AS \"alerts\", 1 AS \"position\" FROM a UNION ALL SELECT 'Warning', CASE WHEN \"warning\" > 0 THEN 'warning' ELSE 'success' END, \"warning\", 2 FROM a",
+                            "sql": "SELECT 'Critical' AS \"severity\", CASE WHEN \"alerts\" > 0 THEN 'error' ELSE 'success' END AS \"state\", \"alerts\", 1 AS \"position\" FROM \"critical\" UNION ALL SELECT 'Warning', CASE WHEN \"alerts\" > 0 THEN 'warning' ELSE 'success' END, \"alerts\", 2 FROM \"warning\"",
                             "tables": [
                                 {
-                                    "tableName": "alerts",
+                                    "tableName": "critical",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
                                         ],
                                         "dataStream": {
-                                            "id": "{{dataStreams.[alerts]}}",
-                                            "name": "alerts",
-                                            "pluginConfigId": "{{configId}}"
+                                            "id": "{{dataStreams.[alertCounts]}}",
+                                            "name": "alertCounts",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "status": "open",
+                                                "severity": "CRITICAL"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "warning",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[alertCounts]}}",
+                                            "name": "alertCounts",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "status": "open",
+                                                "severity": "WARNING"
+                                            }
                                         },
                                         "timeframe": "none"
                                     }
@@ -358,18 +397,58 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT * FROM (SELECT CASE \"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 'Critical' WHEN 'WARNING' THEN 'Warning' ELSE 'Info' END AS \"severity\", COUNT(*) AS \"alerts\" FROM \"alerts\" GROUP BY 1) ORDER BY CASE \"severity\" WHEN 'Critical' THEN 1 WHEN 'Warning' THEN 2 ELSE 3 END",
+                            "sql": "SELECT \"severity\", \"alerts\" FROM \"critical\" UNION ALL SELECT \"severity\", \"alerts\" FROM \"warning\" UNION ALL SELECT \"severity\", \"alerts\" FROM \"info\"",
                             "tables": [
                                 {
-                                    "tableName": "alerts",
+                                    "tableName": "critical",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
                                         ],
                                         "dataStream": {
-                                            "id": "{{dataStreams.[alerts]}}",
-                                            "name": "alerts",
-                                            "pluginConfigId": "{{configId}}"
+                                            "id": "{{dataStreams.[alertCounts]}}",
+                                            "name": "alertCounts",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "status": "open",
+                                                "severity": "CRITICAL"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "warning",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[alertCounts]}}",
+                                            "name": "alertCounts",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "status": "open",
+                                                "severity": "WARNING"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "info",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[alertCounts]}}",
+                                            "name": "alertCounts",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "status": "open",
+                                                "severity": "INFO"
+                                            }
                                         },
                                         "timeframe": "none"
                                     }
@@ -417,7 +496,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "VM Power State",
-                    "description": "How many VMs are on, off, paused or in an unknown state",
+                    "description": "How many VMs are on, off, or in another state such as paused",
                     "timeframe": "none",
                     "activePluginConfigIds": [
                         "{{configId}}"
@@ -426,17 +505,51 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT CASE \"powerState[Expanded].rawState\" WHEN 'ON' THEN 'On' WHEN 'OFF' THEN 'Off' WHEN 'PAUSED' THEN 'Paused' ELSE 'Unknown' END AS \"state\", COUNT(*) AS \"vms\" FROM \"vms\" GROUP BY 1",
+                            "sql": "SELECT 'On' AS \"state\", o.\"vms\" AS \"vms\" FROM \"vmsOn\" o UNION ALL SELECT 'Off', f.\"vms\" FROM \"vmsOff\" f UNION ALL SELECT 'Other', a.\"vms\" - o.\"vms\" - f.\"vms\" FROM \"vmsAll\" a CROSS JOIN \"vmsOn\" o CROSS JOIN \"vmsOff\" f WHERE a.\"vms\" - o.\"vms\" - f.\"vms\" > 0",
                             "tables": [
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsOn",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
                                         ],
                                         "dataStream": {
-                                            "id": "{{dataStreams.[vms]}}",
-                                            "name": "vms",
+                                            "id": "{{dataStreams.[vmCount]}}",
+                                            "name": "vmCount",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "powerState": "ON"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOff",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vmCount]}}",
+                                            "name": "vmCount",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "powerState": "OFF"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsAll",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vmCount]}}",
+                                            "name": "vmCount",
                                             "pluginConfigId": "{{configId}}"
                                         },
                                         "timeframe": "none"
@@ -467,8 +580,7 @@
                                 "mappedColors": {
                                     "On": "#22c55e",
                                     "Off": "#94a3b8",
-                                    "Paused": "#f59e0b",
-                                    "Unknown": "#64748b"
+                                    "Other": "#f59e0b"
                                 }
                             }
                         }
@@ -1302,7 +1414,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Open Alerts",
-                    "description": "Every unresolved alert, critical first. Click a row for the full message and resolution",
+                    "description": "Unresolved critical and warning alerts, critical first. Click a row for the full message and resolution",
                     "timeframe": "none",
                     "activePluginConfigIds": [
                         "{{configId}}"
@@ -1420,32 +1532,19 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "VMs per Cluster",
-                    "description": "How VMs are spread across clusters",
+                    "description": "How many VMs each cluster reports running",
                     "timeframe": "none",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "{{dataStreams.[vms]}}",
-                        "name": "vms",
+                        "id": "{{dataStreams.[clusters]}}",
+                        "name": "clusters",
                         "pluginConfigId": "{{configId}}",
-                        "group": {
-                            "by": [
-                                [
-                                    "clusterName",
-                                    "uniqueValues"
-                                ]
-                            ],
-                            "aggregate": [
-                                {
-                                    "type": "count"
-                                }
-                            ]
-                        },
                         "sort": {
                             "by": [
                                 [
-                                    "count",
+                                    "vmCount",
                                     "desc"
                                 ]
                             ]
@@ -1457,12 +1556,12 @@
                             "chartType": "bar",
                             "encoding": {
                                 "x": {
-                                    "field": "clusterName_uniqueValues",
+                                    "field": "name",
                                     "type": "nominal",
                                     "title": "Cluster"
                                 },
                                 "y": {
-                                    "field": "count",
+                                    "field": "vmCount",
                                     "type": "quantitative",
                                     "title": "VMs"
                                 }

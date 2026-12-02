@@ -1,0 +1,675 @@
+{
+    "name": "Capacity Runway",
+    "schemaVersion": "1.5",
+    "timeframe": "last30days",
+    "variables": [],
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 12,
+        "version": 1,
+        "contents": [
+            {
+                "i": "8cd441be-2147-5357-9c52-1272b72cfbe6",
+                "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Storage Runway",
+                    "description": "Days until the first cluster reaches 80% of its storage, at the rate it grew over the past 30 days. Blank means no cluster is growing",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH p AS (SELECT \"clusterName\" AS \"cluster\", \"timestamp\" AS \"ts\", epoch(\"timestamp\") / 86400.0 AS \"day\", \"storageUsedTiB\" AS \"sUsed\", \"storageCapacityTiB\" AS \"sCap\", \"memoryUsedGiB\" AS \"mUsed\", \"memoryCapacityGiB\" AS \"mCap\" FROM \"perf\"), s AS (SELECT \"cluster\", regr_slope(\"sUsed\", \"day\") AS \"sPerDay\", arg_max(\"sUsed\", \"ts\") AS \"sNow\", arg_max(\"sCap\", \"ts\") AS \"sCap\", regr_slope(\"mUsed\", \"day\") AS \"mPerDay\", arg_max(\"mUsed\", \"ts\") AS \"mNow\", MAX(\"mCap\") AS \"mCap\" FROM p GROUP BY 1), r AS (SELECT *, CASE WHEN \"sNow\" >= 0.8 * \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (0.8 * \"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDays80\", CASE WHEN \"sNow\" >= \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (\"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDaysFull\", CASE WHEN \"mNow\" >= 0.8 * \"mCap\" THEN 0 WHEN \"mPerDay\" > 0 THEN (0.8 * \"mCap\" - \"mNow\") / \"mPerDay\" END AS \"mDays80\" FROM s) SELECT MIN(CAST(\"sDays80\" AS INTEGER)) AS \"days\" FROM r",
+                            "tables": [
+                                {
+                                    "tableName": "perf",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[clusterPerformance]}}",
+                                            "name": "clusterPerformance",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "summary": "timeline",
+                                                "metrics": "capacity"
+                                            }
+                                        },
+                                        "scope": {
+                                            "scope": "{{scopes.[Nutanix Clusters]}}",
+                                            "workspace": "{{workspaceId}}"
+                                        },
+                                        "timeframe": {
+                                            "type": "custom",
+                                            "start": "-30d",
+                                            "end": "now"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "days",
+                                "shape": "number"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "days",
+                                        "type": "quantitative",
+                                        "title": "Days to 80%",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "ad7acd7f-9b5e-5561-ad02-d325dc62d322",
+                "x": 4,
+                "y": 0,
+                "w": 4,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Storage Growth",
+                    "description": "Physical storage added each month across all clusters, from the trend of the past 30 days",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH p AS (SELECT \"clusterName\" AS \"cluster\", \"timestamp\" AS \"ts\", epoch(\"timestamp\") / 86400.0 AS \"day\", \"storageUsedTiB\" AS \"sUsed\", \"storageCapacityTiB\" AS \"sCap\", \"memoryUsedGiB\" AS \"mUsed\", \"memoryCapacityGiB\" AS \"mCap\" FROM \"perf\"), s AS (SELECT \"cluster\", regr_slope(\"sUsed\", \"day\") AS \"sPerDay\", arg_max(\"sUsed\", \"ts\") AS \"sNow\", arg_max(\"sCap\", \"ts\") AS \"sCap\", regr_slope(\"mUsed\", \"day\") AS \"mPerDay\", arg_max(\"mUsed\", \"ts\") AS \"mNow\", MAX(\"mCap\") AS \"mCap\" FROM p GROUP BY 1), r AS (SELECT *, CASE WHEN \"sNow\" >= 0.8 * \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (0.8 * \"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDays80\", CASE WHEN \"sNow\" >= \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (\"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDaysFull\", CASE WHEN \"mNow\" >= 0.8 * \"mCap\" THEN 0 WHEN \"mPerDay\" > 0 THEN (0.8 * \"mCap\" - \"mNow\") / \"mPerDay\" END AS \"mDays80\" FROM s) SELECT SUM(\"sPerDay\") * 30.4375 AS \"growth\" FROM r",
+                            "tables": [
+                                {
+                                    "tableName": "perf",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[clusterPerformance]}}",
+                                            "name": "clusterPerformance",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "summary": "timeline",
+                                                "metrics": "capacity"
+                                            }
+                                        },
+                                        "scope": {
+                                            "scope": "{{scopes.[Nutanix Clusters]}}",
+                                            "workspace": "{{workspaceId}}"
+                                        },
+                                        "timeframe": {
+                                            "type": "custom",
+                                            "start": "-30d",
+                                            "end": "now"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "growth",
+                                "shape": "terabytes"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "growth",
+                                        "type": "quantitative",
+                                        "title": "Per month",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "531f0782-2c56-5d86-bc6e-f116a603ccdb",
+                "x": 8,
+                "y": 0,
+                "w": 4,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Storage in 12 Months",
+                    "description": "Share of all physical storage in use now, and in a year if the past 30 days' growth continues",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH p AS (SELECT \"clusterName\" AS \"cluster\", \"timestamp\" AS \"ts\", epoch(\"timestamp\") / 86400.0 AS \"day\", \"storageUsedTiB\" AS \"sUsed\", \"storageCapacityTiB\" AS \"sCap\", \"memoryUsedGiB\" AS \"mUsed\", \"memoryCapacityGiB\" AS \"mCap\" FROM \"perf\"), s AS (SELECT \"cluster\", regr_slope(\"sUsed\", \"day\") AS \"sPerDay\", arg_max(\"sUsed\", \"ts\") AS \"sNow\", arg_max(\"sCap\", \"ts\") AS \"sCap\", regr_slope(\"mUsed\", \"day\") AS \"mPerDay\", arg_max(\"mUsed\", \"ts\") AS \"mNow\", MAX(\"mCap\") AS \"mCap\" FROM p GROUP BY 1), r AS (SELECT *, CASE WHEN \"sNow\" >= 0.8 * \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (0.8 * \"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDays80\", CASE WHEN \"sNow\" >= \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (\"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDaysFull\", CASE WHEN \"mNow\" >= 0.8 * \"mCap\" THEN 0 WHEN \"mPerDay\" > 0 THEN (0.8 * \"mCap\" - \"mNow\") / \"mPerDay\" END AS \"mDays80\" FROM s) SELECT 100.0 * SUM(\"sNow\") / NULLIF(SUM(\"sCap\"), 0) AS \"now\", 100.0 * (SUM(\"sNow\") + 365 * SUM(GREATEST(\"sPerDay\", 0))) / NULLIF(SUM(\"sCap\"), 0) AS \"inAYear\" FROM r",
+                            "tables": [
+                                {
+                                    "tableName": "perf",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[clusterPerformance]}}",
+                                            "name": "clusterPerformance",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "summary": "timeline",
+                                                "metrics": "capacity"
+                                            }
+                                        },
+                                        "scope": {
+                                            "scope": "{{scopes.[Nutanix Clusters]}}",
+                                            "workspace": "{{workspaceId}}"
+                                        },
+                                        "timeframe": {
+                                            "type": "custom",
+                                            "start": "-30d",
+                                            "end": "now"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "now",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "inAYear",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "now",
+                                        "type": "quantitative",
+                                        "title": "Now",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "inAYear",
+                                        "type": "quantitative",
+                                        "title": "In 12 months",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 2
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "278f7ead-9b21-5f31-b84c-6d8e00b6a2b7",
+                "x": 0,
+                "y": 2,
+                "w": 12,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Runway by Cluster",
+                    "description": "When each cluster's storage and memory reach 80%, at the rate they grew over the past 30 days. Blank means not growing",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH p AS (SELECT \"clusterName\" AS \"cluster\", \"timestamp\" AS \"ts\", epoch(\"timestamp\") / 86400.0 AS \"day\", \"storageUsedTiB\" AS \"sUsed\", \"storageCapacityTiB\" AS \"sCap\", \"memoryUsedGiB\" AS \"mUsed\", \"memoryCapacityGiB\" AS \"mCap\" FROM \"perf\"), s AS (SELECT \"cluster\", regr_slope(\"sUsed\", \"day\") AS \"sPerDay\", arg_max(\"sUsed\", \"ts\") AS \"sNow\", arg_max(\"sCap\", \"ts\") AS \"sCap\", regr_slope(\"mUsed\", \"day\") AS \"mPerDay\", arg_max(\"mUsed\", \"ts\") AS \"mNow\", MAX(\"mCap\") AS \"mCap\" FROM p GROUP BY 1), r AS (SELECT *, CASE WHEN \"sNow\" >= 0.8 * \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (0.8 * \"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDays80\", CASE WHEN \"sNow\" >= \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (\"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDaysFull\", CASE WHEN \"mNow\" >= 0.8 * \"mCap\" THEN 0 WHEN \"mPerDay\" > 0 THEN (0.8 * \"mCap\" - \"mNow\") / \"mPerDay\" END AS \"mDays80\" FROM s) SELECT \"cluster\", ROUND(100.0 * \"sNow\" / NULLIF(\"sCap\", 0), 1) AS \"storageUsedPercent\", \"sNow\" AS \"storageUsedTiB\", \"sCap\" AS \"storageCapacityTiB\", \"sPerDay\" * 30.4375 AS \"storageGrowthPerMonth\", CAST(\"sDays80\" AS INTEGER) AS \"storageDaysTo80\", STRFTIME(CURRENT_DATE + CAST(\"sDays80\" AS INTEGER), '%Y-%m-%d') AS \"storage80Date\", CAST(\"sDaysFull\" AS INTEGER) AS \"storageDaysToFull\", ROUND(100.0 * \"mNow\" / NULLIF(\"mCap\", 0), 1) AS \"memoryUsedPercent\", \"mPerDay\" * 30.4375 AS \"memoryGrowthPerMonth\", CAST(\"mDays80\" AS INTEGER) AS \"memoryDaysTo80\" FROM r ORDER BY COALESCE(\"sDays80\", 1e9), \"cluster\"",
+                            "tables": [
+                                {
+                                    "tableName": "perf",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[clusterPerformance]}}",
+                                            "name": "clusterPerformance",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "summary": "timeline",
+                                                "metrics": "capacity"
+                                            }
+                                        },
+                                        "scope": {
+                                            "scope": "{{scopes.[Nutanix Clusters]}}",
+                                            "workspace": "{{workspaceId}}"
+                                        },
+                                        "timeframe": {
+                                            "type": "custom",
+                                            "start": "-30d",
+                                            "end": "now"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "cluster",
+                                        "title": "Cluster",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "storageUsedPercent",
+                                        "title": "Storage Used",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 75,
+                                                    "color": "#22c55e"
+                                                },
+                                                {
+                                                    "to": 90,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 1000,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "storageUsedTiB",
+                                        "title": "Used",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 2,
+                                            "suffix": " TiB"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "storageCapacityTiB",
+                                        "title": "Capacity",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 2,
+                                            "suffix": " TiB"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "storageGrowthPerMonth",
+                                        "title": "Growth / Month",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 2,
+                                            "suffix": " TiB"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "storageDaysTo80",
+                                        "title": "Days to 80%",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "storage80Date",
+                                        "title": "80% On",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "storageDaysToFull",
+                                        "title": "Days to Full",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "memoryUsedPercent",
+                                        "title": "Memory Used",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 75,
+                                                    "color": "#22c55e"
+                                                },
+                                                {
+                                                    "to": 90,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 1000,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "memoryGrowthPerMonth",
+                                        "title": "Memory Growth / Month",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 1,
+                                            "suffix": " GiB"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "memoryDaysTo80",
+                                        "title": "Memory Days to 80%",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "62ea92c4-8786-5dd7-a438-e75f37199d92",
+                "x": 0,
+                "y": 6,
+                "w": 6,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Storage Used, Past 30 Days",
+                    "description": "Physical storage used in each cluster over the past 30 days. The dashed line is the trend the runway is worked out from",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[clusterPerformance]}}",
+                        "name": "clusterPerformance",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "summary": "timeline",
+                            "metrics": "capacity"
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Nutanix Clusters]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": {
+                        "type": "custom",
+                        "start": "-30d",
+                        "end": "now"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "line",
+                            "encoding": {
+                                "x": {
+                                    "field": "timestamp",
+                                    "type": "temporal",
+                                    "title": "Time"
+                                },
+                                "y": {
+                                    "field": "storageUsedTiB",
+                                    "type": "quantitative",
+                                    "title": "Used"
+                                },
+                                "series": {
+                                    "field": "clusterName",
+                                    "type": "nominal",
+                                    "title": "Cluster"
+                                }
+                            },
+                            "style": {
+                                "cartesianSmooth": true,
+                                "cartesianSymbol": "none",
+                                "cartesianLineWidth": 2,
+                                "cartesianShowVerticalGridLines": false,
+                                "cartesianTrendLine": true,
+                                "legendPosition": "bottom",
+                                "cartesianYAxisRangeMode": "fit"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "113b6008-3166-541d-b5c6-129f3d8dc489",
+                "x": 6,
+                "y": 6,
+                "w": 6,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Memory Usage, Past 30 Days",
+                    "description": "Hypervisor memory usage of each cluster over the past 30 days, with its trend",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[clusterPerformance]}}",
+                        "name": "clusterPerformance",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "summary": "timeline",
+                            "metrics": "capacity"
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Nutanix Clusters]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": {
+                        "type": "custom",
+                        "start": "-30d",
+                        "end": "now"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "line",
+                            "encoding": {
+                                "x": {
+                                    "field": "timestamp",
+                                    "type": "temporal",
+                                    "title": "Time"
+                                },
+                                "y": {
+                                    "field": "memoryUsagePercent",
+                                    "type": "quantitative",
+                                    "title": "Memory usage"
+                                },
+                                "series": {
+                                    "field": "clusterName",
+                                    "type": "nominal",
+                                    "title": "Cluster"
+                                }
+                            },
+                            "style": {
+                                "cartesianSmooth": true,
+                                "cartesianSymbol": "none",
+                                "cartesianLineWidth": 2,
+                                "cartesianShowVerticalGridLines": false,
+                                "cartesianTrendLine": true,
+                                "legendPosition": "bottom",
+                                "cartesianYAxisRangeMode": "fit"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "2ab8d918-bb63-5edc-a25a-f24a6e5ec9af",
+                "x": 0,
+                "y": 10,
+                "w": 12,
+                "h": 5,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "CPU Usage, Past 30 Days",
+                    "description": "Hypervisor CPU usage of each cluster over the past 30 days, with its trend",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[clusterPerformance]}}",
+                        "name": "clusterPerformance",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "summary": "timeline",
+                            "metrics": "capacity"
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Nutanix Clusters]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": {
+                        "type": "custom",
+                        "start": "-30d",
+                        "end": "now"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "line",
+                            "encoding": {
+                                "x": {
+                                    "field": "timestamp",
+                                    "type": "temporal",
+                                    "title": "Time"
+                                },
+                                "y": {
+                                    "field": "cpuUsagePercent",
+                                    "type": "quantitative",
+                                    "title": "CPU usage"
+                                },
+                                "series": {
+                                    "field": "clusterName",
+                                    "type": "nominal",
+                                    "title": "Cluster"
+                                }
+                            },
+                            "style": {
+                                "cartesianSmooth": true,
+                                "cartesianSymbol": "none",
+                                "cartesianLineWidth": 2,
+                                "cartesianShowVerticalGridLines": false,
+                                "cartesianTrendLine": true,
+                                "legendPosition": "bottom",
+                                "cartesianYAxisRangeMode": "fit"
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

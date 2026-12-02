@@ -1,6 +1,6 @@
 Monitor the health, capacity and performance of your [Nutanix](https://www.nutanix.com) clusters, hosts, VMs and storage containers in SquaredUp, through the [Prism Central v4 APIs](https://developers.nutanix.com/).
 
-> ⚠️ Requires **Prism Central 2024.3** or later, which is when the v4 APIs became generally available. Connect the plugin to Prism Central, not to a cluster's Prism Element.
+> ⚠️ Requires **Prism Central pc.2024.3** or later, which is when the v4 APIs became generally available. The 7.x releases that followed, such as 7.5, also work. Connect the plugin to Prism Central, not to a cluster's Prism Element.
 
 ## Setup
 
@@ -33,18 +33,26 @@ On save, the plugin reads one cluster from Prism Central to check the URL and cr
 - **Cluster health and resilience**: availability, operation mode, fault tolerance against the desired level, NCC health score, AOS version and upgrade status.
 - **Performance**: CPU, memory, controller IOPS, latency and bandwidth for clusters, hosts, VMs and storage containers, including VM CPU ready time.
 - **Capacity**: storage used, free and total per cluster and storage container, data reduction savings, and the vCPUs and memory allocated to VMs against host capacity.
+- **Capacity runway**: how fast storage and memory are growing, and when each cluster and storage container will reach 80% and fill up, worked out from the past 30 days of history.
+- **Hygiene and risk**: VM protection coverage, guest tools, powered-off VMs still holding disk space, inefficient VMs, and AOS, NCC and AHV version drift across clusters.
+- **Apps and owners**: every user-defined Prism Central category (such as App: Payroll or Owner: Finance) with its VMs' size, protection and open alerts, how many VMs each category key covers, and the VMs that have no category at all.
 - **Alerts**: open Prism Central alerts by severity, with the affected entity, impact and the possible cause Nutanix suggests.
-- **Inventory**: hosts, VMs and storage containers with their hardware, placement, guest OS, IP addresses and configuration.
+- **Inventory**: hosts, VMs, storage containers and categories with their hardware, placement, guest OS, IP addresses, protection and configuration.
 
-The out-of-the-box dashboards include an estate-wide **Overview** and a **Capacity** dashboard, plus a perspective for each **Cluster**, **Host**, **VM** and **Storage Container**.
+The out-of-the-box dashboards include an estate-wide **Overview**, **Capacity**, **Capacity Runway**, **Storage Container Runway**, **Hygiene and Risk** and **Apps and Owners** dashboards, plus a perspective for each **Cluster**, **Host**, **VM**, **Storage Container** and **Category**. A VM has two: **VM** for its current state, properties, alerts, events and anomalies, and **VM Performance** for its trends. The Category perspective gives an application or team owner one page for the VMs that carry their category.
 
 ## Data streams
 
 - **Clusters**: every cluster with its status, AOS version, node and VM counts and resilience.
 - **Hosts**: every host with its hypervisor, hardware, CVM address and status. Can be filtered to clusters.
-- **VMs**: every AHV VM with its power state, sizing, placement, guest OS and IP addresses. Can be filtered to clusters or hosts.
+- **VMs**: every AHV VM with its power state, sizing, placement, guest OS, IP addresses and categories. Can be filtered to clusters, hosts or categories.
+- **Categories**: every user-defined category (or every category, including system ones) with the number of VMs it is assigned to.
 - **Storage Containers**: every storage container with its capacity, replication factor and data reduction settings. Can be filtered to clusters.
-- **Alerts**: open alerts, or all alerts raised in the timeframe. Can be filtered to clusters, hosts, VMs or storage containers.
+- **Alerts**: open alerts, or all alerts raised in the timeframe; critical and warning by default, with info alerts as an option. Can be filtered to clusters, hosts, VMs or storage containers.
+- **Alert Count**: how many alerts of one severity are open or were raised in the timeframe, counted by Prism Central in a single request.
+- **VM Count**: how many VMs there are, optionally only those powered on or off and only on some clusters, counted by Prism Central in a single request. Use it for VM counts on busy dashboards: the VMs stream reads a page for every 100 VMs.
+- **Events**: events raised on a cluster, host, VM or storage container in the timeframe, such as recovery points. Prism Central filters these itself, so any timeframe works.
+- **VM Anomalies**: metrics on a VM that left their learned band. Prism Central records these against the cluster and can't filter them by VM, so the stream reads every anomaly in the timeframe and keeps the VM's own; timeframes are limited to 24 hours.
 - **Top VMs**: the busiest VMs over the timeframe, ranked by CPU, memory, CPU ready, IOPS or latency. Can be filtered to clusters.
 - **Cluster Performance**, **Host Performance**, **VM Performance**, **Storage Container Performance**: utilisation, IOPS, latency, bandwidth and capacity over time for each selected object. Each can be summarised to one row per object (average, peak or latest).
 
@@ -56,13 +64,16 @@ The out-of-the-box dashboards include an estate-wide **Overview** and a **Capaci
 | **Host** | `GET /api/clustermgmt/v4.0/config/hosts` | A node in a cluster. |
 | **VM** | `GET /api/vmm/v4.0/ahv/config/vms` | An AHV virtual machine. |
 | **Storage Container** | `GET /api/clustermgmt/v4.0/config/storage-containers` | A storage container. Nutanix-managed system containers are left out. |
+| **Category** | `GET /api/prism/v4.0/config/categories` | A user-defined category, named **Key: Value**. System categories are left out. |
 
-**Relationships:** each host and storage container links to its cluster, and each VM links to its cluster and to the host it runs on.
+**Relationships:** each host and storage container links to its cluster, and each VM links to its cluster, to the host it runs on and to every category it carries.
 
 ## Known limitations
 
-- **Prism Central 2024.3 or later, AHV only**: the plugin uses the v4 APIs, so older Prism Central versions aren't supported. VMs on ESXi clusters aren't imported.
+- **Prism Central pc.2024.3 or later (including 7.x), AHV only**: the plugin uses the v4 APIs, so older Prism Central versions aren't supported. VMs on ESXi clusters aren't imported.
 - **Rate limits**: Prism Central limits API requests by its size. The VM and alert APIs allow as few as 2 requests a second on small deployments, so dashboards with many per-object tiles can load slowly.
 - **Per-object performance requests**: cluster, host, storage container and VM performance are fetched with one request per object. Scope those tiles to the objects you need rather than to every host or VM.
-- **All alerts in a timeframe**: Prism Central can't filter alerts by time, so showing all alerts reads every alert and keeps those raised in the timeframe. That can be slow when Prism Central holds a long alert history. Open alerts aren't affected.
+- **Capacity runway is a projection**: runway figures draw a straight line through the past 30 days of history. Prism Central takes longer to answer for longer windows (on one production Prism Central, 90 days of cluster statistics took 18 to 20 seconds and 180 days of storage container statistics up to 34), so longer windows time out. A one-off change, such as a large migration, skews them until it ages out of that history.
+- **VMs outside the VM list**: Prism Central's VM statistics include VMs its VM list leaves out, such as the VMs that run Prism Central itself. Top VMs shows them as **Not in VM list**, followed by the start of their ID.
+- **Filtering VMs by category**: Prism Central can't filter its VM list by category, so a tile filtered to a category reads every VM and keeps the matching ones. On large estates these tiles load more slowly than tiles filtered to a cluster.
 - **Large estates**: VMs are imported 100 at a time, so very large estates (roughly 15,000 VMs or more across everything imported) may not finish importing.

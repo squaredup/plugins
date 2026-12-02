@@ -1,0 +1,46 @@
+{
+    "name": "vmCount",
+    "displayName": "VM Count",
+    "description": "How many AHV VMs there are, optionally only those powered on or off and only on some clusters, counted by Prism Central in a single request",
+    "tags": ["Inventory"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/vmm/v4.0/ahv/config/vms",
+        "getArgs": [
+            {
+                "key": "$filter",
+                "value": "{{ [(typeof powerState !== 'undefined' && ['ON', 'OFF'].includes(powerState)) ? \"powerState eq Vmm.Ahv.Config.PowerState'\" + powerState + \"'\" : null, (typeof cluster !== 'undefined' && cluster && cluster.length) ? '(' + cluster.map(c => \"cluster/extId eq '\" + [].concat(c.rawId)[0] + \"'\").join(' or ') + ')' : null].filter(Boolean).join(' and ') || null }}"
+            },
+            { "key": "$select", "value": "extId" },
+            { "key": "$limit", "value": "1" }
+        ],
+        "paging": { "mode": "none" },
+        "postRequestScript": "vmCount.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "powerState",
+            "label": "Power state",
+            "defaultValue": "all",
+            "options": [
+                { "value": "all", "label": "All" },
+                { "value": "ON", "label": "On" },
+                { "value": "OFF", "label": "Off" }
+            ]
+        },
+        {
+            "type": "objects",
+            "name": "cluster",
+            "label": "Clusters (optional)",
+            "matches": { "sourceType": { "type": "oneOf", "values": ["Cluster"] } }
+        }
+    ],
+    "metadata": [
+        { "name": "powerState", "displayName": "Power state", "shape": "string", "role": "label" },
+        { "name": "vms", "displayName": "VMs", "shape": "number", "role": "value" }
+    ],
+    "timeframes": false
+}
