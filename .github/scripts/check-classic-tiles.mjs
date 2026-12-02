@@ -31,13 +31,23 @@ const readTilesAtBase = (file) => {
     }
 };
 
-const changedFiles = git('diff', '--name-only', '--diff-filter=ACMR', '-z', baseCommit, '--', 'plugins')
-    .split('\0')
-    .filter((file) => file.endsWith('.dash.json') && fs.existsSync(file));
+const changes = git('diff', '--name-status', '--find-renames', '--diff-filter=AMR', '-z', baseCommit, '--', 'plugins')
+    .split('\0');
+const changedFiles = [];
+
+// A rename status is followed by the old and new paths; other statuses have one path.
+for (let i = 0; i < changes.length - 1;) {
+    const status = changes[i++];
+    const oldFile = status.startsWith('R') ? changes[i++] : undefined;
+    const file = changes[i++];
+    if (file.endsWith('.dash.json') && fs.existsSync(file)) {
+        changedFiles.push({ file, baseFile: oldFile ?? file });
+    }
+}
 
 const findings = [];
 
-for (const file of changedFiles) {
+for (const { file, baseFile } of changedFiles) {
     let contents;
 
     try {
@@ -47,7 +57,7 @@ for (const file of changedFiles) {
         continue;
     }
 
-    const tilesAtBase = readTilesAtBase(file);
+    const tilesAtBase = readTilesAtBase(baseFile);
 
     for (const tile of contents) {
         const type = tile.config?.visualisation?.type;
