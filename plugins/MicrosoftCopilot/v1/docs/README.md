@@ -84,7 +84,7 @@ The built-in **Bot Transcript Viewer** role only reads transcripts of agents tha
 1. In the [Power Platform admin center](https://admin.powerplatform.microsoft.com), go to **Manage → Environments** and open the environment.
 2. Go to **Settings → Users + permissions → Security roles** and click **New role**. Name it, for example, **SquaredUp Transcript Reader**, pick the environment's root **Business unit**, and save it.
 3. In the role's table list, find **Conversation Transcript** and set its **Read** privilege to **Organization**. Save the role.
-4. Go to **Settings → Users + permissions → Application users** and click **New app user**.
+4. Go to **Settings → Users + permissions → Application users**. An app can only be one application user per environment, so if the app registration is already listed, select it, click **Edit security roles**, add the role from step 2 and skip the next two steps. Otherwise, click **New app user**.
 5. Click **Add an app**, choose the app registration, pick the root **Business unit**, and add the role from step 2.
 6. Click **Create**.
 
