@@ -79,6 +79,22 @@ const latest = (list, at) => {
     return found;
 };
 
+// The WAN name: the ISP, plus the WAN key when another WAN on the same site reports the same ISP
+const ispKeys = {};
+for (const site of data.data) {
+    for (const period of site.periods) {
+        for (const [label, metrics] of Object.entries(period.data)) {
+            const isp = `${site.hostId}|${site.siteId}|${metrics.ispName ?? label.toUpperCase()}`;
+            (ispKeys[isp] ??= new Set()).add(label);
+        }
+    }
+}
+const wanName = (site, label, metrics) => {
+    const isp = metrics.ispName ?? label.toUpperCase();
+    const shared = ispKeys[`${site.hostId}|${site.siteId}|${isp}`].size > 1;
+    return `${siteNames[`${site.hostId}|${site.siteId}`] ?? site.siteId} / ${isp}${shared ? ` (${label.toUpperCase()})` : ''}`;
+};
+
 result = data.data.flatMap((site) =>
     site.periods.flatMap((period) =>
         Object.entries(period.data).map(([label, metrics]) => {
@@ -92,7 +108,7 @@ result = data.data.flatMap((site) =>
                 hostId: site.hostId ?? null,
                 siteId: site.siteId ?? null,
                 ...metrics,
-                wan: `${siteNames[`${site.hostId}|${site.siteId}`] ?? site.siteId} / ${metrics.ispName ?? label.toUpperCase()}`,
+                wan: wanName(site, label, metrics),
                 download_kbps: down ? down.mbps * 1000 : null,
                 upload_kbps: up ? up.mbps * 1000 : null,
                 speedTestAt: down ? new Date(down.time).toISOString() : null,
