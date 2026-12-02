@@ -129,6 +129,12 @@ jobs:
             exit 1
           fi
 
+      # Runs even when the scope or version check fails, so a contributor sees every repository check result at once
+      - name: Check dashboards use SmartViz
+        id: smartviz
+        if: ${{ !cancelled() && steps.detect.outputs.plugins_modified == 'true' }}
+        run: node .github/scripts/check-classic-tiles.mjs
+
       - name: Install & Configure SquaredUp CLI
         if: steps.detect.outputs.existing_modified == 'true'
         env:
@@ -225,6 +231,7 @@ jobs:
           [ "$deploy_conclusion" = "success" ] && d_status="🚀 Deployed" || d_status="$(status_of "$deploy_conclusion")"
 
           echo "| Scope & version | $(status_of "${{ steps.checks.conclusion }}") |" >> $OUT
+          echo "| SmartViz tiles | $(status_of "${{ steps.smartviz.conclusion }}") |" >> $OUT
           echo "| Validation | $(status_of "${{ steps.validate.conclusion }}") |" >> $OUT
           echo "| Deployment | ${d_status} |" >> $OUT
           echo "" >> $OUT
