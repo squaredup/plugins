@@ -1,0 +1,158 @@
+{
+    "name": "logVolume",
+    "displayName": "Log Volume",
+    "description": "Bytes of logs ingested for the selected services over the timeframe, split by a label",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "loki/api/v1/index/volume",
+        "getArgs": [
+            {
+                "key": "query",
+                "value": "{{ (() => { const bs = String.fromCharCode(92); const esc = (v) => v.split('').map((c) => ('.*+?^$()[]{|}' + bs).includes(c) ? bs + c : c).join(''); const ids = (p) => (Array.isArray(p) ? p.flatMap((o) => o.rawId) : []).filter((v) => typeof v === 'string' && v !== ''); const matcher = (l, vals) => vals.length === 1 ? l + '=' + JSON.stringify(vals[0]) : l + '=~' + JSON.stringify(vals.map(esc).join('|')); const svcLabel = dataSource.serviceLabel.trim(); const hostObjs = typeof host !== 'undefined' && Array.isArray(host) ? host : []; const hostLabel = String(dataSource.hostLabel || '').trim() || hostObjs.flatMap((o) => o.hostLabel || []).find((v) => typeof v === 'string' && v !== '') || 'host'; const svcs = ids(typeof service !== 'undefined' ? service : null); const hosts = ids(hostObjs); const ms = []; if (svcs.length) ms.push(matcher(svcLabel, svcs)); if (hosts.length) ms.push(matcher(hostLabel, hosts)); if (!ms.length) ms.push(svcLabel + '=~' + JSON.stringify('.+')); const sel = '{' + ms.join(', ') + '}'; return sel; })() }}"
+            },
+            {
+                "key": "start",
+                "value": "{{timeframe.unixStart}}"
+            },
+            {
+                "key": "end",
+                "value": "{{timeframe.unixEnd}}"
+            },
+            {
+                "key": "limit",
+                "value": "1000"
+            },
+            {
+                "key": "targetLabels",
+                "value": "{{ (() => { const gv = typeof groupBy === 'undefined' ? '' : groupBy; const g0 = Array.isArray(gv) ? gv[0] : gv; const by0 = String((g0 && typeof g0 === 'object' ? g0.value : g0) || '').trim(); const by = by0 === '$service' ? dataSource.serviceLabel.trim() : by0; return by !== '' ? by : dataSource.serviceLabel.trim(); })() }}"
+            },
+            {
+                "key": "aggregateBy",
+                "value": "series"
+            }
+        ],
+        "headers": [],
+        "postRequestScript": "logVolume.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/lokiError.js"
+        }
+    },
+    "matches": "none",
+    "timeframes": true,
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "bytes",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "ui": [
+        {
+            "type": "objects",
+            "name": "service",
+            "label": "Services (optional)",
+            "help": "Leave empty for every service.",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Service"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "host",
+            "label": "Hosts (optional)",
+            "help": "Leave empty for every host.",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Host"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "groupBy",
+            "label": "Split by (optional)",
+            "help": "Splits the volume by a stream label. Pick a suggestion or type any label name, or leave it empty to split by service. Structured metadata such as `detected_level` isn't supported.",
+            "placeholder": "service_name",
+            "isMulti": false,
+            "isClearable": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "$service",
+                        "label": "Service (the data source's service label)"
+                    },
+                    {
+                        "value": "level",
+                        "label": "level"
+                    },
+                    {
+                        "value": "host",
+                        "label": "host"
+                    },
+                    {
+                        "value": "job",
+                        "label": "job"
+                    },
+                    {
+                        "value": "namespace",
+                        "label": "namespace"
+                    },
+                    {
+                        "value": "container",
+                        "label": "container"
+                    },
+                    {
+                        "value": "cluster",
+                        "label": "cluster"
+                    }
+                ]
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "group",
+            "displayName": "Group",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "bytes",
+            "displayName": "Volume",
+            "shape": "bytes",
+            "role": "value"
+        },
+        {
+            "name": "service",
+            "sourceId": "service",
+            "sourceType": "Service",
+            "drilldown": {
+                "pluginDashboardPath": "service"
+            }
+        },
+        {
+            "name": "service",
+            "displayName": "Service",
+            "shape": "string",
+            "visible": false
+        }
+    ]
+}
