@@ -3,6 +3,7 @@
 // Usage: node .github/scripts/check-classic-tiles.mjs [base ref, default origin/main]
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 
 const baseRef = process.argv[2] ?? 'origin/main';
 
@@ -57,7 +58,7 @@ for (const file of changedFiles) {
 
         const tileAtBase = tilesAtBase.get(tile.i);
 
-        if (tileAtBase && JSON.stringify(tileAtBase.config) === JSON.stringify(tile.config)) {
+        if (tileAtBase && isDeepStrictEqual(tileAtBase.config, tile.config)) {
             continue;
         }
 
