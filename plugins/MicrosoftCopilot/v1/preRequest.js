@@ -14,6 +14,7 @@ const host = url.host.toLowerCase();
 const scope = audiences[host] ?? (host.endsWith(".dynamics.com") ? `https://${host}/.default` : undefined);
 if (!scope) {
     api.report.error(`No token audience is configured for ${url.host}`);
+    return;
 }
 
 const tenantId = String(secrets.tenantId ?? "").trim();
@@ -46,6 +47,7 @@ if (typeof cached?.token !== "string" || (cached.expiryTime ?? 0) <= now) {
         api.report.error(
             `Failed to get a token for ${scope}: ${resp.status} ${payload.error_description ?? resp.statusText}`,
         );
+        return;
     }
     tokens[cacheKey] = {
         token: payload.access_token,

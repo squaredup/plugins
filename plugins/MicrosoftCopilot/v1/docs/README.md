@@ -77,12 +77,18 @@ The **Cost Budgets** data stream lists the [budgets](https://learn.microsoft.com
 
 ### 6. Add the app to each environment (optional)
 
-The **Agent Sessions** data stream reads Copilot Studio conversation transcripts from each environment's Dataverse, which only lets an app read data once it's an **application user** in that environment ([Microsoft guide](https://learn.microsoft.com/en-us/power-platform/admin/manage-application-users)). It also needs the environments from step 4. Repeat for each environment whose agents you want to see:
+The **Agent Sessions** data stream reads Copilot Studio conversation transcripts from each environment's Dataverse, which only lets an app read data once it's an **application user** in that environment ([Microsoft guide](https://learn.microsoft.com/en-us/power-platform/admin/manage-application-users)). It also needs the environments from step 4.
+
+The built-in **Bot Transcript Viewer** role only reads transcripts of agents that are shared with the user ([Microsoft guide](https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots)), so it shows the app nothing. Give the app a custom role that reads every transcript in the environment instead. Repeat for each environment whose agents you want to see:
 
 1. In the [Power Platform admin center](https://admin.powerplatform.microsoft.com), go to **Manage → Environments** and open the environment.
-2. Go to **Settings → Users + permissions → Application users** and click **New app user**.
-3. Click **Add an app**, choose the app registration, pick the environment's root **Business unit**, and add the **Bot Transcript Viewer** security role.
-4. Click **Create**.
+2. Go to **Settings → Users + permissions → Security roles** and click **New role**. Name it, for example, **SquaredUp Transcript Reader**, pick the environment's root **Business unit**, and save it.
+3. In the role's table list, find **Conversation Transcript** and set its **Read** privilege to **Organization**. Save the role.
+4. Go to **Settings → Users + permissions → Application users** and click **New app user**.
+5. Click **Add an app**, choose the app registration, pick the root **Business unit**, and add the role from step 2.
+6. Click **Create**.
+
+Transcripts are only saved when the environment allows it, under **Settings → Product → Features → Copilot Studio agents** ([Microsoft guide](https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-transcript-controls)).
 
 Environments without the application user return an access error on **Agent Sessions**, and nothing else is affected.
 
