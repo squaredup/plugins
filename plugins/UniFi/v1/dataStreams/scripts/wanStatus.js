@@ -14,7 +14,11 @@ const connector = `${network}/integration/v1/sites`;
 const getJson = async (u) => {
     try {
         const res = await fetch(u, { headers: { 'X-API-KEY': headers['X-API-KEY'] } });
-        return res.ok ? await res.json() : null;
+        if (!res.ok) {
+            api.report.warning(`Request failed: HTTP ${res.status}`);
+            return null;
+        }
+        return await res.json();
     } catch (err) {
         api.report.warning(`Request failed: ${err.message}`);
         return null;
@@ -37,16 +41,22 @@ const wanKeyFor = async (ref) => {
     return hits.length === 1 && hits[0].wan_networkgroup ? norm(hits[0].wan_networkgroup) : null;
 };
 
-// Site Manager lists are paged by nextToken: the first page arrives as data, later pages are read here
+// Site Manager lists are paged by nextToken: the first page arrives as data, later pages are read here.
+// A failed page leaves no site to choose from, as a partial list could offer another site on the same host.
 const smSites = [...(data.data ?? [])];
+let sitesComplete = true;
 for (let token = data.nextToken; token; ) {
     const page = await getJson(`https://${url.host}/v1/sites?nextToken=${encodeURIComponent(token)}`);
-    smSites.push(...(page?.data ?? []));
-    token = page?.nextToken ?? null;
+    if (!page) {
+        sitesComplete = false;
+        break;
+    }
+    smSites.push(...(page.data ?? []));
+    token = page.nextToken ?? null;
 }
 
 // The Site Manager site for this Network site: by host, and by internal reference when the host has several
-let candidates = smSites.filter((s) => s.hostId === hostId);
+let candidates = sitesComplete ? smSites.filter((s) => s.hostId === hostId) : [];
 let ref = candidates[0]?.meta?.name;
 if (candidates.length > 1) {
     const sites = await getJson(connector);
@@ -66,11 +76,13 @@ if (!wanKey && match.length === 0 && siteWans.length === 1 && entries.length ===
 const base = { name: wanName, id: wanId };
 if (match.length !== 1) {
     api.report.warning(
-        match.length > 1
-            ? `WAN "${wanName}" matches ${match.length} Site Manager WAN connections by ISP name; health not reported`
-            : wanKey
-              ? `Site Manager reports no ${wanKey.toUpperCase()} connection for WAN "${wanName}"; health not reported`
-              : `No Site Manager WAN connection matches WAN "${wanName}" (its WAN key could not be read, and no ISP name matches); health not reported`
+        !sitesComplete
+            ? 'The Site Manager site list could not be read in full; health not reported'
+            : match.length > 1
+              ? `WAN "${wanName}" matches ${match.length} Site Manager WAN connections by ISP name; health not reported`
+              : wanKey
+                ? `Site Manager reports no ${wanKey.toUpperCase()} connection for WAN "${wanName}"; health not reported`
+                : `No Site Manager WAN connection matches WAN "${wanName}" (its WAN key could not be read, and no ISP name matches); health not reported`
     );
     // Every column is present, so the WAN's tiles show blanks rather than failing on a missing column
     result = [

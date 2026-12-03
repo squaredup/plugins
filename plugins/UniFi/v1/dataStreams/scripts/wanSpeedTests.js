@@ -13,7 +13,11 @@ const console_ = `https://${url.host}/v1/connector/consoles/${encodeURIComponent
 const getJson = async (u) => {
     try {
         const res = await fetch(u, { headers: { 'X-API-KEY': headers['X-API-KEY'] } });
-        return res.ok ? await res.json() : null;
+        if (!res.ok) {
+            api.report.warning(`Request failed: HTTP ${res.status}`);
+            return null;
+        }
+        return await res.json();
     } catch (err) {
         api.report.warning(`Request failed: ${err.message}`);
         return null;
@@ -36,16 +40,22 @@ const wanKeyFor = async (ref) => {
     return hits.length === 1 && hits[0].wan_networkgroup ? norm(hits[0].wan_networkgroup) : null;
 };
 
-// Site Manager lists are paged by nextToken: the first page arrives as data, later pages are read here
+// Site Manager lists are paged by nextToken: the first page arrives as data, later pages are read here.
+// A failed page leaves no site to choose from, as a partial list could offer another site on the same host.
 const smSites = [...(data.data ?? [])];
+let sitesComplete = true;
 for (let token = data.nextToken; token; ) {
     const page = await getJson(`https://${url.host}/v1/sites?nextToken=${encodeURIComponent(token)}`);
-    smSites.push(...(page?.data ?? []));
-    token = page?.nextToken ?? null;
+    if (!page) {
+        sitesComplete = false;
+        break;
+    }
+    smSites.push(...(page.data ?? []));
+    token = page.nextToken ?? null;
 }
 
 // The Site Manager site (and the site's internal reference, which is its name there)
-let candidates = smSites.filter((s) => s.hostId === hostId);
+let candidates = sitesComplete ? smSites.filter((s) => s.hostId === hostId) : [];
 let ref = candidates[0]?.meta?.name;
 if (candidates.length > 1) {
     const sites = await getJson(`${console_}/integration/v1/sites?limit=200`);
@@ -65,11 +75,13 @@ if (!wanKey && match.length === 0 && siteWans.length === 1 && entries.length ===
 result = [];
 if (candidates.length !== 1 || match.length !== 1 || !ref) {
     api.report.warning(
-        match.length > 1
-            ? `WAN "${wanName}" matches ${match.length} Site Manager WAN connections by ISP name; speed tests not reported`
-            : wanKey
-              ? `Site Manager reports no ${wanKey.toUpperCase()} connection for WAN "${wanName}"; speed tests not reported`
-              : `No Site Manager WAN connection matches WAN "${wanName}" (its WAN key could not be read, and no ISP name matches); speed tests not reported`
+        !sitesComplete
+            ? 'The Site Manager site list could not be read in full; speed tests not reported'
+            : match.length > 1
+              ? `WAN "${wanName}" matches ${match.length} Site Manager WAN connections by ISP name; speed tests not reported`
+              : wanKey
+                ? `Site Manager reports no ${wanKey.toUpperCase()} connection for WAN "${wanName}"; speed tests not reported`
+                : `No Site Manager WAN connection matches WAN "${wanName}" (its WAN key could not be read, and no ISP name matches); speed tests not reported`
     );
 } else {
     const key = match[0][0];
