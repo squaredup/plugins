@@ -20,7 +20,7 @@ This plugin runs either in the SquaredUp cloud or through a relay agent on your 
 
 **Self-hosted Loki:**
 
-Loki has no authentication of its own. Use **No authentication** when Loki is reached directly. If it sits behind a proxy that checks credentials, choose **Username and password** or **Bearer token** to match the proxy. If Loki runs with multi-tenancy (`auth_enabled: true`), enter the tenant to query in **Tenant ID**.
+Loki has no authentication of its own. Use **None** when Loki is reached directly. If it sits behind a proxy that checks credentials, choose **Username and password** or **Bearer token** to match the proxy. If Loki runs with multi-tenancy (`auth_enabled: true`), enter the tenant to query in **Tenant ID**.
 
 ### 3. Add the data source
 
@@ -31,7 +31,7 @@ Enter the **Instance URL** and choose an **Authentication** method. Leave **Serv
 | Field | What it is | Where to find it | Required |
 | ----- | ---------- | ---------------- | -------- |
 | **Instance URL** | The base URL of the Loki HTTP API, without `/loki/api/v1`, for example `https://logs-prod-012.grafana.net` or `http://loki.example.com:3100`. Use `https://` whenever the plugin sends credentials, as `http://` sends them unencrypted. | Grafana Cloud Portal → your stack → **Loki → Details → URL**, or the address your log shippers push to, without the `/loki/api/v1/push` path. | Yes |
-| **Authentication** | How the plugin signs in: **Username and password**, **Bearer token**, or **No authentication**. | — | Yes |
+| **Authentication** | How the plugin signs in: **Username and password**, **Bearer token**, or **None**. | — | Yes |
 | **Username** | For Grafana Cloud, the numeric Loki user (instance ID). For a proxy, its username. | Grafana Cloud Portal → **Loki → Details → User**. | When using username and password |
 | **Password** | For Grafana Cloud, an access policy token with the **logs:read** scope. For a proxy, its password. | Grafana Cloud Portal → **Security → Access Policies**. | When using username and password |
 | **Bearer token** | A token sent as `Authorization: Bearer <token>`, for a proxy that expects one. | Your proxy's configuration. | When using a bearer token |
