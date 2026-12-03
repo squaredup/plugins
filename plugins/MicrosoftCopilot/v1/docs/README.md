@@ -127,7 +127,7 @@ The plugin adds four dashboards, each for a different audience, so a dashboard o
 | Dashboard | Shows | Needs |
 | --------- | ----- | ----- |
 | **Adoption & Seats** | Seats in use, active users and prompts, adoption by app and department, seat status, seats to reclaim and possible leavers. | The required Graph permissions. **Possible Leavers** also needs AuditLog.Read.All and Directory.Read.All. |
-| **Cost & Capacity** | Copilot Credit balance, credits by service, funding, person and group, spending policies, environment allocations, Copilot and AI spend, budgets and Copilot emissions. | CopilotCostManagement.Read.All for credits and spending policies, Power Platform registration (step 4) for environment allocations, and a Cost Management scope (step 5) for spend and budgets. |
+| **Cost & Capacity** | This month's Copilot Credit balance, use, pay-as-you-go and overage at a glance, then credits by service, funding, person and group, spending policies, environment allocations, Copilot and AI spend, budgets and Copilot emissions. | CopilotCostManagement.Read.All for credits and spending policies, Power Platform registration (step 4) for environment allocations, and a Cost Management scope (step 5) for spend and budgets. |
 | **AI Governance** | Which AI apps people sign in to, and what those apps have been allowed to access. | Application.Read.All and DelegatedPermissionGrant.Read.All for permissions, and Microsoft Entra ID P1 or P2. |
 | **Agents** | The Microsoft Agent 365 registry: agents by platform, new agents, and agents that are blocked or have no owner. | CopilotPackages.Read.All and Microsoft Agent 365. |
 
