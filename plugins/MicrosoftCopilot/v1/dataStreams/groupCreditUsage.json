@@ -1,0 +1,78 @@
+{
+    "name": "groupCreditUsage",
+    "displayName": "Copilot Credit Usage by Group",
+    "description": "Copilot Credits consumed and billable sessions attributed to each group per day (completed UTC days only)",
+    "tags": [
+        "Credits"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "beta/copilot/costManagement/usageReports/groupUsageRecords",
+        "getArgs": [
+            {
+                "key": "startDate",
+                "value": "{{[timeframe.start.slice(0, 10), new Date(Date.now() - 86400000).toISOString().slice(0, 10)].sort()[0]}}"
+            },
+            {
+                "key": "endDate",
+                "value": "{{new Date(Date.parse([timeframe.start.slice(0, 10), new Date(Date.now() - 86400000).toISOString().slice(0, 10)].sort()[0]) + 86400000).toISOString().slice(0, 10)}}"
+            },
+            {
+                "key": "$top",
+                "value": "100"
+            },
+            {
+                "key": "$orderby",
+                "value": "consumedQuantity desc"
+            }
+        ],
+        "postRequestScript": "dailyCreditUsage.js",
+        "paging": {
+            "mode": "nextUrl",
+            "pageSize": {
+                "realm": "none"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        },
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/costManagementGraph.js"
+        }
+    },
+    "matches": "none",
+    "timeframes": [
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ],
+    "metadata": [
+        {
+            "name": "date",
+            "displayName": "Date",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "groupId",
+            "displayName": "Group ID",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "credits",
+            "displayName": "Credits",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "sessions",
+            "displayName": "Sessions",
+            "shape": "number"
+        }
+    ]
+}

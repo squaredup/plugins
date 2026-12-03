@@ -1,0 +1,61 @@
+{
+    "name": "userCreditServices",
+    "displayName": "Copilot User Credit Usage by Service",
+    "description": "A user's Copilot Credits consumed by each service over the last day at most (within the current UTC month)",
+    "tags": [
+        "Credits",
+        "User"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "beta/copilot/costManagement/usageReports/userUsageDetails/{{object.entraObjectId}}/services",
+        "getArgs": [
+            {
+                "key": "startDateTime",
+                "value": "{{new Date(Math.max(Date.parse(timeframe.start), Math.min(Date.parse(timeframe.end), Date.now() - 60000) - 86400000, Date.UTC(new Date(Math.min(Date.parse(timeframe.end), Date.now() - 60000) - 1).getUTCFullYear(), new Date(Math.min(Date.parse(timeframe.end), Date.now() - 60000) - 1).getUTCMonth(), 1))).toISOString()}}"
+            },
+            {
+                "key": "endDateTime",
+                "value": "{{new Date(Math.min(Date.parse(timeframe.end), Date.now() - 60000)).toISOString()}}"
+            }
+        ],
+        "postRequestScript": "userCreditServices.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/costManagementGraph.js"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "User"
+            ]
+        }
+    },
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours"
+    ],
+    "metadata": [
+        {
+            "name": "service",
+            "displayName": "Service",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "serviceId",
+            "displayName": "Service ID",
+            "shape": "string"
+        },
+        {
+            "name": "credits",
+            "displayName": "Credits",
+            "shape": "number",
+            "role": "value"
+        }
+    ]
+}

@@ -1,0 +1,109 @@
+{
+    "name": "creditUsers",
+    "displayName": "Copilot Credit Users",
+    "description": "People without a Microsoft 365 Copilot licence who used Copilot Credits, for import",
+    "tags": [
+        "Credits",
+        "User"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "beta/copilot/costManagement/usageReports/userUsageRecords",
+        "getArgs": [
+            {
+                "key": "startDate",
+                "value": "{{[timeframe.start.slice(0, 10), new Date(Date.now() - 86400000).toISOString().slice(0, 10)].sort()[0]}}"
+            },
+            {
+                "key": "endDate",
+                "value": "{{new Date(Date.parse([timeframe.start.slice(0, 10), new Date(Date.now() - 86400000).toISOString().slice(0, 10)].sort()[0]) + 86400000).toISOString().slice(0, 10)}}"
+            },
+            {
+                "key": "$top",
+                "value": "100"
+            },
+            {
+                "key": "$orderby",
+                "value": "consumedQuantity desc"
+            }
+        ],
+        "postRequestScript": "creditUsers.js",
+        "paging": {
+            "mode": "nextUrl",
+            "pageSize": {
+                "realm": "none"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        },
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/costManagementGraph.js"
+        }
+    },
+    "matches": "none",
+    "timeframes": [
+        "last7days",
+        "last30days"
+    ],
+    "visibility": {
+        "type": "hidden"
+    },
+    "metadata": [
+        {
+            "name": "displayName",
+            "displayName": "Name",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "userPrincipalName",
+            "displayName": "User principal name",
+            "shape": "string"
+        },
+        {
+            "name": "id",
+            "displayName": "Object ID",
+            "shape": "string",
+            "role": "id"
+        },
+        {
+            "name": "mail",
+            "displayName": "Email",
+            "shape": "string"
+        },
+        {
+            "name": "department",
+            "displayName": "Department",
+            "shape": "string"
+        },
+        {
+            "name": "jobTitle",
+            "displayName": "Job title",
+            "shape": "string"
+        },
+        {
+            "name": "officeLocation",
+            "displayName": "Office",
+            "shape": "string"
+        },
+        {
+            "name": "country",
+            "displayName": "Country",
+            "shape": "string"
+        },
+        {
+            "name": "accountEnabled",
+            "displayName": "Account enabled",
+            "shape": "boolean"
+        },
+        {
+            "name": "copilotLicensed",
+            "displayName": "Copilot licensed",
+            "shape": "boolean"
+        }
+    ]
+}

@@ -1,0 +1,85 @@
+{
+    "name": "policyServices",
+    "displayName": "Spending Policy Services",
+    "description": "The Copilot services each spending policy governs, and whether each is enabled",
+    "tags": [
+        "Spending Policy"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "beta/copilot/costManagement/spendingPolicies",
+        "postRequestScript": "policyServices.js",
+        "paging": {
+            "mode": "nextUrl",
+            "pageSize": {
+                "realm": "none"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        },
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/costManagementGraph.js"
+        }
+    },
+    "matches": "none",
+    "timeframes": false,
+    "ui": [
+        {
+            "type": "objects",
+            "name": "policies",
+            "label": "Spending policy (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Spending Policy"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "policyName",
+            "displayName": "Policy",
+            "shape": "string"
+        },
+        {
+            "name": "policyId",
+            "displayName": "Policy ID",
+            "shape": "string"
+        },
+        {
+            "name": "service",
+            "displayName": "Service",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "serviceId",
+            "displayName": "Service ID",
+            "shape": "string"
+        },
+        {
+            "name": "state",
+            "displayName": "State",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "enabled"
+                        ],
+                        "unknown": [
+                            "disabled"
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

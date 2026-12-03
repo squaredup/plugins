@@ -1,0 +1,95 @@
+{
+    "name": "creditBalance",
+    "displayName": "Copilot Credit Balance",
+    "description": "Copilot Credits purchased, consumed and remaining for the tenant, by billing method",
+    "tags": [
+        "Credits"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "beta/copilot/costManagement/getTenantCreditBalance",
+        "pathToData": "billingMethodBalances",
+        "expandInnerObjects": true,
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/costManagementGraph.js"
+        }
+    },
+    "matches": "none",
+    "timeframes": false,
+    "metadata": [
+        {
+            "name": "billingMethodName",
+            "displayName": "Billing method",
+            "shape": "string",
+            "role": "label",
+            "computed": true,
+            "valueExpression": "{{ $['billingMethod'] === 'prepaidCredits' ? 'Prepaid credits' : $['billingMethod'] === 'payAsYouGo' ? 'Pay-as-you-go' : $['billingMethod'] }}"
+        },
+        {
+            "name": "billingMethod",
+            "displayName": "Billing method ID",
+            "shape": "string"
+        },
+        {
+            "name": "purchasedQuantity",
+            "displayName": "Purchased",
+            "shape": "number"
+        },
+        {
+            "name": "consumedQuantity",
+            "displayName": "Consumed",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "remainingQuantity",
+            "displayName": "Remaining",
+            "shape": "number"
+        },
+        {
+            "name": "consumedPercent",
+            "displayName": "Consumed %",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 1
+                }
+            ],
+            "computed": true,
+            "valueExpression": "{{ Number($['purchasedQuantity']) > 0 ? (Number($['consumedQuantity']) / Number($['purchasedQuantity'])) * 100 : null }}"
+        },
+        {
+            "name": "balanceState",
+            "displayName": "Balance",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "Available",
+                            "Pay-as-you-go"
+                        ],
+                        "warning": [
+                            "Low"
+                        ],
+                        "error": [
+                            "Exhausted"
+                        ],
+                        "unknown": [
+                            "None purchased"
+                        ]
+                    }
+                }
+            ],
+            "computed": true,
+            "valueExpression": "{{ $['purchasedQuantity'] == null ? 'Pay-as-you-go' : Number($['purchasedQuantity']) <= 0 ? 'None purchased' : $['remainingQuantity'] != null && Number($['remainingQuantity']) <= 0 ? 'Exhausted' : Number($['consumedQuantity']) >= Number($['purchasedQuantity']) * 0.8 ? 'Low' : 'Available' }}"
+        },
+        {
+            "name": "dataStatus.lastModifiedDateTime",
+            "displayName": "Last updated",
+            "shape": "date"
+        }
+    ]
+}
