@@ -1,6 +1,7 @@
 // SummarizeMetricsData returns one MetricData object per metric stream, each holding an
 // array of aggregated datapoints. Flatten that into one row per datapoint and add the
-// region, which the response does not carry. Object Storage names its resource id
+// region, which the response does not carry: the scoped object's region, or else the
+// region in the request path, where "home" means the data source's home region. Object Storage names its resource id
 // dimension "resourceID" and most other namespaces use "resourceId"; the display name
 // dimension also varies by namespace, so take the first one present. Some namespaces
 // send no display name at all, and a query that aggregates streams with grouping()
@@ -21,7 +22,10 @@
 const first = (value) => [].concat(value ?? [])[0];
 
 const scope = context.objects?.[0];
-const region = first(scope?.region) ?? first(scope?.rawId);
+const pathRegion = String(context.config?.endpointPath ?? "").split("/")[1] || null;
+const homeRegion = ((r) => (r && r.value) || r)(first(context.dataSources?.[0]?.homeRegion)) ?? null;
+const region =
+    first(scope?.region) ?? first(scope?.rawId) ?? (pathRegion === "home" ? homeRegion : pathRegion);
 const scopeId = first(scope?.rawId) ?? null;
 const scopeName = first(scope?.name);
 

@@ -1,14 +1,14 @@
 {
     "name": "monitoringQuery",
     "displayName": "Monitoring Query",
-    "description": "Time series from an OCI Monitoring Query Language (MQL) query you write, with an optional compartment",
+    "description": "Time series from an OCI Monitoring Query Language (MQL) query you write, in the home region or a chosen region, with an optional compartment",
     "tags": [
         "Metrics"
     ],
-    "baseDataSourceName": "httpRequestScopedSingle",
+    "baseDataSourceName": "httpRequestUnscoped",
     "config": {
         "httpMethod": "post",
-        "endpointPath": "telemetry/{{object.rawId}}/20180401/metrics/actions/summarizeMetricsData",
+        "endpointPath": "telemetry/{{ ((r) => (r && [].concat(r.rawId)[0]) || 'home')([].concat(region || [])[0]) }}/20180401/metrics/actions/summarizeMetricsData",
         "getArgs": [
             {
                 "key": "compartmentId",
@@ -36,14 +36,7 @@
             "script": "errorHandling/ociError.js"
         }
     },
-    "matches": {
-        "sourceType": {
-            "type": "oneOf",
-            "values": [
-                "Region"
-            ]
-        }
-    },
+    "matches": "none",
     "ui": [
         {
             "type": "autocomplete",
@@ -110,6 +103,21 @@
             "defaultValue": "CpuUtilization[auto].mean()",
             "validation": {
                 "required": true
+            }
+        },
+        {
+            "type": "objects",
+            "name": "region",
+            "label": "Region",
+            "placeholder": "Select...",
+            "help": "Optional. Leave empty to query the home region",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Region"
+                    ]
+                }
             }
         },
         {
