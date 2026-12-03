@@ -19,7 +19,10 @@ for (let m = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1); m < lastM
     m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
 }
 
-// Graph throttles bursts with 429 and Retry-After; wait (briefly) and retry before giving up
+// Graph throttles bursts with 429 and Retry-After. A month is retried after the wait Graph asks
+// for; a wait longer than the script can afford isn't shortened (it would only be throttled
+// again), so that month is given up and reported as missing.
+const MAX_WAIT_MS = 10000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const graphGet = async (target) => {
     for (let attempt = 0; ; attempt++) {
@@ -28,7 +31,11 @@ const graphGet = async (target) => {
             return resp;
         }
         const retryAfter = resp.headers && resp.headers.get ? Number(resp.headers.get("Retry-After")) : 0;
-        await sleep(Math.min(retryAfter || 2, 5) * 1000);
+        const waitMs = (retryAfter || 2) * 1000;
+        if (waitMs > MAX_WAIT_MS) {
+            return resp;
+        }
+        await sleep(waitMs);
     }
 };
 
