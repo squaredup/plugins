@@ -62,6 +62,7 @@ The out-of-the-box dashboards include an **Overview** and a **Cost** dashboard, 
 - **Instance Details** — live shape, OCPUs, memory, placement and state of a compute instance. Per instance.
 - **Autonomous Database Details** — live workload, version, compute, storage limit, used and allocated storage, and state of an Autonomous Database. Per database.
 - **Metrics** — any OCI Monitoring metric by namespace and name, with an optional dimension filter and compartment. Per region.
+- **Monitoring Query** — the result of a [Monitoring Query Language (MQL)](https://docs.oracle.com/en-us/iaas/Content/Monitoring/Reference/mql.htm) query you write, e.g. `CpuUtilization[auto].groupBy(shape).max()`, with an optional compartment. Write `[auto]` as the interval to match it to the timeframe. Per region.
 - **Instance Metrics**, **Load Balancer Metrics**, **Autonomous Database Metrics**, **Bucket Metrics**, **Function Metrics** — a chosen metric and statistic over time. Per object. Function metrics combine all of a function's streams (responses are split by response type), and load balancer traffic and connection metrics combine the load balancer's hosts.
 - **Alarm Status** — current state, severity and trigger time of each alarm, optionally filtered by status. Per region, or per resource for the alarms currently firing on it.
 - **Cost and Usage** — cost or usage grouped by up to three of service, compartment (by path), region, SKU and resource, or by the values of one tag (`namespace.key`), filtered to compartments or resources, with an optional forecast. Account-wide.
@@ -103,6 +104,7 @@ Resources are imported from every subscribed region, excluding those that are te
 - **Functions metrics in the Metrics stream** — tenancy-wide queries for the `oci_faas` namespace return no data; choose the function's compartment, or use **Function Metrics**.
 - **Bucket size metrics are hourly** — **Bucket Metrics** timeframes start at the last 24 hours.
 - **Tenancy-wide metrics return one series per resource** — the **Metrics** stream returns at most about 60 points per series (30-minute intervals for the last 24 hours, 3-hour for the last 7 days) and no dimensions, to stay within SquaredUp's response size. Beyond about 250 resources, filter by compartment or dimension.
+- **A monitoring query reads one namespace** — OCI runs each query against the namespace chosen with it. Group the query, e.g. with `grouping()` or `groupBy(...)`, when it covers many resources: one series per resource can exceed SquaredUp's response size, as with **Metrics**.
 - **Quantity is empty when grouping cost by tag** — OCI does not allow grouping by unit alongside a tag, and quantities in different units cannot be added up.
 - **Compartment filters are not recursive** — filtering resources or cost to a compartment excludes its child compartments.
 - **Data sources keep the request-signing script they were added with** — saving the data source again does not update it. To pick up a plugin update's changes to request signing or routing, remove the data source and add it again.
