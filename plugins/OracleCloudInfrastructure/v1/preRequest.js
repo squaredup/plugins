@@ -125,10 +125,23 @@ function setting(name) {
     return String(secrets[name] ?? "");
 }
 
+// An optional field the user has cleared is blank (or absent) in the live config, and
+// that must mean "use the default", not the value frozen in `secrets`. Fall back to
+// `secrets` only when the live config itself can't be read.
+function optionalSetting(name) {
+    const tenancy = [].concat(liveConfig.tenancyOcid ?? [])[0];
+    const readable = typeof tenancy === "string" && tenancy.trim() && !tenancy.startsWith("squp_encrypted");
+    const live = [].concat(liveConfig[name] ?? []).map((v) => (v && v.value) || v)[0];
+    if (!readable || (typeof live === "string" && live.startsWith("squp_encrypted"))) {
+        return String(secrets[name] ?? "");
+    }
+    return typeof live === "string" ? live : "";
+}
+
 // --- route -------------------------------------------------------------------------
 
 const homeRegion = setting("homeRegion").trim().toLowerCase();
-const realmDomain = setting("realmDomain").trim().toLowerCase() || DEFAULT_REALM_DOMAIN;
+const realmDomain = optionalSetting("realmDomain").trim().toLowerCase() || DEFAULT_REALM_DOMAIN;
 const segments = url.pathname.replace(/\/{2,}/g, "/").split("/");
 const [, service, regionSegment, ...rest] = segments;
 
