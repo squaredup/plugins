@@ -75,6 +75,23 @@ Copilot Studio pay-as-you-go charges land on the subscription that holds the bil
 
 The **Cost Budgets** data stream lists the [budgets](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets) set at the same scope. To track Copilot Studio pay-as-you-go spend against a limit, create a monthly budget filtered to the Power Platform account resource rather than its resource group, so charges for other resources in the group aren't counted. If the billing policy also covers other Power Platform products, add a meter filter for the Copilot Studio meters too.
 
+### 6. Add the app to each environment (optional)
+
+The **Agent Sessions** data stream reads Copilot Studio conversation transcripts from each environment's Dataverse, which only lets an app read data once it's an **application user** in that environment ([Microsoft guide](https://learn.microsoft.com/en-us/power-platform/admin/manage-application-users)). It also needs the environments from step 4.
+
+The built-in **Bot Transcript Viewer** role only reads transcripts of agents that are shared with the user ([Microsoft guide](https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots)), so it shows the app nothing. Give the app a custom role that reads every transcript in the environment instead. Repeat for each environment whose agents you want to see:
+
+1. In the [Power Platform admin center](https://admin.powerplatform.microsoft.com), go to **Manage → Environments** and open the environment.
+2. Go to **Settings → Users + permissions → Security roles** and click **New role**. Name it, for example, **SquaredUp Transcript Reader**, pick the environment's root **Business unit**, and save it.
+3. In the role's table list, find **Conversation Transcript** and set its **Read** privilege to **Organization**. Save the role.
+4. Go to **Settings → Users + permissions → Application users**. An app can only be one application user per environment, so if the app registration is already listed, select it, click **Edit security roles**, add the role from step 2 and skip the next two steps. Otherwise, click **New app user**.
+5. Click **Add an app**, choose the app registration, pick the root **Business unit**, and add the role from step 2.
+6. Click **Create**.
+
+Transcripts are only saved when the environment allows it, under **Settings → Product → Features → Copilot Studio agents** ([Microsoft guide](https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-transcript-controls)).
+
+Environments without the application user return an access error on **Agent Sessions**, and nothing else is affected.
+
 ## Configuration fields
 
 | Field | What it is | Where to find it | Required |
@@ -97,6 +114,7 @@ On save, the plugin checks that it can read licences, Microsoft 365 Copilot usag
 - **AI app sign-ins**: which AI apps people sign in to with their work account, such as Copilot, ChatGPT Enterprise or Claude's Microsoft 365 connectors.
 - **AI app permissions**: what those AI apps have been allowed to access, granted for everyone or by individual users, such as an MCP connector consented to read mail and files.
 - **Agents**: the Microsoft Agent 365 registry: agents by platform, type and publisher, new agents each week, agents that are blocked or have no active owner, and per-agent active users and sessions.
+- **Agent sessions**: Copilot Studio sessions in each environment, from its conversation transcripts, with the agent, outcome (resolved, escalated, abandoned or unengaged), turns and duration.
 - **Daily activity**: each user's Copilot use and prompts per day over the last week.
 - **Emissions**: monthly carbon emissions from Copilot use, by datacenter region and emissions scope.
 
@@ -111,7 +129,7 @@ The plugin adds four dashboards, each for a different audience, so a dashboard o
 | **AI Governance** | Which AI apps people sign in to, and what those apps have been allowed to access. | Application.Read.All and DelegatedPermissionGrant.Read.All for permissions, and Microsoft Entra ID P1 or P2. |
 | **Agents** | The Microsoft Agent 365 registry: agents by platform, new agents, and agents that are blocked or have no owner. | CopilotPackages.Read.All and Microsoft Agent 365. |
 
-Each **Copilot User**, **Environment** and **Agent** also has its own perspective dashboard.
+Each **Copilot User**, **Environment** and **Agent** also has its own perspective dashboard. The **Environment** perspective shows the environment's Copilot Studio sessions by outcome once step 6 is done for it.
 
 ## Data streams
 
@@ -129,6 +147,7 @@ Each **Copilot User**, **Environment** and **Agent** also has its own perspectiv
 - **AI App Permissions**: one row per permission grant held by an AI app used in the last 30 days: delegated grants for all users or one user (named), and application permissions, with the API they're granted on and whether they go beyond basic sign-in (account-wide).
 - **Agents**: each agent in the Microsoft Agent 365 registry with its type, platform, publisher, availability, whether it's blocked, created and updated dates, and its owners (Microsoft Entra object IDs, linked to Copilot Users where the owner has a Copilot licence), with agents that have no owner flagged (account-wide, or filtered to selected agents).
 - **Agent Usage**: active users, sessions, run time and exceptions over the last 30 days, last use, and sharing for an agent (per agent).
+- **Agent Sessions**: Copilot Studio sessions from conversation transcripts, with the agent, outcome and reason, session type, turns, start, end, duration and channel, leaving out test-pane chats unless asked (per environment).
 - **Copilot Emissions**: monthly scope 1, scope 2 and scope 3 emissions from Microsoft 365 Copilot use, by datacenter region (account-wide).
 
 ## What gets indexed
@@ -148,7 +167,8 @@ Each **Agent** is related to the **Copilot Users** who own it (*is owned by*), m
 - **Last sign-in needs AuditLog.Read.All and Microsoft Entra ID P1 or P2**: without them, Copilot User Sign-ins and the Possible Leavers tile show an error, and nothing else is affected.
 - **Department, job title and account state are as recent as the last import**: Copilot User Activity reads them from the imported Copilot Users, so its seat status flags a disabled account once the next import has run.
 - **Copilot Chat use by unlicensed users isn't reported**: Microsoft Graph only covers users with a Microsoft 365 Copilot licence.
-- **Copilot Studio credits are tenant-wide and month to date**: consumption by agent, environment or user, per-agent limits, and session analytics (resolution, escalation, satisfaction) are only in the Power Platform admin center and Copilot Studio.
+- **Copilot Studio credits are tenant-wide and month to date**: consumption by agent, environment or user, and per-agent limits, are only in the Power Platform admin center and Copilot Studio.
+- **Agent Sessions covers what Dataverse keeps**: transcripts are kept for 30 days by default, and aren't written for Dataverse for Teams or developer environments, or for Microsoft 365 Copilot agents ([Microsoft guide](https://learn.microsoft.com/en-us/microsoft-copilot-studio/analytics-sessions-transcripts)). Satisfaction scores aren't included.
 - **Some environments have no credit allocations**: developer and legacy environments can't hold allocations, so they don't appear in Environment Credit Allocations.
 - **Cost Management throttles requests across the whole tenant**, and its data refreshes about every four hours. Several spend tiles refreshing at once may briefly show "Too many requests".
 - **Cost Management doesn't support every scope**: management groups return no data for Microsoft Customer Agreement subscriptions, and Azure Sponsorship subscriptions report no costs. Use a subscription, billing account or billing profile scope.
