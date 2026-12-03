@@ -36,8 +36,16 @@ const wanKeyFor = async (ref) => {
     return hits.length === 1 && hits[0].wan_networkgroup ? norm(hits[0].wan_networkgroup) : null;
 };
 
+// Site Manager lists are paged by nextToken: the first page arrives as data, later pages are read here
+const smSites = [...(data.data ?? [])];
+for (let token = data.nextToken; token; ) {
+    const page = await getJson(`https://${url.host}/v1/sites?nextToken=${encodeURIComponent(token)}`);
+    smSites.push(...(page?.data ?? []));
+    token = page?.nextToken ?? null;
+}
+
 // The Site Manager site (and the site's internal reference, which is its name there)
-let candidates = (data.data || []).filter((s) => s.hostId === hostId);
+let candidates = smSites.filter((s) => s.hostId === hostId);
 let ref = candidates[0]?.meta?.name;
 if (candidates.length > 1) {
     const sites = await getJson(`${console_}/integration/v1/sites?limit=200`);
