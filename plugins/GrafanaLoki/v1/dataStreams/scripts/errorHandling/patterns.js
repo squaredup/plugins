@@ -18,7 +18,8 @@ if (text.startsWith('{')) {
 if (!status) {
     result = 'Could not reach Loki. Check the Instance URL, and that the relay agent can reach it if you use one.';
 } else if (status === 404 || (/pattern/i.test(text) && /(disabled|not enabled|not running|unavailable|not found)/i.test(text))) {
-    result = "Pattern detection isn't available. Enable the pattern ingester (pattern_ingester.enabled: true) in Loki.";
+    // A 404 can also mean a wrong Instance URL or proxy route, so keep Loki's own answer and offer the ingester as a likely cause.
+    result = 'Loki returned HTTP ' + status + (text ? ': ' + text.slice(0, 300) : '') + '. If the Instance URL is right, pattern detection may be turned off: enable the pattern ingester (pattern_ingester.enabled: true) in Loki.';
 } else {
     result = text.slice(0, 500) || 'Loki request failed with HTTP ' + status + '.';
 }

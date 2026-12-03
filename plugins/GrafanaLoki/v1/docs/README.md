@@ -36,7 +36,7 @@ Enter the **Instance URL** and choose an **Authentication** method. Leave **Serv
 | **Password** | For Grafana Cloud, an access policy token with the **logs:read** scope. For a proxy, its password. | Grafana Cloud Portal → **Security → Access Policies**. | When using username and password |
 | **Bearer token** | A token sent as `Authorization: Bearer <token>`, for a proxy that expects one. | Your proxy's configuration. | When using a bearer token |
 | **Tenant ID** | The tenant to query in a multi-tenant Loki, sent as the `X-Scope-OrgID` header. Leave it empty for Grafana Cloud and single-tenant Loki. | The `X-Scope-OrgID` value your log shippers send. | No |
-| **Service label** | The log stream label that names a service. Each value becomes a **Service** object. Defaults to `service_name`, which Loki 3 sets on every stream. | Grafana **Explore → Loki → Label browser**. | Yes |
+| **Service label** | The log stream label that names a service. Each value becomes a **Service** object. Defaults to `service_name`, which Loki 3 adds to streams by default. If your Loki is older or has service name discovery turned off (`discover_service_name: []`), enter a label your streams carry, such as `app` or `job`. | Grafana **Explore → Loki → Label browser**. | Yes |
 | **Host label** | The log stream label that names a host. Each value becomes a **Host** object. Leave it empty to use the first of `host`, `hostname`, `host_name`, `nodename`, `node_name` or `node` that your logs carry. | Grafana **Explore → Loki → Label browser**. | No |
 
 When you save, the plugin checks it can connect and authenticate by listing Loki's labels. A failure means the URL is unreachable (from the relay agent, if you selected one), the credentials are wrong, or the access policy token lacks the **logs:read** scope.
@@ -55,7 +55,8 @@ The out-of-the-box dashboards include an **Overview** of every service, plus a p
 
 - **Log Lines**: the most recent log lines, newest first, with their time, service, level and host. Filter with a LogQL pipeline such as `|= "error"`. For any or all services and hosts.
 - **Log Rate**: the number of log lines per interval, split by a label you choose (`detected_level` by default), or one total per label for the whole timeframe. For any or all services and hosts.
-- **Log Volume**: the bytes of logs stored over the timeframe, split by service or another stream label such as `stack`. For any or all services and hosts.
+- **Log Volume**: the bytes of logs stored over the timeframe, split by service or another stream label such as `stack`, or one total. For any or all services and hosts.
+- **Active Services**: the services that wrote logs in the timeframe, one row per service. For any or all hosts.
 - **Log Patterns**: the recurring log line patterns Loki has detected, with a count per interval. For any or all services and hosts.
 - **LogQL Metric Query**: runs a LogQL metric query you write, such as `sum by (host) (rate({job="docker"} |= "error" [$__auto]))`, and returns time series. `$__auto` and `$__interval` are replaced with a step that suits the timeframe, and `$__range` with the whole timeframe.
 - **Alert Rules**: each alerting rule in the Loki ruler, with its state, severity, summary and active alert count. Account-wide.
@@ -74,6 +75,8 @@ Objects are refreshed every 12 hours. A service or host that has written no logs
 ## Known limitations
 
 - **Log Lines returns at most 2,000 lines per tile.** Loki has no paging, and larger results exceed SquaredUp's 6 MB response limit. Very long lines, such as stack traces, can reach the limit sooner, so lower **Maximum lines** if a tile fails with a size error.
+- **Log Volume returns at most 1,000 rows when split.** Loki caps volume results at 1,000 series, so turn on **Total for the timeframe** for an overall figure.
+- **Active Services can include services that went quiet shortly before the timeframe.** Loki answers it from its label index, which works in chunks of several hours, so a short timeframe can list a service that stopped logging a few hours earlier.
 - **Log Volume splits only by stream labels.** Structured metadata such as `detected_level` isn't indexed for volume, so splitting by it returns nothing. Use **Log Rate** to split by level.
 - **Log Patterns needs the pattern ingester.** Self-hosted Loki must run with `pattern_ingester.enabled: true`, and patterns cover only the period the ingester has kept. Patterns aren't labelled with their service, so select a service to see its own patterns. With several services selected, identical patterns are combined.
 - **Alert Rules shows ruler rules only.** It reads the Loki ruler. Alerts defined in Grafana Alerting aren't included. Rule summaries are shown as written, so placeholders such as `{{ $labels.host }}` aren't filled in.
