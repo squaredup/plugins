@@ -1,14 +1,16 @@
 // ISP metrics are reported per Site Manager site, keyed wan, wan2, ... with no id shared with the Network
-// API's WAN objects. The scoped WAN is matched to its series by name: the Network API WAN name against
-// the ISP name in the metrics. A site with a single WAN on each side is paired directly. Anything
-// ambiguous or unmatched returns no rows and a warning, never a guess.
+// API's WAN objects. The scoped WAN is matched to its series by that key, read from the console's network
+// configuration. When the key can't be read, the Network API WAN name is matched against the ISP name in
+// the metrics, and a site with a single WAN on each side is paired directly. Anything ambiguous or
+// unmatched returns no rows and a warning, never a guess.
 const prop = (v) => (Array.isArray(v) ? v[0] : v);
 const wan = context.objects[0] || {};
 const hostId = prop(wan.hostId);
 const wanId = prop(wan.rawId);
 const networkSiteId = prop(wan.networkSiteId);
 const norm = (s) => String(s ?? '').trim().toLowerCase();
-const connector = `https://${url.host}/v1/connector/consoles/${encodeURIComponent(hostId)}/proxy/network/integration/v1/sites`;
+const network = `https://${url.host}/v1/connector/consoles/${encodeURIComponent(hostId)}/proxy/network`;
+const connector = `${network}/integration/v1/sites`;
 const getJson = async (u) => {
     try {
         const res = await fetch(u, { headers: { 'X-API-KEY': headers['X-API-KEY'] } });
@@ -37,6 +39,16 @@ const siteWans = wanList?.data ?? [];
 const self = siteWans.find((w) => w.id === wanId);
 const wanName = self?.name ?? String(prop(wan.name) ?? '').replace(/^.*? \/ /, '');
 
+// The WAN's key on its site (WAN, WAN2, ...), which Site Manager and the speed test results also use, from the
+// console's network configuration (undocumented Network endpoint). A WAN has the same name there as in the
+// Network API, and names are unique on a site. Only the key is read: the record also holds WAN credentials.
+const wanKeyFor = async (ref) => {
+    if (!ref) return null;
+    const conf = await getJson(`${network}/api/s/${encodeURIComponent(ref)}/rest/networkconf`);
+    const hits = (conf?.data ?? []).filter((n) => n.purpose === 'wan' && norm(n.name) === norm(wanName));
+    return hits.length === 1 && hits[0].wan_networkgroup ? norm(hits[0].wan_networkgroup) : null;
+};
+
 // The Site Manager site for this Network site: by host, and by internal reference when the host has several
 let candidates = (data.data || []).filter((s) => s.hostId === hostId);
 if (candidates.length > 1) {
@@ -48,8 +60,13 @@ if (candidates.length > 1) {
     candidates = candidates.filter((s) => smSiteIds.includes(s.siteId));
 }
 
-// Each WAN key in the site's series and the ISP name it reports
+// The Site Manager site's name is the Network site's internal reference
 const entry = candidates[0];
+const smSite = entry
+    ? (await getSmSites()).find((s) => s.hostId === entry.hostId && s.siteId === entry.siteId)
+    : null;
+
+// Each WAN key in the site's series and the ISP name it reports
 const periods = entry?.periods ?? [];
 const isps = {};
 for (const p of periods) {
@@ -60,8 +77,11 @@ for (const p of periods) {
 }
 const keys = Object.keys(isps);
 
-let match = keys.filter((k) => isps[k] && norm(isps[k]) === norm(wanName));
-if (match.length === 0 && siteWans.length === 1 && keys.length === 1) {
+const wanKey = await wanKeyFor(smSite?.meta?.name);
+let match = wanKey
+    ? keys.filter((k) => norm(k) === wanKey)
+    : keys.filter((k) => isps[k] && norm(isps[k]) === norm(wanName));
+if (!wanKey && match.length === 0 && siteWans.length === 1 && keys.length === 1) {
     match = keys;
 }
 
@@ -69,7 +89,9 @@ if (candidates.length !== 1 || match.length !== 1) {
     api.report.warning(
         match.length > 1
             ? `WAN "${wanName}" matches ${match.length} Site Manager WAN connections by ISP name; history not reported`
-            : `No Site Manager WAN connection matches WAN "${wanName}" (it is matched by ISP name); history not reported`
+            : wanKey
+              ? `Site Manager reports no ${wanKey.toUpperCase()} connection for WAN "${wanName}"; history not reported`
+              : `No Site Manager WAN connection matches WAN "${wanName}" (its WAN key could not be read, and no ISP name matches); history not reported`
     );
     result = [];
 } else {
@@ -80,9 +102,6 @@ if (candidates.length !== 1 || match.length !== 1) {
     // and upload are looked up separately, as a test can pass in one direction only. A read failure leaves
     // the measured speeds null with a warning. Site Manager's own speed values are the configured speed.
     const passed = { download: [], upload: [] };
-    const smSite = (await getSmSites()).find(
-        (s) => s.hostId === entry.hostId && s.siteId === entry.siteId
-    );
     const body = smSite?.meta?.name
         ? await getJson(
               `https://${url.host}/v1/connector/consoles/${encodeURIComponent(hostId)}/proxy/network/v2/api/site/${encodeURIComponent(smSite.meta.name)}/speedtest`

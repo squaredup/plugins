@@ -1,6 +1,7 @@
 // Site Manager reports WAN health per site, keyed WAN, WAN2, ... with no id shared with the Network
-// API's WAN objects. The WAN is matched to its Site Manager entry by name: the Network API WAN name
-// against the ISP name Site Manager reports. A site with a single WAN on each side is paired directly.
+// API's WAN objects. The WAN is matched to its Site Manager entry by that key, read from the console's
+// network configuration. When the key can't be read, the Network API WAN name is matched against the
+// ISP name Site Manager reports, and a site with a single WAN on each side is paired directly.
 // Anything ambiguous or unmatched returns the WAN with an unknown state and a warning, never a guess.
 const prop = (v) => (Array.isArray(v) ? v[0] : v);
 const wan = context.objects[0] || {};
@@ -8,7 +9,8 @@ const hostId = prop(wan.hostId);
 const wanId = prop(wan.rawId);
 const networkSiteId = prop(wan.networkSiteId);
 const norm = (s) => String(s ?? '').trim().toLowerCase();
-const connector = `https://${url.host}/v1/connector/consoles/${encodeURIComponent(hostId)}/proxy/network/integration/v1/sites`;
+const network = `https://${url.host}/v1/connector/consoles/${encodeURIComponent(hostId)}/proxy/network`;
+const connector = `${network}/integration/v1/sites`;
 const getJson = async (u) => {
     try {
         const res = await fetch(u, { headers: { 'X-API-KEY': headers['X-API-KEY'] } });
@@ -25,17 +27,31 @@ const siteWans = wanList?.data ?? [];
 const self = siteWans.find((w) => w.id === wanId);
 const wanName = self?.name ?? String(prop(wan.name) ?? '').replace(/^.*? \/ /, '');
 
+// The WAN's key on its site (WAN, WAN2, ...), which Site Manager and the speed test results also use, from the
+// console's network configuration (undocumented Network endpoint). A WAN has the same name there as in the
+// Network API, and names are unique on a site. Only the key is read: the record also holds WAN credentials.
+const wanKeyFor = async (ref) => {
+    if (!ref) return null;
+    const conf = await getJson(`${network}/api/s/${encodeURIComponent(ref)}/rest/networkconf`);
+    const hits = (conf?.data ?? []).filter((n) => n.purpose === 'wan' && norm(n.name) === norm(wanName));
+    return hits.length === 1 && hits[0].wan_networkgroup ? norm(hits[0].wan_networkgroup) : null;
+};
+
 // The Site Manager site for this Network site: by host, and by internal reference when the host has several
 let candidates = (data.data || []).filter((s) => s.hostId === hostId);
+let ref = candidates[0]?.meta?.name;
 if (candidates.length > 1) {
     const sites = await getJson(connector);
-    const ref = sites?.data?.find((s) => s.id === networkSiteId)?.internalReference;
+    ref = sites?.data?.find((s) => s.id === networkSiteId)?.internalReference;
     candidates = candidates.filter((s) => s.meta?.name === ref);
 }
 const entries = Object.entries(candidates[0]?.statistics?.wans ?? {});
 
-let match = entries.filter(([, w]) => w.ispInfo?.name && norm(w.ispInfo.name) === norm(wanName));
-if (match.length === 0 && siteWans.length === 1 && entries.length === 1) {
+const wanKey = await wanKeyFor(ref);
+let match = wanKey
+    ? entries.filter(([k]) => norm(k) === wanKey)
+    : entries.filter(([, w]) => w.ispInfo?.name && norm(w.ispInfo.name) === norm(wanName));
+if (!wanKey && match.length === 0 && siteWans.length === 1 && entries.length === 1) {
     match = entries;
 }
 
@@ -44,7 +60,9 @@ if (match.length !== 1) {
     api.report.warning(
         match.length > 1
             ? `WAN "${wanName}" matches ${match.length} Site Manager WAN connections by ISP name; health not reported`
-            : `No Site Manager WAN connection matches WAN "${wanName}" (it is matched by ISP name); health not reported`
+            : wanKey
+              ? `Site Manager reports no ${wanKey.toUpperCase()} connection for WAN "${wanName}"; health not reported`
+              : `No Site Manager WAN connection matches WAN "${wanName}" (its WAN key could not be read, and no ISP name matches); health not reported`
     );
     // Every column is present, so the WAN's tiles show blanks rather than failing on a missing column
     result = [

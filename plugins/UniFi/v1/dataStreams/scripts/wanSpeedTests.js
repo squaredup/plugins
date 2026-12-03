@@ -1,7 +1,8 @@
 // The console's speed test results (undocumented Network endpoint) cover every WAN on the site, keyed
-// WAN, WAN2, ... like Site Manager's WAN statistics. The scoped WAN is matched to its key by name: the
-// Network API WAN name against the ISP name Site Manager reports. A site with a single WAN on each side
-// is paired directly. Anything ambiguous or unmatched returns no rows and a warning, never a guess.
+// WAN, WAN2, ... like Site Manager's WAN statistics. The scoped WAN's key is read from the console's
+// network configuration. When it can't be read, the Network API WAN name is matched against the ISP name
+// Site Manager reports, and a site with a single WAN on each side is paired directly. Anything ambiguous
+// or unmatched returns no rows and a warning, never a guess.
 const prop = (v) => (Array.isArray(v) ? v[0] : v);
 const wan = context.objects[0] || {};
 const hostId = prop(wan.hostId);
@@ -25,6 +26,16 @@ const siteWans = wanList?.data ?? [];
 const self = siteWans.find((w) => w.id === wanId);
 const wanName = self?.name ?? String(prop(wan.name) ?? '').replace(/^.*? \/ /, '');
 
+// The WAN's key on its site (WAN, WAN2, ...), which Site Manager and the speed test results also use, from the
+// console's network configuration (undocumented Network endpoint). A WAN has the same name there as in the
+// Network API, and names are unique on a site. Only the key is read: the record also holds WAN credentials.
+const wanKeyFor = async (ref) => {
+    if (!ref) return null;
+    const conf = await getJson(`${console_}/api/s/${encodeURIComponent(ref)}/rest/networkconf`);
+    const hits = (conf?.data ?? []).filter((n) => n.purpose === 'wan' && norm(n.name) === norm(wanName));
+    return hits.length === 1 && hits[0].wan_networkgroup ? norm(hits[0].wan_networkgroup) : null;
+};
+
 // The Site Manager site (and the site's internal reference, which is its name there)
 let candidates = (data.data || []).filter((s) => s.hostId === hostId);
 let ref = candidates[0]?.meta?.name;
@@ -35,8 +46,11 @@ if (candidates.length > 1) {
 }
 const entries = Object.entries(candidates[0]?.statistics?.wans ?? {});
 
-let match = entries.filter(([, w]) => w.ispInfo?.name && norm(w.ispInfo.name) === norm(wanName));
-if (match.length === 0 && siteWans.length === 1 && entries.length === 1) {
+const wanKey = await wanKeyFor(ref);
+let match = wanKey
+    ? entries.filter(([k]) => norm(k) === wanKey)
+    : entries.filter(([, w]) => w.ispInfo?.name && norm(w.ispInfo.name) === norm(wanName));
+if (!wanKey && match.length === 0 && siteWans.length === 1 && entries.length === 1) {
     match = entries;
 }
 
@@ -45,7 +59,9 @@ if (candidates.length !== 1 || match.length !== 1 || !ref) {
     api.report.warning(
         match.length > 1
             ? `WAN "${wanName}" matches ${match.length} Site Manager WAN connections by ISP name; speed tests not reported`
-            : `No Site Manager WAN connection matches WAN "${wanName}" (it is matched by ISP name); speed tests not reported`
+            : wanKey
+              ? `Site Manager reports no ${wanKey.toUpperCase()} connection for WAN "${wanName}"; speed tests not reported`
+              : `No Site Manager WAN connection matches WAN "${wanName}" (its WAN key could not be read, and no ISP name matches); speed tests not reported`
     );
 } else {
     const key = match[0][0];
