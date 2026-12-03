@@ -5,14 +5,22 @@
 // Rows with no value for the tag are left empty. The script replaces pathToData, so
 // it reads the items from each page's body itself.
 //
-// Compartments are requested by path, because names repeat under different parents;
-// the name is the path's last segment. Quantity only means something per unit, so it
+// Compartments are requested by path, because names repeat under different parents.
+// OCI writes the path "<tenancy>/<parent>/<child>"; the name given here matches the
+// name the compartment is imported with, so the column links to it: the tenancy name
+// for the root compartment, otherwise the path below the root joined with " / ".
+// Compartment names cannot contain "/". Quantity only means something per unit, so it
 // is left empty on rows that were not grouped by unit (OCI does not allow grouping by
 // unit alongside a tag).
 
+const importedName = (path) => {
+    const segments = String(path).split("/").filter(Boolean);
+    return segments.length > 1 ? segments.slice(1).join(" / ") : segments[0] ?? null;
+};
+
 result = (Array.isArray(data?.items) ? data.items : []).map(({ tags, ...row }) => ({
     ...row,
-    compartmentName: row.compartmentName ?? (row.compartmentPath ? String(row.compartmentPath).split("/").pop() : null),
+    compartmentName: row.compartmentPath ? importedName(row.compartmentPath) : row.compartmentName ?? null,
     computedQuantity: row.unit ? row.computedQuantity : null,
     tagValue: [].concat(tags ?? []).find((t) => t && typeof t === "object")?.value ?? null
 }));

@@ -1,7 +1,5 @@
 Monitor your [Oracle Cloud Infrastructure (OCI)](https://www.oracle.com/cloud/) tenancy in SquaredUp: an inventory of your resources across every subscribed region, performance metrics, alarm status, cost and usage, and budgets, via the [OCI REST APIs](https://docs.oracle.com/en-us/iaas/api/).
 
-> ⚠️ Supports tenancies in Oracle's commercial cloud (`oraclecloud.com`). Government and sovereign cloud realms are not supported.
-
 ## Setup
 
 The plugin authenticates with an OCI **API signing key** belonging to a user with read-only access. A dedicated user is recommended.
@@ -44,8 +42,9 @@ The plugin authenticates with an OCI **API signing key** belonging to a user wit
 | **Fingerprint** | Identifies which of the user's API keys signs requests. | `fingerprint` in the **Configuration file preview**, or next to the key under **API keys**. | Yes |
 | **Private key** | The private half of the API key, used to sign every request. Paste the whole file, including the `BEGIN` and `END` lines. Passphrase-protected keys are not supported. | The `.pem` file downloaded when the key was added. | Yes |
 | **Home region** | The tenancy's home region. Cost, budget and identity requests are sent here; inventory, metrics and alarms cover every subscribed region. | **Governance & Administration → Tenancy details → Home region**. The preview's `region` matches only if the Console was showing the home region. | Yes |
+| **Realm domain** | The domain of the OCI realm the tenancy is in. Leave it empty for Oracle's commercial cloud (`oraclecloud.com`). | The domain in the Console's address, e.g. `oraclegovcloud.com` for US Government Cloud. | No |
 
-On save, the plugin signs a request for the tenancy's details. A failure means one of the five values doesn't match the API key, or the key hasn't been added to the user.
+On save, the plugin signs a request for the tenancy's details. A failure means one of the values doesn't match the API key or tenancy, or the key hasn't been added to the user.
 
 ## What this plugin monitors
 
@@ -58,7 +57,7 @@ The out-of-the-box dashboards include an **Overview** and a **Cost** dashboard, 
 
 ## Data streams
 
-- **Resources** — resources in a region, optionally filtered to compartment(s). Per region.
+- **Resources** — resources in a region, optionally filtered to compartments. Per region.
 - **Compartments** — active compartments, including nested ones. Account-wide.
 - **Instance Details** — live shape, OCPUs, memory, placement and state of a compute instance. Per instance.
 - **Autonomous Database Details** — live workload, version, compute, storage limit, used and allocated storage, and state of an Autonomous Database. Per database.
@@ -93,7 +92,7 @@ Resources are imported from every subscribed region, excluding those that are te
 
 ## Known limitations
 
-- **Commercial cloud only** — government and sovereign realms are not supported.
+- **Government and sovereign realms are untested** — set **Realm domain** for a tenancy outside Oracle's commercial cloud. The plugin has only been tested in the commercial cloud.
 - **Unencrypted keys only** — passphrase-protected private keys are rejected. Export an unencrypted copy with `openssl pkcs8 -topk8 -nocrypt -in key.pem -out key-unencrypted.pem`.
 - **Cost data is daily or monthly** — ranges up to 90 days are daily, longer ranges monthly, so cost timeframes start at the last 7 days. OCI can take up to 48 hours to report cost, so the most recent days may be incomplete.
 - **Cost forecasts need a daily range that runs to today** — the forecast is added only when the timeframe is 90 days or less and ends today. Actual cost then stops at the end of yesterday (UTC), where OCI's forecast starts.
@@ -106,5 +105,5 @@ Resources are imported from every subscribed region, excluding those that are te
 - **Tenancy-wide metrics return one series per resource** — the **Metrics** stream returns at most about 60 points per series (30-minute intervals for the last 24 hours, 3-hour for the last 7 days) and no dimensions, to stay within SquaredUp's response size. Beyond about 250 resources, filter by compartment or dimension.
 - **Quantity is empty when grouping cost by tag** — OCI does not allow grouping by unit alongside a tag, and quantities in different units cannot be added up.
 - **Compartment filters are not recursive** — filtering resources or cost to a compartment excludes its child compartments.
-- **Saved data sources keep their original setup script** — after a plugin update, open the data source and click **Save** to pick up changes to request signing.
+- **Data sources keep the request-signing script they were added with** — saving the data source again does not update it. To pick up a plugin update's changes to request signing or routing, remove the data source and add it again.
 - **Imports run every 12 hours** — new resources appear after the next import; their live data streams are always current.

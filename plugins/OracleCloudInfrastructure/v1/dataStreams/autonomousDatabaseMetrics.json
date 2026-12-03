@@ -3,7 +3,7 @@
     "displayName": "Autonomous Database Metrics",
     "description": "Time series of an autonomous database's CPU, storage, sessions and statement activity",
     "tags": [
-        "Performance"
+        "Metrics"
     ],
     "baseDataSourceName": "httpRequestScopedSingle",
     "config": {
@@ -17,7 +17,7 @@
         ],
         "postBody": {
             "namespace": "oci_autonomous_database",
-            "query": "{{ metric || 'CpuUtilization' }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
+            "query": "{{ (String(((x) => (x && x.value) || x || '')([].concat(metric)[0])).trim() || 'CpuUtilization') }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
             "startTime": "{{timeframe.start}}",
             "endTime": "{{timeframe.end}}",
             "resolution": "{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}"
@@ -41,44 +41,51 @@
     },
     "ui": [
         {
-            "type": "radio",
+            "type": "autocomplete",
             "name": "metric",
             "label": "Metric",
+            "help": "Choose a metric, or type the name of another metric in the `oci_autonomous_database` namespace",
+            "isMulti": false,
+            "isClearable": false,
+            "allowCustomValues": true,
             "defaultValue": "CpuUtilization",
-            "options": [
-                {
-                    "value": "CpuUtilization",
-                    "label": "CPU utilization (%)"
-                },
-                {
-                    "value": "StorageUtilization",
-                    "label": "Storage utilization (%)"
-                },
-                {
-                    "value": "Sessions",
-                    "label": "Sessions (count)"
-                },
-                {
-                    "value": "ExecuteCount",
-                    "label": "Execute count (count)"
-                },
-                {
-                    "value": "CurrentLogons",
-                    "label": "Current logons (count)"
-                },
-                {
-                    "value": "RunningStatements",
-                    "label": "Running statements (count)"
-                },
-                {
-                    "value": "QueuedStatements",
-                    "label": "Queued statements (count)"
-                },
-                {
-                    "value": "FailedLogons",
-                    "label": "Failed logons (count)"
-                }
-            ]
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "CpuUtilization",
+                        "label": "CPU utilization (%)"
+                    },
+                    {
+                        "value": "StorageUtilization",
+                        "label": "Storage utilization (%)"
+                    },
+                    {
+                        "value": "Sessions",
+                        "label": "Sessions (count)"
+                    },
+                    {
+                        "value": "ExecuteCount",
+                        "label": "Execute count (count)"
+                    },
+                    {
+                        "value": "CurrentLogons",
+                        "label": "Current logons (count)"
+                    },
+                    {
+                        "value": "RunningStatements",
+                        "label": "Running statements (count)"
+                    },
+                    {
+                        "value": "QueuedStatements",
+                        "label": "Queued statements (count)"
+                    },
+                    {
+                        "value": "FailedLogons",
+                        "label": "Failed logons (count)"
+                    }
+                ]
+            }
         },
         {
             "type": "autocomplete",
@@ -140,7 +147,12 @@
             "name": "resourceName",
             "displayName": "Resource",
             "shape": "string",
-            "role": "label"
+            "role": "label",
+            "sourceId": "resourceId",
+            "sourceType": "Autonomous Database",
+            "drilldown": {
+                "pluginDashboardPath": "autonomous-database"
+            }
         },
         {
             "name": "series",

@@ -3,7 +3,7 @@
     "displayName": "Bucket Metrics",
     "description": "Time series of a bucket's stored bytes, object count, requests and errors",
     "tags": [
-        "Performance"
+        "Metrics"
     ],
     "baseDataSourceName": "httpRequestScopedSingle",
     "config": {
@@ -17,7 +17,7 @@
         ],
         "postBody": {
             "namespace": "oci_objectstorage",
-            "query": "{{ metric || 'StoredBytes' }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceID = \"{{object.rawId}}\"}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
+            "query": "{{ (String(((x) => (x && x.value) || x || '')([].concat(metric)[0])).trim() || 'StoredBytes') }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceID = \"{{object.rawId}}\"}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
             "startTime": "{{timeframe.start}}",
             "endTime": "{{timeframe.end}}",
             "resolution": "{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}"
@@ -41,36 +41,43 @@
     },
     "ui": [
         {
-            "type": "radio",
+            "type": "autocomplete",
             "name": "metric",
             "label": "Metric",
+            "help": "Choose a metric, or type the name of another metric in the `oci_objectstorage` namespace",
+            "isMulti": false,
+            "isClearable": false,
+            "allowCustomValues": true,
             "defaultValue": "StoredBytes",
-            "options": [
-                {
-                    "value": "StoredBytes",
-                    "label": "Stored bytes (bytes)"
-                },
-                {
-                    "value": "ObjectCount",
-                    "label": "Object count (count)"
-                },
-                {
-                    "value": "AllRequests",
-                    "label": "All requests (count)"
-                },
-                {
-                    "value": "ClientErrors",
-                    "label": "Client errors (count)"
-                },
-                {
-                    "value": "FirstByteLatency",
-                    "label": "First byte latency (ms)"
-                },
-                {
-                    "value": "TotalRequestLatency",
-                    "label": "Total request latency (ms)"
-                }
-            ]
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "StoredBytes",
+                        "label": "Stored bytes (bytes)"
+                    },
+                    {
+                        "value": "ObjectCount",
+                        "label": "Object count (count)"
+                    },
+                    {
+                        "value": "AllRequests",
+                        "label": "All requests (count)"
+                    },
+                    {
+                        "value": "ClientErrors",
+                        "label": "Client errors (count)"
+                    },
+                    {
+                        "value": "FirstByteLatency",
+                        "label": "First byte latency (ms)"
+                    },
+                    {
+                        "value": "TotalRequestLatency",
+                        "label": "Total request latency (ms)"
+                    }
+                ]
+            }
         },
         {
             "type": "autocomplete",
@@ -132,7 +139,12 @@
             "name": "resourceName",
             "displayName": "Resource",
             "shape": "string",
-            "role": "label"
+            "role": "label",
+            "sourceId": "resourceId",
+            "sourceType": "Bucket",
+            "drilldown": {
+                "pluginDashboardPath": "bucket"
+            }
         },
         {
             "name": "series",

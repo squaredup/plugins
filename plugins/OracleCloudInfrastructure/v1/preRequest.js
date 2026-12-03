@@ -10,18 +10,21 @@
 // This script moves those two segments into the host name, then signs the final
 // URL. "home" in the region position means the configured home region, which the
 // Usage, Budgets and Identity calls use.
+//
+// A data source keeps the copy of this script it was added with, so the routing must
+// also work for services and realms added later. Hosts are
+// <service>.<region>.oci.<realm domain>, except for the older services listed below,
+// which drop the "oci." part. Any service not listed uses the standard form. The realm
+// domain defaults to oraclecloud.com, the commercial cloud.
 
-const SERVICE_DOMAINS = {
-    identity: "oci.oraclecloud.com",
-    query: "oci.oraclecloud.com",
-    usageapi: "oci.oraclecloud.com",
-    usage: "oci.oraclecloud.com",
-    telemetry: "oraclecloud.com",
-    iaas: "oraclecloud.com",
-    database: "oraclecloud.com",
-};
+const SERVICES_WITHOUT_OCI_PREFIX = ["telemetry", "iaas", "database"];
 
-const REGION_PATTERN = /^[a-z]+-[a-z]+-\d+$/;
+const DEFAULT_REALM_DOMAIN = "oraclecloud.com";
+
+// Government regions have three-part names, e.g. uk-gov-london-1.
+const REGION_PATTERN = /^[a-z]+(-[a-z]+)+-\d+$/;
+const SERVICE_PATTERN = /^[a-z][a-z0-9-]*$/;
+const DOMAIN_PATTERN = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 
 // --- helpers -----------------------------------------------------------------------
 
@@ -125,11 +128,17 @@ function setting(name) {
 // --- route -------------------------------------------------------------------------
 
 const homeRegion = setting("homeRegion").trim().toLowerCase();
+const realmDomain = setting("realmDomain").trim().toLowerCase() || DEFAULT_REALM_DOMAIN;
 const segments = url.pathname.replace(/\/{2,}/g, "/").split("/");
 const [, service, regionSegment, ...rest] = segments;
 
-if (!Object.prototype.hasOwnProperty.call(SERVICE_DOMAINS, service)) {
-    api.report.error(`Unknown OCI service "${service}" in request path ${url.pathname}.`);
+if (!DOMAIN_PATTERN.test(realmDomain)) {
+    api.report.error(`The realm domain "${realmDomain}" is not a domain name, e.g. oraclecloud.com.`);
+    return;
+}
+
+if (!SERVICE_PATTERN.test(String(service || ""))) {
+    api.report.error(`The request path ${url.pathname} does not start with an OCI service name.`);
     return;
 }
 
@@ -143,7 +152,8 @@ if (!REGION_PATTERN.test(region)) {
     return;
 }
 
-url.hostname = `${service}.${region}.${SERVICE_DOMAINS[service]}`;
+const ociPrefix = SERVICES_WITHOUT_OCI_PREFIX.includes(service) ? "" : "oci.";
+url.hostname = `${service}.${region}.${ociPrefix}${realmDomain}`;
 url.pathname = `/${rest.join("/")}`;
 
 // --- sign --------------------------------------------------------------------------

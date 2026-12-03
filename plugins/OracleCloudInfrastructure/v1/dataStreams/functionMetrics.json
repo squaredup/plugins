@@ -3,7 +3,7 @@
     "displayName": "Function Metrics",
     "description": "Time series of a function's invocation, duration and response metrics",
     "tags": [
-        "Performance"
+        "Metrics"
     ],
     "baseDataSourceName": "httpRequestScopedSingle",
     "config": {
@@ -17,7 +17,7 @@
         ],
         "postBody": {
             "namespace": "oci_faas",
-            "query": "{{ metric || 'FunctionInvocationCount' }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"}.{{ (metric || 'FunctionInvocationCount') === 'FunctionResponseCount' ? 'groupBy(responseType)' : 'grouping()' }}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
+            "query": "{{ (String(((x) => (x && x.value) || x || '')([].concat(metric)[0])).trim() || 'FunctionInvocationCount') }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"}.{{ ((String(((x) => (x && x.value) || x || '')([].concat(metric)[0])).trim() || 'FunctionInvocationCount')) === 'FunctionResponseCount' ? 'groupBy(responseType)' : 'grouping()' }}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
             "startTime": "{{timeframe.start}}",
             "endTime": "{{timeframe.end}}",
             "resolution": "{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}"
@@ -41,28 +41,35 @@
     },
     "ui": [
         {
-            "type": "radio",
+            "type": "autocomplete",
             "name": "metric",
             "label": "Metric",
+            "help": "Choose a metric, or type the name of another metric in the `oci_faas` namespace",
+            "isMulti": false,
+            "isClearable": false,
+            "allowCustomValues": true,
             "defaultValue": "FunctionInvocationCount",
-            "options": [
-                {
-                    "value": "FunctionInvocationCount",
-                    "label": "Invocations (count)"
-                },
-                {
-                    "value": "FunctionExecutionDuration",
-                    "label": "Execution duration (ms)"
-                },
-                {
-                    "value": "FunctionResponseCount",
-                    "label": "Responses (count)"
-                },
-                {
-                    "value": "AllocatedProvisionedConcurrency",
-                    "label": "Allocated provisioned concurrency (MB)"
-                }
-            ]
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "FunctionInvocationCount",
+                        "label": "Invocations (count)"
+                    },
+                    {
+                        "value": "FunctionExecutionDuration",
+                        "label": "Execution duration (ms)"
+                    },
+                    {
+                        "value": "FunctionResponseCount",
+                        "label": "Responses (count)"
+                    },
+                    {
+                        "value": "AllocatedProvisionedConcurrency",
+                        "label": "Allocated provisioned concurrency (MB)"
+                    }
+                ]
+            }
         },
         {
             "type": "autocomplete",
@@ -124,7 +131,12 @@
             "name": "resourceName",
             "displayName": "Resource",
             "shape": "string",
-            "role": "label"
+            "role": "label",
+            "sourceId": "resourceId",
+            "sourceType": "Function",
+            "drilldown": {
+                "pluginDashboardPath": "function"
+            }
         },
         {
             "name": "series",

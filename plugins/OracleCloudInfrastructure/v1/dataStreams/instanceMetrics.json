@@ -3,7 +3,7 @@
     "displayName": "Instance Metrics",
     "description": "Time series of a compute instance's CPU, memory, disk and network metrics",
     "tags": [
-        "Performance"
+        "Metrics"
     ],
     "baseDataSourceName": "httpRequestScopedSingle",
     "config": {
@@ -17,7 +17,7 @@
         ],
         "postBody": {
             "namespace": "oci_computeagent",
-            "query": "{{ metric || 'CpuUtilization' }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
+            "query": "{{ (String(((x) => (x && x.value) || x || '')([].concat(metric)[0])).trim() || 'CpuUtilization') }}[{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}]{resourceId = \"{{object.rawId}}\"}.{{ ((x) => (x && x.value) || x || 'mean')([].concat(statistic)[0]) }}()",
             "startTime": "{{timeframe.start}}",
             "endTime": "{{timeframe.end}}",
             "resolution": "{{ ((s) => s <= 21600 ? '1m' : s <= 172800 ? '5m' : s <= 2678400 ? '1h' : '1d')(timeframe.unixEnd - timeframe.unixStart) }}"
@@ -41,52 +41,59 @@
     },
     "ui": [
         {
-            "type": "radio",
+            "type": "autocomplete",
             "name": "metric",
             "label": "Metric",
+            "help": "Choose a metric, or type the name of another metric in the `oci_computeagent` namespace",
+            "isMulti": false,
+            "isClearable": false,
+            "allowCustomValues": true,
             "defaultValue": "CpuUtilization",
-            "options": [
-                {
-                    "value": "CpuUtilization",
-                    "label": "CPU utilization (%)"
-                },
-                {
-                    "value": "MemoryUtilization",
-                    "label": "Memory utilization (%)"
-                },
-                {
-                    "value": "NetworksBytesIn",
-                    "label": "Network bytes in (bytes)"
-                },
-                {
-                    "value": "NetworksBytesOut",
-                    "label": "Network bytes out (bytes)"
-                },
-                {
-                    "value": "DiskBytesRead",
-                    "label": "Disk bytes read (bytes)"
-                },
-                {
-                    "value": "DiskBytesWritten",
-                    "label": "Disk bytes written (bytes)"
-                },
-                {
-                    "value": "DiskIopsRead",
-                    "label": "Disk IOPS read (operations)"
-                },
-                {
-                    "value": "DiskIopsWritten",
-                    "label": "Disk IOPS written (operations)"
-                },
-                {
-                    "value": "LoadAverage",
-                    "label": "Load average (processes)"
-                },
-                {
-                    "value": "MemoryAllocationStalls",
-                    "label": "Memory allocation stalls (count)"
-                }
-            ]
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "CpuUtilization",
+                        "label": "CPU utilization (%)"
+                    },
+                    {
+                        "value": "MemoryUtilization",
+                        "label": "Memory utilization (%)"
+                    },
+                    {
+                        "value": "NetworksBytesIn",
+                        "label": "Network bytes in (bytes)"
+                    },
+                    {
+                        "value": "NetworksBytesOut",
+                        "label": "Network bytes out (bytes)"
+                    },
+                    {
+                        "value": "DiskBytesRead",
+                        "label": "Disk bytes read (bytes)"
+                    },
+                    {
+                        "value": "DiskBytesWritten",
+                        "label": "Disk bytes written (bytes)"
+                    },
+                    {
+                        "value": "DiskIopsRead",
+                        "label": "Disk IOPS read (operations)"
+                    },
+                    {
+                        "value": "DiskIopsWritten",
+                        "label": "Disk IOPS written (operations)"
+                    },
+                    {
+                        "value": "LoadAverage",
+                        "label": "Load average (processes)"
+                    },
+                    {
+                        "value": "MemoryAllocationStalls",
+                        "label": "Memory allocation stalls (count)"
+                    }
+                ]
+            }
         },
         {
             "type": "autocomplete",
@@ -148,7 +155,12 @@
             "name": "resourceName",
             "displayName": "Resource",
             "shape": "string",
-            "role": "label"
+            "role": "label",
+            "sourceId": "resourceId",
+            "sourceType": "Compute Instance",
+            "drilldown": {
+                "pluginDashboardPath": "compute-instance"
+            }
         },
         {
             "name": "series",
