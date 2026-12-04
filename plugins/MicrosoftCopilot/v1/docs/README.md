@@ -100,7 +100,7 @@ Environments without the application user return an access error on **Agent Sess
 | **Directory (tenant) ID** | The Microsoft Entra tenant the app is registered in. | App registration → **Overview**. | Yes |
 | **Application (client) ID** | Identifies the app registration. | App registration → **Overview**. | Yes |
 | **Client secret** | Authenticates the app. | App registration → **Certificates & secrets**. | Yes |
-| **Cost Management scope** | The Azure scope to read Copilot spend and budgets from, such as `/subscriptions/<subscription ID>` or `/providers/Microsoft.Billing/billingAccounts/<billing account ID>`. Leave blank to skip spend and budget data. | Azure portal → the subscription or billing account → **Properties**. | No |
+| **Cost Management scope** | The Azure scope to read Copilot spend and budgets from, and to import subscriptions and resource groups with Copilot or AI spend from, such as `/subscriptions/<subscription ID>` or `/providers/Microsoft.Billing/billingAccounts/<billing account ID>`. Leave blank to skip spend, budgets and the subscription and resource group import. | Azure portal → the subscription or billing account → **Properties**. | No |
 
 On save, the plugin checks that it can read licences, Microsoft 365 Copilot usage reports, the Copilot Credit balance and Power Platform environments. A failed licence check is reported as an error, because it usually means the credentials or Graph permissions are wrong. The data source can still be added, but fix the error first. The other three checks only warn, and name the step to revisit.
 
@@ -112,7 +112,7 @@ On save, the plugin checks that it can read licences, Microsoft 365 Copilot usag
 - **Seats to reclaim**: each licensed user's department and account state, with a seat status (Active, Low use, Idle, Never used, Account disabled, or Unknown for users who can't be matched to an imported Copilot User), adoption by department, and users who haven't signed in for 30 days.
 - **Copilot Credits**: credits used this month against the prepaid pool and on pay-as-you-go, credits each month by how they were funded (prepaid, pay-as-you-go, overage or non-billable), and credits each day by Copilot service, person and group.
 - **Spending policies**: each Copilot Credit spending policy's monthly and per-user limits, who it applies to, the services it governs, its billing and its email alerts, and each person's remaining credits and access per service.
-- **Spend**: daily Azure costs for Copilot Studio, Copilot Chat pay-as-you-go and Azure AI services, by service, meter or resource, and spend against Cost Management budgets with a forecast for the period.
+- **Spend**: daily Azure costs for Copilot Studio, Copilot Chat pay-as-you-go and Azure AI services, by service, meter, resource group or resource, for the whole scope or for chosen subscriptions and resource groups, and spend against Cost Management budgets with a forecast for the period.
 - **AI app sign-ins**: which AI apps people sign in to with their work account, such as Copilot, ChatGPT Enterprise or Claude's Microsoft 365 connectors.
 - **AI app permissions**: what those AI apps have been allowed to access, granted for everyone or by individual users, such as an MCP connector consented to read mail and files.
 - **Agents**: the Microsoft Agent 365 registry: agents by platform, type and publisher, new agents each week, agents that are blocked or have no active owner, and per-agent active users and sessions.
@@ -131,7 +131,7 @@ The plugin adds four dashboards, each for a different audience, so a dashboard o
 | **AI Governance** | Which AI apps people sign in to, and what those apps have been allowed to access. | Application.Read.All and DelegatedPermissionGrant.Read.All for permissions, and Microsoft Entra ID P1 or P2. |
 | **Agents** | The Microsoft Agent 365 registry: agents by platform, new agents, and agents that are blocked or have no owner. | CopilotPackages.Read.All and Microsoft Agent 365. |
 
-Each **Copilot User**, **Environment**, **Agent** and **Spending Policy** also has its own perspective dashboard. The **Environment** perspective shows the environment's Copilot Studio sessions by outcome once step 6 is done for it. The **Copilot User** perspective includes the person's Copilot Credit balance, credits per day and recent billable sessions.
+Each **Copilot User**, **Environment**, **Agent**, **Spending Policy**, **Subscription** and **Resource Group** also has its own perspective dashboard. The **Subscription** and **Resource Group** perspectives show their Copilot and AI spend this year, by resource group and by resource. The **Environment** perspective shows the environment's Copilot Studio sessions by outcome once step 6 is done for it. The **Copilot User** perspective includes the person's Copilot Credit balance, credits per day and recent billable sessions.
 
 ## Data streams
 
@@ -154,7 +154,7 @@ Each **Copilot User**, **Environment**, **Agent** and **Spending Policy** also h
 - **Copilot User Credit Usage by Service**: a person's credits by service over the last day at most (per user).
 - **Copilot User Credit Sessions**: a person's billable sessions and the credits each used over the last day at most (per user).
 - **Environment Credit Allocations**: capacity allocated to each environment, by currency (per environment).
-- **Copilot Spend**: daily cost from Azure Cost Management, grouped by service, meter category, meter, resource group, resource or resource type, for Copilot and AI services or all services (account-wide). Usage quantity is only given when grouped by meter, because other groupings mix units. Grouped by resource above a single subscription, each resource is labelled with its subscription name.
+- **Copilot Spend**: daily cost from Azure Cost Management, grouped by service, meter category, meter, resource group, resource or resource type, for Copilot and AI services or all services (account-wide, or filtered to selected subscriptions and resource groups). Usage quantity is only given when grouped by meter, because other groupings mix units. Grouped by resource above a single subscription, each resource is labelled with its subscription name.
 - **Cost Budgets**: each Cost Management budget at the configured scope, with its amount, spend so far this period, forecast at period end and filters (account-wide).
 - **AI App Sign-ins**: successful and failed Microsoft Entra sign-ins per application over 7 or 30 days, with each AI app's vendor, for AI apps only or all apps (account-wide).
 - **AI App Permissions**: one row per permission grant held by an AI app used in the last 30 days: delegated grants for all users or one user (named), and application permissions, with the API they're granted on and whether they go beyond basic sign-in (account-wide).
@@ -171,8 +171,12 @@ Each **Copilot User**, **Environment**, **Agent** and **Spending Policy** also h
 | **Environment** | Power Platform admin API `GET /providers/Microsoft.BusinessAppPlatform/scopes/admin/environments` | A Power Platform environment, where Copilot Studio agents are built and credits are allocated. |
 | **Agent** | Microsoft Graph `GET /v1.0/copilot/admin/catalog/packages` (needs Microsoft Agent 365) | An agent in the Agent 365 registry, such as a Copilot Studio or Agent Builder agent, or one from Microsoft or a publisher. |
 | **Spending Policy** | Microsoft Graph `GET /beta/copilot/costManagement/spendingPolicies` (needs CopilotCostManagement.Read.All) | A Copilot Credit spending policy set in the Microsoft 365 admin center, with its limits, audience and billing methods. |
+| **Subscription** | Cost Management `POST {scope}/providers/Microsoft.CostManagement/query` (needs a Cost Management scope, step 5) | An Azure subscription with Copilot or AI spend in the last 12 months, with its subscription ID and Azure resource ID. |
+| **Resource Group** | Cost Management, a second query grouped by resource group | An Azure resource group with Copilot or AI spend in the last 12 months, with its subscription ID and Azure resource ID. Cost Management reports resource group names in lowercase, so they're imported that way. |
 
-Each **Agent** is related to the **Copilot Users** who own it (*is owned by*), matched on Microsoft Entra object ID.
+Each **Agent** is related to the **Copilot Users** who own it (*is owned by*), matched on Microsoft Entra object ID. Each **Resource Group** is related to its **Subscription** (*is in*).
+
+Only subscriptions and resource groups with Copilot or AI spend are imported, using the same services as the Copilot and AI services filter on Copilot Spend. One that has had no such spend in the last 12 months, the longest period Cost Management allows in one query, drops out at the next import. Each keeps its lowercased Azure resource ID (`armId`), the same value the Azure plugin uses to identify subscriptions and resource groups.
 
 ## Known limitations
 
