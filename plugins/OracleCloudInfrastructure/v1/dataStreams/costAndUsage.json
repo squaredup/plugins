@@ -1,0 +1,257 @@
+{
+    "name": "costAndUsage",
+    "displayName": "Cost and Usage",
+    "description": "Cost or usage for the tenancy, grouped by service, compartment, region, SKU, resource or tag, with an optional forecast",
+    "tags": [
+        "Cost"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "usageapi/home/20200107/usage",
+        "getArgs": [
+            {
+                "key": "limit",
+                "value": "1000"
+            }
+        ],
+        "postBody": "{{ (() => { const D = 86400; const now = Math.floor(Date.now() / 1000); const t = timeframe && timeframe.unixStart && timeframe.unixEnd ? timeframe : null; const end = t ? +t.unixEnd : now; const start = t ? +t.unixStart : end - 7 * D; const dayStart = Math.floor(start / D) * D; const dayEnd = Math.ceil(end / D) * D; const daily = (dayEnd - dayStart) / D <= 90; const a = new Date(start * 1000); const b = new Date(end * 1000); const monthStart = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1) / 1000; const bMonth = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), 1); const monthEnd = (b.getTime() === bMonth ? bMonth : Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + 1, 1)) / 1000; const today = Math.floor(now / D) * D; const fcDays = daily && dayStart < today - D && dayEnd > today && String([].concat(includeForecast)[0]) === 'true' ? Math.min(Math.max(Math.round(Number([].concat(forecastDays)[0])) || 30, 1), 365) : 0; const actualEnd = fcDays ? today - D : dayEnd; const iso = (s) => new Date(s * 1000).toISOString(); const tag = String([].concat(groupByTag || [])[0] || '').trim(); const dot = tag.indexOf('.'); const hasTag = dot > 0 && dot < tag.length - 1; const picked = [].concat(groupBy || []).map((x) => (x && x.value) || x).filter(Boolean); const type = String(queryType || 'COST'); const dims = [...new Set(picked.map((x) => (x === 'compartmentName' ? 'compartmentPath' : x)))]; const first = (dims.length ? dims : ['service']).slice(0, 3); const measures = type === 'USAGE' ? ['unit', 'currency'] : ['currency', 'unit']; const ids = (o) => [].concat(o || []).map((c) => [].concat(c.rawId)[0]).filter(Boolean); const match = (key, o) => (ids(o).length ? { operator: 'OR', dimensions: ids(o).map((value) => ({ key, value })) } : null); const filters = [match('compartmentId', compartment), match('resourceId', resource)].filter(Boolean); const body = { tenantId: dataSource.tenancyOcid.trim(), granularity: daily ? 'DAILY' : 'MONTHLY', timeUsageStarted: iso(daily ? dayStart : monthStart), timeUsageEnded: iso(daily ? actualEnd : monthEnd), queryType: type, isAggregateByTime: false, groupBy: hasTag ? [] : first.concat(measures.filter((x) => !first.includes(x))).slice(0, 4), compartmentDepth: !hasTag && picked.includes('compartmentName') ? 6 : null, groupByTag: hasTag ? [{ namespace: tag.slice(0, dot), key: tag.slice(dot + 1) }] : null, filter: filters.length ? { operator: 'AND', filters } : null, forecast: fcDays ? { forecastType: 'BASIC', timeForecastStarted: iso(actualEnd), timeForecastEnded: iso(actualEnd + fcDays * D) } : null }; return Object.fromEntries(Object.entries(body).filter(([, v]) => v !== null)); })() }}",
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "none"
+            },
+            "in": {
+                "realm": "header",
+                "path": "opc-next-page"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page"
+            }
+        },
+        "postRequestScript": "costAndUsage.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/ociError.js"
+        }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "groupBy",
+            "label": "Group by",
+            "isMulti": true,
+            "help": "Choose up to three. OCI allows four groupings, and one is kept for the currency (cost) or unit (usage).",
+            "defaultValue": [
+                "service"
+            ],
+            "options": [
+                {
+                    "value": "service",
+                    "label": "Service"
+                },
+                {
+                    "value": "compartmentName",
+                    "label": "Compartment"
+                },
+                {
+                    "value": "region",
+                    "label": "Region"
+                },
+                {
+                    "value": "skuName",
+                    "label": "SKU"
+                },
+                {
+                    "value": "resourceId",
+                    "label": "Resource"
+                }
+            ]
+        },
+        {
+            "type": "switch",
+            "name": "queryType",
+            "label": "Type",
+            "defaultValue": "COST",
+            "options": [
+                {
+                    "value": "COST",
+                    "label": "Cost"
+                },
+                {
+                    "value": "USAGE",
+                    "label": "Usage"
+                }
+            ]
+        },
+        {
+            "type": "objects",
+            "name": "compartment",
+            "label": "Compartment(s)",
+            "placeholder": "Select...",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Compartment"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "resource",
+            "label": "Resource(s)",
+            "placeholder": "Select...",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Compute Instance",
+                        "Load Balancer",
+                        "Autonomous Database",
+                        "Bucket",
+                        "Function"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "text",
+            "name": "groupByTag",
+            "label": "Group by tag",
+            "placeholder": "Oracle-Tags.CreatedBy",
+            "help": "Groups by a defined or freeform tag, entered as `namespace.key`, in place of the **Group by** choices."
+        },
+        {
+            "type": "toggle",
+            "name": "includeForecast",
+            "label": "Add forecast",
+            "defaultValue": false,
+            "help": "Adds OCI's forecast from today, when the timeframe runs to today and is 90 days or less. Actual cost then ends yesterday (UTC)."
+        },
+        {
+            "type": "fieldGroup",
+            "visible": {
+                "includeForecast": "true"
+            },
+            "fields": [
+                {
+                    "type": "number",
+                    "name": "forecastDays",
+                    "label": "Forecast days",
+                    "defaultValue": 30,
+                    "validation": {
+                        "min": 1,
+                        "max": 365
+                    }
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "timeUsageStarted",
+            "displayName": "Date",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "computedAmount",
+            "displayName": "Cost",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 2
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "computedQuantity",
+            "displayName": "Quantity",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 2
+                }
+            ]
+        },
+        {
+            "name": "currency",
+            "displayName": "Currency",
+            "shape": "string"
+        },
+        {
+            "name": "unit",
+            "displayName": "Unit",
+            "shape": "string"
+        },
+        {
+            "name": "service",
+            "displayName": "Service",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "compartmentName",
+            "displayName": "Compartment",
+            "shape": "string",
+            "sourceType": "Compartment",
+            "sourceLookup": {
+                "property": "name"
+            },
+            "drilldown": {
+                "pluginDashboardPath": "compartment"
+            }
+        },
+        {
+            "name": "compartmentPath",
+            "displayName": "Compartment path",
+            "shape": "string"
+        },
+        {
+            "name": "region",
+            "displayName": "Region",
+            "shape": "string"
+        },
+        {
+            "name": "skuName",
+            "displayName": "SKU",
+            "shape": "string"
+        },
+        {
+            "name": "resourceId",
+            "displayName": "Resource OCID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "resourceName",
+            "displayName": "Resource",
+            "shape": "string"
+        },
+        {
+            "name": "tagValue",
+            "displayName": "Tag value",
+            "shape": "string"
+        },
+        {
+            "name": "isForecast",
+            "displayName": "Forecast",
+            "shape": "boolean"
+        }
+    ],
+    "timeframes": [
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth",
+        "thisQuarter",
+        "lastQuarter",
+        "thisYear",
+        "lastYear"
+    ]
+}
