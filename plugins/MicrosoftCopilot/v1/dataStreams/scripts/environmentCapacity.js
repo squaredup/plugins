@@ -1,8 +1,5 @@
-// The Power Platform API has no call that lists allocations across environments: the tenant
-// currency report (the request this stream makes) only carries totals. So each environment in
-// scope is fetched here, with the token the pre-request script added to the request.
-// Environments that can't hold allocations, such as developer and legacy environments, return
-// 404 and are left out, so a tile scoped to many environments still loads in full.
+// There's no call for allocations across environments, so each environment in scope is
+// fetched here. Environments that can't hold allocations return 404 and are left out.
 const prop = (v) => (Array.isArray(v) ? v[0] : v);
 const LABELS = { MCSMessages: "Copilot Credits" };
 const CONCURRENCY = 5;
@@ -11,7 +8,13 @@ const environments = (context.objects || [])
     .map((o) => ({ id: prop(o.rawId), name: prop(o.name) }))
     .filter((e) => e.id);
 
+// On a 429, stop and fail with the API's Retry-After so the platform retries the tile
+let throttledFor;
+
 const fetchAllocations = async (env) => {
+    if (throttledFor !== undefined) {
+        return [];
+    }
     let resp;
     try {
         resp = await fetch(
@@ -24,6 +27,10 @@ const fetchAllocations = async (env) => {
         return [];
     }
     if (resp.status === 404) {
+        return [];
+    }
+    if (resp.status === 429) {
+        throttledFor = Math.max(throttledFor || 0, Number(resp.headers.get("Retry-After")) || 30);
         return [];
     }
     const body = await resp.json().catch(() => ({}));
@@ -46,5 +53,11 @@ const rows = [];
 for (let i = 0; i < environments.length; i += CONCURRENCY) {
     const batch = await Promise.all(environments.slice(i, i + CONCURRENCY).map(fetchAllocations));
     batch.forEach((r) => rows.push(...r));
+}
+if (throttledFor !== undefined) {
+    api.report.error(
+        "The Power Platform API is throttling requests for credit allocations. The tile will try again shortly.",
+        JSON.stringify({ retryAfter: throttledFor }),
+    );
 }
 result = rows;

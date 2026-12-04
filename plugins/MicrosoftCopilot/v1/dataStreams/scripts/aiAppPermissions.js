@@ -1,12 +1,7 @@
-// What AI apps have been allowed to do with Microsoft 365 data. The first request, the
-// application sign-in summary for the last 30 days, finds the AI apps people use (by name, as in
-// AI App Sign-ins). For each, its service principal (Application.Read.All) gives the publisher
-// and the application permissions it holds, and its delegated permission grants
-// (DelegatedPermissionGrant.Read.All) show whether it was consented for everyone or by
-// individual users (User.Read.All resolves who). One row per grant.
+// One row per permission grant held by an AI app signed in to in the last 30 days: delegated
+// grants (for all users or one user) and application permissions.
 
-// The same vendor table and matching as appSignIns.js, so both streams name the same apps.
-// Keep the two in step.
+// Keep in step with appSignIns.js
 const VENDORS = [
     ["GitHub Copilot", { text: ["github copilot"] }],
     ["Microsoft Copilot", { text: ["copilot", "power virtual agents"] }],
@@ -34,14 +29,11 @@ const vendorOf = (name) => {
     return hit ? hit[0] : null;
 };
 
-// Scopes that only identify the user. Anything else is access beyond sign-in, to Microsoft Graph
-// or whichever API the grant is on (the resource column says which).
+// Scopes that only identify the user; anything else is access beyond sign-in
 const SIGN_IN_ONLY = ["openid", "profile", "email", "offline_access", "user.read"];
-// Apps, and user lookups, are worked through a few at a time: one at a time is too slow for the
-// platform's request timeout in a tenant with many AI apps, and all at once invites throttling.
+// A few at a time: one at a time is too slow, all at once invites throttling
 const CONCURRENCY = 5;
 const describe = (err) => (err && err.message ? err.message : String(err));
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const inBatches = async (items, fn) => {
     const out = [];
     for (let i = 0; i < items.length; i += CONCURRENCY) {
@@ -50,31 +42,27 @@ const inBatches = async (items, fn) => {
     return out;
 };
 
-// A throttled request (429) is retried after the Retry-After Graph gives. A wait longer than the
-// script can afford isn't shortened (that would only be throttled again): the request is given up
-// and the result reported as incomplete.
-const MAX_WAIT_MS = 10000;
+// On a 429, stop and fail with Graph's Retry-After so the platform retries the tile
+let throttledFor;
 const get = async (path) => {
-    const link = path.startsWith("https://") ? path : `https://${url.host}${path}`;
-    for (let attempt = 1; ; attempt++) {
-        let resp;
-        try {
-            resp = await fetch(link, {
-                headers: { Authorization: headers.Authorization, Accept: "application/json" },
-            });
-        } catch (err) {
-            return { ok: false, status: 0, body: { error: { message: describe(err) } } };
-        }
-        const waitMs = Number(resp.headers.get("Retry-After") || 1) * 1000;
-        if (resp.status === 429 && attempt < 3 && waitMs <= MAX_WAIT_MS) {
-            await sleep(waitMs);
-            continue;
-        }
-        return { ok: resp.ok, status: resp.status, body: await resp.json().catch(() => ({})) };
+    if (throttledFor !== undefined) {
+        return { ok: false, status: 429, body: {} };
     }
+    const link = path.startsWith("https://") ? path : `https://${url.host}${path}`;
+    let resp;
+    try {
+        resp = await fetch(link, {
+            headers: { Authorization: headers.Authorization, Accept: "application/json" },
+        });
+    } catch (err) {
+        return { ok: false, status: 0, body: { error: { message: describe(err) } } };
+    }
+    if (resp.status === 429) {
+        throttledFor = Math.max(throttledFor || 0, Number(resp.headers.get("Retry-After")) || 30);
+    }
+    return { ok: resp.ok, status: resp.status, body: await resp.json().catch(() => ({})) };
 };
-// Follows @odata.nextLink to the end. Pages read before a failure are kept, and the failure
-// is returned so the result can be reported as incomplete.
+// Follows @odata.nextLink, keeping pages read before a failure
 const getAll = async (path) => {
     const items = [];
     let next = path;
@@ -92,8 +80,7 @@ const problems = new Set();
 const note = (what, r) =>
     problems.add(`${what}: ${(r.body.error && r.body.error.message) || "HTTP " + r.status}`);
 
-// The APIs that permissions are granted on (Microsoft Graph, or an MCP server), by ID. The
-// lookup itself is cached, so apps granted on the same API at the same time share one request.
+// APIs that permissions are granted on, by ID, looked up once per page
 const resources = new Map();
 const resourceOf = (resourceId) => {
     if (!resources.has(resourceId)) {
@@ -114,24 +101,15 @@ const resourceOf = (resourceId) => {
     return resources.get(resourceId);
 };
 
-const grantsFor = async (app) => {
-    const spResp = await get(
-        `/v1.0/servicePrincipals?$filter=appId eq '${app.appId}'&$select=id,displayName,publisherName,verifiedPublisher`,
-    );
-    if (!spResp.ok) {
-        note("Couldn't read AI app details", spResp);
-        return [];
-    }
-    const sp = (spResp.body.value || [])[0];
-    if (!sp) {
-        return [];
-    }
+let appNames = new Map();
+const grantsFor = async (sp) => {
+    const name = sp.displayName || appNames.get(sp.appId) || "";
     const base = {
-        appDisplayName: sp.displayName || app.name,
-        aiVendor: vendorOf(sp.displayName || app.name),
+        appDisplayName: name,
+        aiVendor: vendorOf(name),
         publisher: (sp.verifiedPublisher && sp.verifiedPublisher.displayName) || sp.publisherName || null,
         verifiedPublisher: !!(sp.verifiedPublisher && sp.verifiedPublisher.displayName),
-        appId: app.appId,
+        appId: sp.appId,
     };
 
     const [grants, roles] = await Promise.all([
@@ -181,41 +159,72 @@ const grantsFor = async (app) => {
     return [...delegated, ...application];
 };
 
-const aiApps = (data.value || [])
-    .map((a) => ({ appId: a.id, name: String(a.appDisplayName || "") }))
-    .filter((a) => a.appId && vendorOf(a.name));
-const rows = (await inBatches(aiApps, grantsFor)).flat();
+// Pages are queued in the paging context's URL fragment (preRequest.js removes it before sending)
+const enqueue = (queue) =>
+    queue.length ? `${queue[0].u}#${encodeURIComponent(JSON.stringify(queue))}` : undefined;
+const incoming = context.pagingContext ? new URL(context.pagingContext) : null;
+const queue = incoming && incoming.hash ? JSON.parse(decodeURIComponent(incoming.hash.slice(1))) : [];
+const item = queue.shift();
+const nextLink = data && data["@odata.nextLink"];
 
-// Users who consented for themselves, by name, looked up 15 at a time (the most an `in` filter
-// on users takes)
-const ids = [...new Set(rows.map((r) => r.principalId).filter(Boolean))];
-const chunks = [];
-for (let i = 0; i < ids.length; i += 15) {
-    chunks.push(ids.slice(i, i + 15));
-}
-const users = new Map();
-await inBatches(chunks, async (chunk) => {
-    const list = chunk.map((id) => `'${id}'`).join(",");
-    const r = await get(
-        `/v1.0/users?$filter=${encodeURIComponent(`id in (${list})`)}&$select=id,displayName,userPrincipalName&$top=15`,
-    );
-    if (!r.ok) {
-        note("Couldn't look up users", r);
-        return;
+if (!item || item.list) {
+    // A page of the sign-in summary: queue the AI apps 15 at a time (the `in` filter limit), each
+    // page's request reading their service principals
+    const aiApps = ((data && data.value) || [])
+        .map((a) => ({ appId: a.id, name: String(a.appDisplayName || "") }))
+        .filter((a) => a.appId && vendorOf(a.name));
+    const pages = [];
+    for (let i = 0; i < aiApps.length; i += 15) {
+        const apps = aiApps.slice(i, i + 15);
+        const filter = `appId in (${apps.map((a) => `'${a.appId}'`).join(",")})`;
+        pages.push({
+            u: `https://${url.host}/v1.0/servicePrincipals?$filter=${encodeURIComponent(filter)}&$select=id,appId,displayName,publisherName,verifiedPublisher`,
+            apps,
+        });
     }
-    for (const u of r.body.value || []) {
-        users.set(u.id, u);
-    }
-});
-for (const msg of problems) {
-    api.report.warning(msg);
-}
+    pagingContext = enqueue([...pages, ...(nextLink ? [{ u: nextLink, list: true }] : []), ...queue]);
+    result = [];
+} else {
+    pagingContext = enqueue([...(nextLink ? [{ ...item, u: nextLink }] : []), ...queue]);
+    appNames = new Map(item.apps.map((a) => [a.appId, a.name]));
+    const rows = (await inBatches((data && data.value) || [], grantsFor)).flat();
 
-result = rows.map((r) => {
-    const u = r.principalId ? users.get(r.principalId) : null;
-    return {
-        ...r,
-        userDisplayName: u ? u.displayName : null,
-        userPrincipalName: u ? u.userPrincipalName : null,
-    };
-});
+    // Name users who consented for themselves, 15 at a time (the `in` filter limit)
+    const ids = [...new Set(rows.map((r) => r.principalId).filter(Boolean))];
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 15) {
+        chunks.push(ids.slice(i, i + 15));
+    }
+    const users = new Map();
+    await inBatches(chunks, async (chunk) => {
+        const list = chunk.map((id) => `'${id}'`).join(",");
+        const r = await get(
+            `/v1.0/users?$filter=${encodeURIComponent(`id in (${list})`)}&$select=id,displayName,userPrincipalName&$top=15`,
+        );
+        if (!r.ok) {
+            note("Couldn't look up users", r);
+            return;
+        }
+        for (const u of r.body.value || []) {
+            users.set(u.id, u);
+        }
+    });
+    if (throttledFor !== undefined) {
+        api.report.error(
+            "Microsoft Graph is throttling requests for AI app permissions. The tile will try again shortly.",
+            JSON.stringify({ retryAfter: throttledFor }),
+        );
+    }
+    for (const msg of problems) {
+        api.report.warning(msg);
+    }
+
+    result = rows.map((r) => {
+        const u = r.principalId ? users.get(r.principalId) : null;
+        return {
+            ...r,
+            userDisplayName: u ? u.displayName : null,
+            userPrincipalName: u ? u.userPrincipalName : null,
+        };
+    });
+}
