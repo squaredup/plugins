@@ -80,7 +80,7 @@ const problems = new Set();
 const note = (what, r) =>
     problems.add(`${what}: ${(r.body.error && r.body.error.message) || "HTTP " + r.status}`);
 
-// APIs that permissions are granted on, by ID, looked up once each
+// APIs that permissions are granted on, by ID, looked up once per page
 const resources = new Map();
 const resourceOf = (resourceId) => {
     if (!resources.has(resourceId)) {
@@ -101,24 +101,15 @@ const resourceOf = (resourceId) => {
     return resources.get(resourceId);
 };
 
-const grantsFor = async (app) => {
-    const spResp = await get(
-        `/v1.0/servicePrincipals?$filter=appId eq '${app.appId}'&$select=id,displayName,publisherName,verifiedPublisher`,
-    );
-    if (!spResp.ok) {
-        note("Couldn't read AI app details", spResp);
-        return [];
-    }
-    const sp = (spResp.body.value || [])[0];
-    if (!sp) {
-        return [];
-    }
+let appNames = new Map();
+const grantsFor = async (sp) => {
+    const name = sp.displayName || appNames.get(sp.appId) || "";
     const base = {
-        appDisplayName: sp.displayName || app.name,
-        aiVendor: vendorOf(sp.displayName || app.name),
+        appDisplayName: name,
+        aiVendor: vendorOf(name),
         publisher: (sp.verifiedPublisher && sp.verifiedPublisher.displayName) || sp.publisherName || null,
         verifiedPublisher: !!(sp.verifiedPublisher && sp.verifiedPublisher.displayName),
-        appId: app.appId,
+        appId: sp.appId,
     };
 
     const [grants, roles] = await Promise.all([
@@ -168,46 +159,72 @@ const grantsFor = async (app) => {
     return [...delegated, ...application];
 };
 
-const aiApps = (data.value || [])
-    .map((a) => ({ appId: a.id, name: String(a.appDisplayName || "") }))
-    .filter((a) => a.appId && vendorOf(a.name));
-const rows = (await inBatches(aiApps, grantsFor)).flat();
+// Pages are queued in the paging context's URL fragment (preRequest.js removes it before sending)
+const enqueue = (queue) =>
+    queue.length ? `${queue[0].u}#${encodeURIComponent(JSON.stringify(queue))}` : undefined;
+const incoming = context.pagingContext ? new URL(context.pagingContext) : null;
+const queue = incoming && incoming.hash ? JSON.parse(decodeURIComponent(incoming.hash.slice(1))) : [];
+const item = queue.shift();
+const nextLink = data && data["@odata.nextLink"];
 
-// Name users who consented for themselves, 15 at a time (the `in` filter limit)
-const ids = [...new Set(rows.map((r) => r.principalId).filter(Boolean))];
-const chunks = [];
-for (let i = 0; i < ids.length; i += 15) {
-    chunks.push(ids.slice(i, i + 15));
-}
-const users = new Map();
-await inBatches(chunks, async (chunk) => {
-    const list = chunk.map((id) => `'${id}'`).join(",");
-    const r = await get(
-        `/v1.0/users?$filter=${encodeURIComponent(`id in (${list})`)}&$select=id,displayName,userPrincipalName&$top=15`,
-    );
-    if (!r.ok) {
-        note("Couldn't look up users", r);
-        return;
+if (!item || item.list) {
+    // A page of the sign-in summary: queue the AI apps 15 at a time (the `in` filter limit), each
+    // page's request reading their service principals
+    const aiApps = ((data && data.value) || [])
+        .map((a) => ({ appId: a.id, name: String(a.appDisplayName || "") }))
+        .filter((a) => a.appId && vendorOf(a.name));
+    const pages = [];
+    for (let i = 0; i < aiApps.length; i += 15) {
+        const apps = aiApps.slice(i, i + 15);
+        const filter = `appId in (${apps.map((a) => `'${a.appId}'`).join(",")})`;
+        pages.push({
+            u: `https://${url.host}/v1.0/servicePrincipals?$filter=${encodeURIComponent(filter)}&$select=id,appId,displayName,publisherName,verifiedPublisher`,
+            apps,
+        });
     }
-    for (const u of r.body.value || []) {
-        users.set(u.id, u);
-    }
-});
-if (throttledFor !== undefined) {
-    api.report.error(
-        "Microsoft Graph is throttling requests for AI app permissions. The tile will try again shortly.",
-        JSON.stringify({ retryAfter: throttledFor }),
-    );
-}
-for (const msg of problems) {
-    api.report.warning(msg);
-}
+    pagingContext = enqueue([...pages, ...(nextLink ? [{ u: nextLink, list: true }] : []), ...queue]);
+    result = [];
+} else {
+    pagingContext = enqueue([...(nextLink ? [{ ...item, u: nextLink }] : []), ...queue]);
+    appNames = new Map(item.apps.map((a) => [a.appId, a.name]));
+    const rows = (await inBatches((data && data.value) || [], grantsFor)).flat();
 
-result = rows.map((r) => {
-    const u = r.principalId ? users.get(r.principalId) : null;
-    return {
-        ...r,
-        userDisplayName: u ? u.displayName : null,
-        userPrincipalName: u ? u.userPrincipalName : null,
-    };
-});
+    // Name users who consented for themselves, 15 at a time (the `in` filter limit)
+    const ids = [...new Set(rows.map((r) => r.principalId).filter(Boolean))];
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 15) {
+        chunks.push(ids.slice(i, i + 15));
+    }
+    const users = new Map();
+    await inBatches(chunks, async (chunk) => {
+        const list = chunk.map((id) => `'${id}'`).join(",");
+        const r = await get(
+            `/v1.0/users?$filter=${encodeURIComponent(`id in (${list})`)}&$select=id,displayName,userPrincipalName&$top=15`,
+        );
+        if (!r.ok) {
+            note("Couldn't look up users", r);
+            return;
+        }
+        for (const u of r.body.value || []) {
+            users.set(u.id, u);
+        }
+    });
+    if (throttledFor !== undefined) {
+        api.report.error(
+            "Microsoft Graph is throttling requests for AI app permissions. The tile will try again shortly.",
+            JSON.stringify({ retryAfter: throttledFor }),
+        );
+    }
+    for (const msg of problems) {
+        api.report.warning(msg);
+    }
+
+    result = rows.map((r) => {
+        const u = r.principalId ? users.get(r.principalId) : null;
+        return {
+            ...r,
+            userDisplayName: u ? u.displayName : null,
+            userPrincipalName: u ? u.userPrincipalName : null,
+        };
+    });
+}
