@@ -1,0 +1,114 @@
+{
+    "name": "pendingDevices",
+    "displayName": "Pending Devices",
+    "description": "Devices on a console that are waiting to be adopted",
+    "tags": ["Devices"],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/connector/consoles/{{object.rawId}}/proxy/network/integration/v1/pending-devices",
+        "expandInnerObjects": true,
+        "getArgs": [],
+        "headers": [],
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "200"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data"
+                }
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "offset"
+            }
+        },
+        "postRequestScript": "pendingDevices.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": ["Console"]
+        }
+    },
+    "metadata": [
+        {
+            "name": "macAddress",
+            "displayName": "MAC Address",
+            "role": "label",
+            "shape": "string"
+        },
+        {
+            "name": "model",
+            "displayName": "Model",
+            "shape": "string"
+        },
+        {
+            "name": "ipAddress",
+            "displayName": "IP Address",
+            "shape": "string"
+        },
+        {
+            "name": "state",
+            "displayName": "State",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": ["ONLINE"],
+                        "warning": ["PENDING_ADOPTION", "UPDATING", "GETTING_READY", "ADOPTING", "DELETING"],
+                        "error": ["OFFLINE", "CONNECTION_INTERRUPTED", "ISOLATED", "U5G_INCORRECT_TOPOLOGY"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "firmwareVersion",
+            "displayName": "Firmware Version",
+            "shape": "string"
+        },
+        {
+            "name": "firmwareUpdatable",
+            "displayName": "Firmware Updatable",
+            "shape": "boolean"
+        },
+        {
+            "name": "supported",
+            "displayName": "Supported",
+            "shape": "boolean"
+        },
+        {
+            "name": "features",
+            "displayName": "Features",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "consoleName",
+            "displayName": "Console",
+            "shape": "string"
+        },
+        {
+            "name": "adoptionTargetSiteIds",
+            "visible": false,
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        }
+    ],
+    "timeframes": false
+}

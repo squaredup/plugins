@@ -1,0 +1,178 @@
+{
+    "name": "clients",
+    "displayName": "Clients",
+    "description": "Clients connected to a site, with their connection type, address and uplink device",
+    "tags": [
+        "Clients"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/connector/consoles/{{object.hostId}}/proxy/network/integration/v1/sites/{{object.networkSiteId}}/clients",
+        "expandInnerObjects": true,
+        "getArgs": [
+            {
+                "key": "filter",
+                "value": "{{connectionType}}"
+            }
+        ],
+        "headers": [],
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "200"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data"
+                }
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "offset"
+            }
+        },
+        "postRequestScript": "clients.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Site"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "name",
+            "displayName": "Name",
+            "role": "label",
+            "shape": "string"
+        },
+        {
+            "name": "id",
+            "displayName": "ID",
+            "role": "id",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "type",
+            "displayName": "Connection Type",
+            "shape": "string"
+        },
+        {
+            "name": "ipAddress",
+            "displayName": "IP Address",
+            "shape": "string"
+        },
+        {
+            "name": "macAddress",
+            "displayName": "MAC Address",
+            "shape": "string"
+        },
+        {
+            "name": "connectedAt",
+            "displayName": "Connected At",
+            "shape": "date"
+        },
+        {
+            "name": "access.type",
+            "displayName": "Access",
+            "shape": "string"
+        },
+        {
+            "name": "uplinkDeviceName",
+            "displayName": "Uplink Device",
+            "shape": "string",
+            "sourceId": "uplinkDeviceSourceId",
+            "sourceType": "UniFi Network",
+            "drilldown": {
+                "pluginDashboardPath": "network-device"
+            }
+        },
+        {
+            "name": "uplinkDeviceSourceId",
+            "displayName": "Uplink Device Source ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "uplinkDeviceSourceId",
+            "sourceType": "UniFi Network"
+        },
+        {
+            "name": "uplinkDeviceId",
+            "displayName": "Uplink Device ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "clientMac",
+            "displayName": "Client MAC",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "site",
+            "displayName": "Site",
+            "shape": "string"
+        },
+        {
+            "name": "objectId",
+            "displayName": "Object ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "objectName",
+            "displayName": "Object Name",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "siteKey",
+            "displayName": "Site Key",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "networkSiteId",
+            "displayName": "Network Site ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "hostId",
+            "displayName": "Host ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false,
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "connectionType",
+            "label": "Connection type",
+            "options": [
+                {
+                    "value": "type.in('WIRED','WIRELESS','VPN','TELEPORT')",
+                    "label": "All"
+                },
+                {
+                    "value": "type.eq('WIRED')",
+                    "label": "Wired"
+                },
+                {
+                    "value": "type.eq('WIRELESS')",
+                    "label": "Wireless"
+                }
+            ],
+            "default": "type.in('WIRED','WIRELESS','VPN','TELEPORT')"
+        }
+    ]
+}
