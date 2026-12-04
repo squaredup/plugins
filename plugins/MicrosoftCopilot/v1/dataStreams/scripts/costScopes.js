@@ -26,9 +26,11 @@ for (const r of props.rows || []) {
         });
         continue;
     }
-    // Costs not tied to a resource group (reservations, Marketplace) only count for the subscription
+    // Costs not tied to a resource group (reservations, Marketplace) only count for the subscription.
+    // They come back blank, or as a placeholder such as "Not applicable". Resource group names can't
+    // contain spaces, so a value with one is never a real group.
     const rg = String(r[iRg] ?? "").trim().toLowerCase();
-    if (rg) {
+    if (rg && !rg.includes(" ")) {
         objects.set(`${subscriptionId}/${rg}`, {
             key: `${subscriptionId}/${rg}`,
             name: rg,
