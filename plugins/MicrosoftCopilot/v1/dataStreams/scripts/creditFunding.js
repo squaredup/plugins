@@ -1,7 +1,5 @@
-// Funding records cover one UTC calendar month per request, and a month with no usage returns
-// 404 rather than an empty list. A 404 on a stream's own request fails the whole tile, so the
-// stream's request is the always-available tenant balance, and each month in the timeframe is
-// fetched here, with the token the pre-request script added, treating 404 as no usage.
+// Funding is one month per request, and a month with no usage returns 404, which would fail
+// the tile, so the months are fetched here and 404 means no usage.
 const CONCURRENCY = 4;
 const LABELS = {
     prepaid: "Prepaid",
@@ -19,35 +17,28 @@ for (let m = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1); m < lastM
     m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
 }
 
-// Graph throttles bursts with 429 and Retry-After. A month is retried after the wait Graph asks
-// for; a wait longer than the script can afford isn't shortened (it would only be throttled
-// again), so that month is given up and reported as missing.
-const MAX_WAIT_MS = 10000;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const graphGet = async (target) => {
-    for (let attempt = 0; ; attempt++) {
-        const resp = await fetch(target, { headers: { Authorization: headers.Authorization, Accept: "application/json" } });
-        if (resp.status !== 429 || attempt >= 2) {
-            return resp;
-        }
-        const retryAfter = resp.headers && resp.headers.get ? Number(resp.headers.get("Retry-After")) : 0;
-        const waitMs = (retryAfter || 2) * 1000;
-        if (waitMs > MAX_WAIT_MS) {
-            return resp;
-        }
-        await sleep(waitMs);
-    }
-};
+// On a 429, stop and fail with Graph's Retry-After so the platform retries the tile
+let throttledFor;
 
 const fetchMonth = async (month) => {
+    if (throttledFor !== undefined) {
+        return [];
+    }
     let resp;
     try {
-        resp = await graphGet(`https://${url.host}/beta/copilot/costManagement/usageReports/fundingUsageRecords?month=${month}`);
+        resp = await fetch(`https://${url.host}/beta/copilot/costManagement/usageReports/fundingUsageRecords?month=${month}`, {
+            headers: { Authorization: headers.Authorization, Accept: "application/json" },
+        });
     } catch (err) {
         api.report.warning(`Couldn't get funding for ${month}: ${err && err.message ? err.message : err}`);
         return [];
     }
     if (resp.status === 404) {
+        return [];
+    }
+    if (resp.status === 429) {
+        const retryAfter = Number(resp.headers.get("Retry-After")) || 30;
+        throttledFor = Math.max(throttledFor || 0, retryAfter);
         return [];
     }
     const body = await resp.json().catch(() => ({}));
@@ -70,5 +61,11 @@ const rows = [];
 for (let i = 0; i < months.length; i += CONCURRENCY) {
     const batch = await Promise.all(months.slice(i, i + CONCURRENCY).map(fetchMonth));
     batch.forEach((r) => rows.push(...r));
+}
+if (throttledFor !== undefined) {
+    api.report.error(
+        "Microsoft Graph is throttling Copilot Credit requests. The tile will try again shortly.",
+        JSON.stringify({ retryAfter: throttledFor }),
+    );
 }
 result = rows;
