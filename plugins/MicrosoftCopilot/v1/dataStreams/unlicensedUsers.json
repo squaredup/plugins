@@ -1,58 +1,60 @@
 {
-    "name": "creditUsers",
-    "displayName": "Copilot Credit Users",
-    "description": "People without a Microsoft 365 Copilot licence who used Copilot Credits, for import",
+    "name": "unlicensedUsers",
+    "displayName": "Unlicensed Users",
+    "description": "Users without a Microsoft 365 Copilot licence, for import",
     "tags": [
-        "Credits",
         "User"
     ],
     "baseDataSourceName": "httpRequestUnscoped",
     "config": {
         "httpMethod": "get",
-        "endpointPath": "beta/copilot/costManagement/usageReports/userUsageRecords",
-        "getArgs": [
+        "endpointPath": "v1.0/users",
+        "pathToData": "value",
+        "headers": [
             {
-                "key": "startDate",
-                "value": "{{[timeframe.start.slice(0, 10), new Date(Date.now() - 86400000).toISOString().slice(0, 10)].sort()[0]}}"
-            },
-            {
-                "key": "endDate",
-                "value": "{{new Date(Date.parse([timeframe.start.slice(0, 10), new Date(Date.now() - 86400000).toISOString().slice(0, 10)].sort()[0]) + 86400000).toISOString().slice(0, 10)}}"
-            },
-            {
-                "key": "$top",
-                "value": "100"
-            },
-            {
-                "key": "$orderby",
-                "value": "consumedQuantity desc"
+                "key": "ConsistencyLevel",
+                "value": "eventual"
             }
         ],
-        "postRequestScript": "creditUsers.js",
+        "getArgs": [
+            {
+                "key": "$filter",
+                "value": "NOT (assignedPlans/any(p:p/servicePlanId eq a62f8878-de10-42f3-b68f-6149a25ceb97 and p/capabilityStatus eq 'Enabled') or assignedPlans/any(p:p/servicePlanId eq a62f8878-de10-42f3-b68f-6149a25ceb97 and p/capabilityStatus eq 'Warning') or assignedPlans/any(p:p/servicePlanId eq 3f30311c-6b1e-48a4-ab79-725b469da960 and p/capabilityStatus eq 'Enabled') or assignedPlans/any(p:p/servicePlanId eq 3f30311c-6b1e-48a4-ab79-725b469da960 and p/capabilityStatus eq 'Warning'))"
+            },
+            {
+                "key": "$count",
+                "value": "true"
+            },
+            {
+                "key": "$select",
+                "value": "id,displayName,userPrincipalName,mail,department,jobTitle,officeLocation,country,accountEnabled"
+            }
+        ],
         "paging": {
             "mode": "nextUrl",
             "pageSize": {
-                "realm": "none"
+                "realm": "queryArg",
+                "path": "$top",
+                "value": "999"
             },
             "in": {
                 "realm": "payload",
                 "path": "@odata.nextLink"
             }
-        },
-        "errorHandling": {
-            "type": "script",
-            "script": "errorHandling/costManagementGraph.js"
         }
     },
     "matches": "none",
-    "timeframes": [
-        "last7days",
-        "last30days"
-    ],
+    "timeframes": false,
     "visibility": {
         "type": "hidden"
     },
     "metadata": [
+        {
+            "name": "id",
+            "displayName": "Object ID",
+            "shape": "guid",
+            "visible": false
+        },
         {
             "name": "displayName",
             "displayName": "Name",
@@ -63,12 +65,6 @@
             "name": "userPrincipalName",
             "displayName": "User principal name",
             "shape": "string"
-        },
-        {
-            "name": "id",
-            "displayName": "Object ID",
-            "shape": "string",
-            "role": "id"
         },
         {
             "name": "mail",
@@ -103,7 +99,9 @@
         {
             "name": "copilotLicensed",
             "displayName": "Copilot licensed",
-            "shape": "boolean"
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ false }}"
         }
     ]
 }
