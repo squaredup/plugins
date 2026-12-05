@@ -1,0 +1,86 @@
+{
+    "name": "userCreditSessions",
+    "displayName": "Copilot User Credit Sessions",
+    "description": "A user's billable Copilot sessions and the credits each consumed over the last day at most (within the current UTC month)",
+    "tags": [
+        "Credits",
+        "User"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "beta/copilot/costManagement/usageReports/userUsageDetails/{{object.entraObjectId}}/sessions",
+        "getArgs": [
+            {
+                "key": "startDateTime",
+                "value": "{{new Date(Math.max(Date.parse(timeframe.start), Math.min(Date.parse(timeframe.end), Date.now() - 60000) - 86400000, Date.UTC(new Date(Math.min(Date.parse(timeframe.end), Date.now() - 60000) - 1).getUTCFullYear(), new Date(Math.min(Date.parse(timeframe.end), Date.now() - 60000) - 1).getUTCMonth(), 1))).toISOString()}}"
+            },
+            {
+                "key": "endDateTime",
+                "value": "{{new Date(Math.min(Date.parse(timeframe.end), Date.now() - 60000)).toISOString()}}"
+            },
+            {
+                "key": "$top",
+                "value": "100"
+            }
+        ],
+        "paging": {
+            "mode": "nextUrl",
+            "pageSize": {
+                "realm": "none"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        },
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/costManagementGraph.js"
+        },
+        "pathToData": "value"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "User"
+            ]
+        }
+    },
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours"
+    ],
+    "metadata": [
+        {
+            "name": "lastActivityDateTime",
+            "displayName": "Last activity",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "sourceSessionId",
+            "displayName": "Session ID",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "consumedQuantity",
+            "displayName": "Credits",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "firstActivityDateTime",
+            "displayName": "First activity",
+            "shape": "date"
+        },
+        {
+            "name": "id",
+            "displayName": "Row ID",
+            "shape": "string"
+        }
+    ]
+}

@@ -10,6 +10,9 @@ const audiences = {
     "api.bap.microsoft.com": "https://service.powerapps.com/.default",
 };
 
+// Spending policy streams queue their follow-up requests in the URL fragment; never send it
+url.hash = "";
+
 const host = url.host.toLowerCase();
 const scope = audiences[host] ?? (host.endsWith(".dynamics.com") ? `https://${host}/.default` : undefined);
 if (!scope) {

@@ -238,7 +238,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT COALESCE(SUM(CASE WHEN \"seatStatus\" IN ('Idle', 'Never used', 'Account disabled') THEN 1 ELSE 0 END), 0) AS \"reclaim\", COUNT(*) AS \"seats\" FROM \"activity\" WHERE (\"department\" IS NULL OR CAST(\"department\" AS VARCHAR) NOT LIKE 'Object not found%')",
+                            "sql": "SELECT COALESCE(SUM(CASE WHEN \"seatStatus\" IN ('Idle', 'Never used', 'Account disabled') THEN 1 ELSE 0 END), 0) AS \"reclaim\", COUNT(*) AS \"seats\" FROM \"activity\" WHERE (\"department\" IS NULL OR CAST(\"department\" AS VARCHAR) NOT LIKE 'Object not found%') AND COALESCE(CAST(\"copilotLicensed\" AS VARCHAR), '') <> 'false'",
                             "tables": [
                                 {
                                     "tableName": "activity",
@@ -440,7 +440,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT \"seatStatus\" AS \"status\", COUNT(*) AS \"users\" FROM \"activity\" WHERE (\"department\" IS NULL OR CAST(\"department\" AS VARCHAR) NOT LIKE 'Object not found%') GROUP BY 1",
+                            "sql": "SELECT \"seatStatus\" AS \"status\", COUNT(*) AS \"users\" FROM \"activity\" WHERE (\"department\" IS NULL OR CAST(\"department\" AS VARCHAR) NOT LIKE 'Object not found%') AND COALESCE(CAST(\"copilotLicensed\" AS VARCHAR), '') <> 'false' GROUP BY 1",
                             "tables": [
                                 {
                                     "tableName": "activity",
@@ -512,7 +512,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT \"displayName\", \"department\", \"seatStatus\", \"lastActivityDate\", \"daysSinceLastActivity\" FROM \"activity\" WHERE \"seatStatus\" <> 'Active' AND (\"department\" IS NULL OR CAST(\"department\" AS VARCHAR) NOT LIKE 'Object not found%') ORDER BY \"daysSinceLastActivity\" DESC NULLS FIRST",
+                            "sql": "SELECT \"displayName\", \"department\", \"seatStatus\", \"lastActivityDate\", \"daysSinceLastActivity\" FROM \"activity\" WHERE \"seatStatus\" <> 'Active' AND (\"department\" IS NULL OR CAST(\"department\" AS VARCHAR) NOT LIKE 'Object not found%') AND COALESCE(CAST(\"copilotLicensed\" AS VARCHAR), '') <> 'false' ORDER BY \"daysSinceLastActivity\" DESC NULLS FIRST",
                             "tables": [
                                 {
                                     "tableName": "activity",
@@ -612,7 +612,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT COALESCE(NULLIF(TRIM(CASE WHEN CAST(\"department\" AS VARCHAR) LIKE 'Object not found%' THEN NULL ELSE \"department\" END), ''), '(No department)') AS \"department\", COUNT(*) AS \"seats\", CAST(ROUND(100.0 * SUM(CASE WHEN \"daysSinceLastActivity\" <= 28 THEN 1 ELSE 0 END) / COUNT(*), 0) AS DOUBLE) AS \"activePct\", CAST(ROUND(SUM(\"promptsSubmitted\") * 1.0 / COUNT(*), 1) AS DOUBLE) AS \"promptsPerSeat\" FROM \"activity\" WHERE CAST(\"department\" AS VARCHAR) NOT LIKE 'Object not found%' OR \"department\" IS NULL GROUP BY 1 ORDER BY 2 DESC",
+                            "sql": "SELECT COALESCE(NULLIF(TRIM(CASE WHEN CAST(\"department\" AS VARCHAR) LIKE 'Object not found%' THEN NULL ELSE \"department\" END), ''), '(No department)') AS \"department\", COUNT(*) AS \"seats\", CAST(ROUND(100.0 * SUM(CASE WHEN \"daysSinceLastActivity\" <= 28 THEN 1 ELSE 0 END) / COUNT(*), 0) AS DOUBLE) AS \"activePct\", CAST(ROUND(SUM(\"promptsSubmitted\") * 1.0 / COUNT(*), 1) AS DOUBLE) AS \"promptsPerSeat\" FROM \"activity\" WHERE (CAST(\"department\" AS VARCHAR) NOT LIKE 'Object not found%' OR \"department\" IS NULL) AND COALESCE(CAST(\"copilotLicensed\" AS VARCHAR), '') <> 'false' GROUP BY 1 ORDER BY 2 DESC",
                             "tables": [
                                 {
                                     "tableName": "activity",
