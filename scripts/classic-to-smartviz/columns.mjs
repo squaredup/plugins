@@ -53,7 +53,11 @@ const NUMERIC_SHAPES = new Set([
     'zettabytes'
 ]);
 
-const TIME_LIKE_NAME = /time|date|timestamp|created|updated|started|ended|^ts$|_at$|At$|day|hour|month|week/u;
+/** Lower-case words anywhere, or capitalised words that start a part of a camel-case name (`RaisedDate`, `TimePeriod.Start`). */
+const TIME_LIKE_NAME = /time|date|timestamp|created|updated|started|ended|^ts$|_at$|At$|day|hour|month|week|Time|Date|Day|Hour|Month|Week|Start$|End$/u;
+
+/** The suffixes the platform's groupers add to a grouped column's name (`status_uniqueValues`, `created_byDay`). */
+const GROUP_KEY_SUFFIX = /_(?:uniqueValues|byHour|byDay|byMonth|byQuarter|byYear)$/u;
 
 const AGGREGATE_TITLES = { count: 'Count', sum: 'Sum', mean: 'Average', avg: 'Average', min: 'Minimum', max: 'Maximum' };
 
@@ -179,6 +183,9 @@ const toColumnSet = (metadata) => {
 
 const readJson = (filePath) => JSON.parse(fs.readFileSync(filePath, 'utf8'));
 
+/** An empty `metadata` list declares nothing: the platform then shows every column the data has, as with none. */
+const hasDeclaredColumns = (metadata) => Array.isArray(metadata) && metadata.length > 0;
+
 /**
  * Reads the declared columns of every data stream in a plugin version folder, from `dataStreams/*.json` (low-code
  * plugins) or `data_streams.json` and its `rowTypes` (packaged plugins). A stream that declares no columns maps to
@@ -191,17 +198,19 @@ export const readStreamColumns = (pluginDirectory) => {
               .readdirSync(lowCodeDirectory)
               .filter((file) => file.endsWith('.json'))
               .map((file) => readJson(path.join(lowCodeDirectory, file)))
-              .map((stream) => [stream.name, Array.isArray(stream.metadata) ? toColumnSet(stream.metadata) : undefined])
+              .map((stream) => [stream.name, hasDeclaredColumns(stream.metadata) ? toColumnSet(stream.metadata) : undefined])
         : [];
 
     const packagedFile = path.join(pluginDirectory, 'data_streams.json');
     const packaged = fs.existsSync(packagedFile) ? readJson(packagedFile) : undefined;
     const rowTypeMetadataByName = new Map((packaged?.rowTypes ?? []).map((rowType) => [rowType.name, rowType.metadata]));
     const packagedStreams = (packaged?.dataStreams ?? []).map(({ definition = {} }) => {
-        const metadata = definition.metadata ?? rowTypeMetadataByName.get(definition.rowType);
+        /** `rowType` names a shared row type, as a string or as `{ name }`. */
+        const rowTypeName = typeof definition.rowType === 'string' ? definition.rowType : definition.rowType?.name;
+        const metadata = definition.metadata ?? rowTypeMetadataByName.get(rowTypeName);
 
         /** A packaged plugin's handler can return columns its metadata does not declare, so the list is never complete. */
-        return [definition.name, Array.isArray(metadata) ? { ...toColumnSet(metadata), isComplete: false } : undefined];
+        return [definition.name, hasDeclaredColumns(metadata) ? { ...toColumnSet(metadata), isComplete: false } : undefined];
     });
 
     return new Map([...lowCodeStreams, ...packagedStreams]);
@@ -357,8 +366,33 @@ export const findFieldType = (columns, name) => {
  * True unless the tile's full column list is known and the name is not on it. Columns the platform expands
  * from object values at run time (`name[Expanded].…`) are never declared, so they count as known.
  */
-export const isKnownColumn = ({ columns, isComplete }, name) =>
-    !isComplete || Boolean(findColumn(columns, name)) || name.includes('[Expanded]');
+export const isKnownColumn = ({ columns, isComplete, source }, name) => {
+    if (findColumn(columns, name) || name.includes('[Expanded]')) {
+        return true;
+    }
+
+    /** A grouped column's name on a tile that no longer groups is stale, even where the stream's list is open. */
+    if (source !== 'group' && GROUP_KEY_SUFFIX.test(name)) {
+        return false;
+    }
+
+    return !isComplete;
+};
+
+/**
+ * The grouped column a name refers to on a tile that groups: classic configs saved before the group was added name
+ * the source column (`assignee`), which grouping renames (`assignee_uniqueValues`). `undefined` unless exactly one
+ * group key matches.
+ */
+export const findGroupedColumnName = ({ columns, source }, name) => {
+    if (source !== 'group' || findColumn(columns, name)) {
+        return undefined;
+    }
+
+    const matches = columns.filter((column) => column.groupKind !== 'quantitative' && column.name.startsWith(`${name}_`));
+
+    return matches.length === 1 ? matches[0].name : undefined;
+};
 
 /** The tile's only visible column of a field type, or `undefined` when there are none or several. */
 export const findSoleColumnOfType = ({ columns }, type) => {

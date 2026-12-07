@@ -1,4 +1,12 @@
-import { findColumn, findFieldType, findSoleColumnOfType, getColumnTitle, isKnownColumn, isTimeLikeName } from './columns.mjs';
+import {
+    findColumn,
+    findFieldType,
+    findGroupedColumnName,
+    findSoleColumnOfType,
+    getColumnTitle,
+    isKnownColumn,
+    isTimeLikeName
+} from './columns.mjs';
 
 /** The classic Y-axis "Count (Built-in)" option. */
 const BUILT_IN_COUNT = 'builtin_count_by_label';
@@ -35,6 +43,14 @@ const findConfiguredColumn = (tileColumns, configured, label, notes) => {
         return configured;
     }
 
+    const groupedName = findGroupedColumnName(tileColumns, configured);
+
+    if (groupedName) {
+        notes.push(`${label} column ${configured} is grouped as ${groupedName}`);
+
+        return groupedName;
+    }
+
     notes.push(`${label} column ${configured} no longer exists, so SmartViz picks one as classic did`);
 
     return undefined;
@@ -42,7 +58,15 @@ const findConfiguredColumn = (tileColumns, configured, label, notes) => {
 
 /** The x channel of a line or bar chart, or `undefined` to let SmartViz pick the x column itself. */
 const toXChannel = (tileColumns, configured, chartType, notes) => {
-    const field = findConfiguredColumn(tileColumns, configured, 'x', notes);
+    /** A stale x column on a tile grouped by one key is that key, the column classic falls back to. */
+    const groupKeys = tileColumns.source === 'group' ? tileColumns.columns.filter((column) => column.groupKind !== 'quantitative') : [];
+    const isStaleOnSingleKey = isSet(configured) && !isKnownColumn(tileColumns, configured) && !findGroupedColumnName(tileColumns, configured) && groupKeys.length === 1;
+
+    if (isStaleOnSingleKey) {
+        notes.push(`x column ${configured} no longer exists; using ${groupKeys[0].name}, the tile's only group`);
+    }
+
+    const field = isStaleOnSingleKey ? groupKeys[0].name : findConfiguredColumn(tileColumns, configured, 'x', notes);
 
     if (!field) {
         return undefined;
@@ -137,6 +161,28 @@ const toVisualization = (chartType, encoding, style, notes) => ({
     notes
 });
 
+/**
+ * A series column that repeats the x column, or is a measure (a y column, or any number), splits nothing classic
+ * showed: classic draws one bar or line per x value either way. SmartViz would name a series per value instead.
+ */
+const dropMeaninglessSeries = (seriesField, { x, configuredX, y }, tileColumns, notes) => {
+    if (!seriesField) {
+        return undefined;
+    }
+
+    const yFields = (Array.isArray(y) ? y : y ? [y] : []).map((channel) => channel.field);
+    const isX = seriesField === x?.field || seriesField === configuredX;
+    const isMeasure = yFields.includes(seriesField) || findFieldType(tileColumns.columns, seriesField) === 'quantitative';
+
+    if (isX || isMeasure) {
+        notes.push(`series column ${seriesField} dropped: it ${isX ? 'is the x column' : 'is a measure'}, so it splits nothing`);
+
+        return undefined;
+    }
+
+    return seriesField;
+};
+
 const toCartesianEncoding = (x, y, seriesField, { columns }) => ({
     ...(x && { x }),
     ...(y && { y }),
@@ -153,14 +199,15 @@ export const toLineChart = (classicConfig, tileColumns) => {
         return { blockedReason };
     }
 
-    const seriesField = findConfiguredColumn(tileColumns, classicConfig.seriesColumn, 'series', notes);
+    const seriesField = dropMeaninglessSeries(
+        findConfiguredColumn(tileColumns, classicConfig.seriesColumn, 'series', notes),
+        { x, configuredX: classicConfig.xAxisColumn, y },
+        tileColumns,
+        notes
+    );
 
-    /** A gradient under every line of a chart split into many series hides the lines, so only unsplit charts keep it. */
-    const hasArea = classicConfig.shading !== false && !seriesField;
-
-    if (classicConfig.shading !== false && seriesField) {
-        notes.push('area shading dropped because the lines are split by series');
-    }
+    /** Classic shades the area under every line, split into series or not, unless shading is off. */
+    const hasArea = classicConfig.shading !== false;
 
     const style = {
         ...toLegendAndAxisStyle(classicConfig, { x: false, y: true }),
@@ -253,6 +300,20 @@ const toBarStackStyle = (classicConfig, hasSeveralBars) => {
     return { cartesianStack: classicConfig.grouping === true ? 'off' : 'on' };
 };
 
+/**
+ * Classic sums the rows a bar chart's x value (and series) shares, where SmartViz plots each row, so every y
+ * channel without an aggregate sums. Only with x set: with x on auto, SmartViz picks it after aggregating.
+ */
+const toSummedY = (y, x) => {
+    if (!y || !x) {
+        return y;
+    }
+
+    const sum = (channel) => (channel.aggregate ? channel : { ...channel, aggregate: 'sum' });
+
+    return Array.isArray(y) ? y.map(sum) : sum(y);
+};
+
 /** Converts a classic `data-stream-bar-chart` config to a bar spec. */
 /**
  * A bar chart saved before dashboard schema 1.2, as classic reads it once its one-time upgrade has run. The
@@ -289,12 +350,24 @@ export const toBarChart = (savedConfig, tileColumns) => {
         return { blockedReason };
     }
 
-    const seriesField = findConfiguredColumn(tileColumns, classicConfig.xAxisGroup, 'group', notes);
+    const seriesField = dropMeaninglessSeries(
+        findConfiguredColumn(tileColumns, classicConfig.xAxisGroup, 'group', notes),
+        { x, configuredX: classicConfig.xAxisData, y },
+        tileColumns,
+        notes
+    );
     const range = classicConfig.range;
+
+    /**
+     * With the series and y both on auto, classic picks a series from the data's label columns, so the bars may
+     * still split, and it stacks them.
+     */
+    const isSeriesAutomatic =
+        !y && (classicConfig.xAxisGroup === undefined || classicConfig.xAxisGroup === '' || classicConfig.xAxisGroup === 'auto');
 
     const style = {
         ...toLegendAndAxisStyle(classicConfig, { x: true, y: true }),
-        ...toBarStackStyle(classicConfig, Boolean(seriesField) || toList(classicConfig.yAxisData).length > 1),
+        ...toBarStackStyle(classicConfig, Boolean(seriesField) || isSeriesAutomatic || toList(classicConfig.yAxisData).length > 1),
         ...(classicConfig.horizontalLayout === 'horizontal' && { cartesianHorizontal: true }),
         ...(classicConfig.showValue === true && { showLabels: true }),
         ...(classicConfig.showTotals === true && { cartesianShowStackedTotals: true }),
@@ -303,7 +376,14 @@ export const toBarChart = (savedConfig, tileColumns) => {
         ...toBarColorStyle(classicConfig.color, notes)
     };
 
-    return toVisualization('bar', toCartesianEncoding(x, y, seriesField, tileColumns), style, notes);
+    /**
+     * With y on auto and a series set, classic plots the tile's only number per x and series; naming it lets the
+     * rows each pair shares sum.
+     */
+    const soleMeasure = !y && x && seriesField ? findSoleColumnOfType(tileColumns, 'quantitative') : undefined;
+    const plottedY = y ?? (soleMeasure && toMeasureChannel(tileColumns, soleMeasure));
+
+    return toVisualization('bar', toCartesianEncoding(x, toSummedY(plottedY, x), seriesField, tileColumns), style, notes);
 };
 
 /**
@@ -419,9 +499,23 @@ export const toGauge = (classicConfig, tileColumns) => {
     const minimumField = findConfiguredColumn(tileColumns, classicConfig.minimumColumn, 'minimum', notes);
     const maximumField = findConfiguredColumn(tileColumns, classicConfig.maximumColumn, 'maximum', notes);
 
+    /**
+     * SmartViz shows a zero-to-one percentage as 0–100 but compares it with the range as written, where classic
+     * reads the range on the same zero-to-one scale, so the range scales with it.
+     */
+    const isZeroToOnePercent = (column) => column?.shapeName === 'percent' && column.shapeConfig?.asZeroToOne === true;
+    const zeroToOneColumns = tileColumns.columns.filter((column) => column.isVisible && isZeroToOnePercent(column));
+
+    /** A value on auto is one SmartViz picks; when the only zero-to-one percentage is the tile's, it is that one. */
+    const rangeScale = (channel ? isZeroToOnePercent(findColumn(tileColumns.columns, channel.field)) : zeroToOneColumns.length === 1) ? 100 : 1;
+
+    if (rangeScale !== 1 && (typeof classicConfig.minimum === 'number' || typeof classicConfig.maximum === 'number')) {
+        notes.push('range scaled by 100 to match the zero-to-one percentage SmartViz shows as 0–100');
+    }
+
     const style = {
-        ...(typeof classicConfig.minimum === 'number' && { gaugeMin: classicConfig.minimum }),
-        ...(typeof classicConfig.maximum === 'number' && { gaugeMax: classicConfig.maximum }),
+        ...(typeof classicConfig.minimum === 'number' && { gaugeMin: classicConfig.minimum * rangeScale }),
+        ...(typeof classicConfig.maximum === 'number' && { gaugeMax: classicConfig.maximum * rangeScale }),
         ...(classicConfig.label && { gaugeLabelText: String(classicConfig.label) })
     };
 

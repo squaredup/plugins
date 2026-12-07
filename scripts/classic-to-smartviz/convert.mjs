@@ -48,6 +48,14 @@ const findDashboardFiles = (directory) =>
 const findDefaultContentDirectory = (pluginDirectory) =>
     ['defaultContent', 'DefaultContent'].map((name) => path.join(pluginDirectory, name)).find((candidate) => fs.existsSync(candidate));
 
+/** The dashboard variables a plugin's `scopes.json` defines, by name. */
+const readVariables = (defaultContentDirectory) => {
+    const scopesFile = defaultContentDirectory && path.join(defaultContentDirectory, 'scopes.json');
+    const scopes = scopesFile && fs.existsSync(scopesFile) ? JSON.parse(fs.readFileSync(scopesFile, 'utf8')) : [];
+
+    return new Map((Array.isArray(scopes) ? scopes : []).filter((scope) => scope.variable?.name).map((scope) => [scope.variable.name, scope.variable]));
+};
+
 /** Every column name a spec refers to: encoding channels, table columns and their link labels, and style fields. */
 const getSpecFields = (visualization) => {
     const channels = Object.values(visualization.encoding ?? {}).flatMap((entry) => (Array.isArray(entry) ? entry : [entry]));
@@ -85,7 +93,7 @@ const getSchemaProblems = (vizSpecSchema, spec) => {
 const toIndentUnit = (text) => /\n([ \t]+)"/u.exec(text)?.[1] ?? '    ';
 
 /** Converts one tile, returning its report entry and, when it converts, the spec to write. */
-const convertTile = (tileConfig, streamColumnsByName, { vizSpecSchema, ruleNames }) => {
+const convertTile = (tileConfig, streamColumnsByName, { vizSpecSchema, ruleNames, variablesByName }) => {
     const title = tileConfig.title || '(untitled)';
 
     if (tileConfig.vizSpec) {
@@ -103,7 +111,8 @@ const convertTile = (tileConfig, streamColumnsByName, { vizSpecSchema, ruleNames
     const { spec: visualization, notes = [], blockedReason } = mapper(
         tileConfig.visualisation.config?.[classicType] ?? {},
         tileColumns,
-        tileConfig
+        tileConfig,
+        { variablesByName }
     );
 
     if (blockedReason) {
@@ -136,14 +145,14 @@ const convertTile = (tileConfig, streamColumnsByName, { vizSpecSchema, ruleNames
     };
 };
 
-const convertDashboard = (filePath, streamColumnsByName, { vizSpecSchema, ruleNames, write }) => {
+const convertDashboard = (filePath, streamColumnsByName, { vizSpecSchema, ruleNames, variablesByName, write }) => {
     const text = fs.readFileSync(filePath, 'utf8');
     const contents = JSON.parse(text).dashboard?.contents ?? [];
 
     const tiles = contents
         .map((item, index) => ({ index, config: item?.config }))
         .filter(({ config }) => config?._type === 'tile/data-stream')
-        .map(({ index, config }) => ({ index, ...convertTile(config, streamColumnsByName, { vizSpecSchema, ruleNames }) }));
+        .map(({ index, config }) => ({ index, ...convertTile(config, streamColumnsByName, { vizSpecSchema, ruleNames, variablesByName }) }));
 
     /** SmartViz shows a tile's custom no-data message from `visualisation.noDataMessage`, so that much stays. */
     const replacements = tiles
@@ -274,9 +283,10 @@ const main = () => {
     const plugins = folders.map((folder) => {
         const defaultContentDirectory = findDefaultContentDirectory(folder);
         const streamColumnsByName = readStreamColumns(folder);
+        const variablesByName = readVariables(defaultContentDirectory);
         const dashboards = defaultContentDirectory
             ? findDashboardFiles(defaultContentDirectory).map((file) =>
-                  convertDashboard(file, streamColumnsByName, { vizSpecSchema, ruleNames, write: options.write })
+                  convertDashboard(file, streamColumnsByName, { vizSpecSchema, ruleNames, variablesByName, write: options.write })
               )
             : [];
         const hasConversions = dashboards.some((dashboard) => dashboard.tiles.some((tile) => tile.status === 'converted'));

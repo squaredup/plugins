@@ -15,40 +15,19 @@ export const toRawTemplate = (template) => `{{{{raw}}}}${template}{{{{/raw}}}}`;
 const toTemplateReference = (name) =>
     /^[A-Za-z_$][\w$]*$/u.test(name) ? `{{${name}}}` : `{{lookup this ${JSON.stringify(name)}}}`;
 
-const COLUMN_REFERENCE = /^\{\{\s*column\.([^}\s]+)\s*\}\}$/u;
-
-const STATE_COLORS = { success: '#2BB660', info: '#3B82F6', warning: '#F59E0B', error: '#DE0038', unknown: '#94A3B8' };
-
-/**
- * A state column that maps its own values to states (`Win` → success) keeps those values in a column the
- * platform adds, `<name>[Expanded].rawState`, which classic tables showed as "<name> (raw)". Shown as a badge
- * coloured by the map, the cell reads "Win" in green rather than "Success".
- */
-const toMappedStateColumn = (column) => {
-    /** The platform adds the raw copy only for columns read from the response, not for computed ones. */
-    const stateMap = column?.shapeName === 'state' && !column.isComputed ? column.shapeConfig?.map : undefined;
-
-    if (!stateMap || typeof stateMap !== 'object' || Object.keys(stateMap).length === 0) {
-        return undefined;
-    }
-
-    const colors = Object.fromEntries(
-        Object.entries(stateMap).flatMap(([state, values]) =>
-            STATE_COLORS[state] && Array.isArray(values) ? values.map((value) => [String(value), STATE_COLORS[state]]) : []
-        )
-    );
-
-    return { field: `${column.name}[Expanded].rawState`, renderer: { type: 'badge', colors } };
-};
+/** A link label naming one column, `{{column.name}}`, as written or wrapped in `{{{{raw}}}}` for install-time templating. */
+const COLUMN_REFERENCE = /^(?:\{\{\{\{raw\}\}\}\})?\{\{\s*column\.([^}\s]+)\s*\}\}(?:\{\{\{\{\/raw\}\}\}\})?$/u;
 
 /**
  * Picks the richTable renderer that shows a column the way the classic table did. Text, date and status
- * renderers show the shape-formatted value, so units and decimals carry over unchanged.
+ * renderers show the shape-formatted value, so units and decimals carry over unchanged. Classic shows a state as
+ * a dot alone, with the state and any raw value in its tooltip; a table that shows the raw value lists its
+ * `<name>[Expanded].rawState` column as well.
  */
 const toRenderer = (column) => {
     switch (column?.shapeName) {
         case 'state':
-            return { type: 'status' };
+            return { type: 'status', showLabel: false };
         case 'date':
             return { type: 'date' };
         case 'url': {
@@ -99,7 +78,18 @@ const getShownColumnNames = (classicConfig, tileColumns, notes) => {
     };
     const shownNames = columns.filter((column) => isShown(column.name)).map((column) => column.name);
     const orderedNames = columnOrder.filter((name) => isShown(name) && (!isComplete || findColumn(columns, name)));
-    const names = [...orderedNames, ...shownNames.filter((name) => !orderedNames.includes(name))];
+    const allNames = [...orderedNames, ...shownNames.filter((name) => !orderedNames.includes(name))];
+
+    /**
+     * More declared columns than a SmartViz table holds is usually a stream declaring far more than the data has;
+     * `columnOrder`, the columns classic showed when the tile was saved, is the list then.
+     */
+    const isOverCap = allNames.length > MAX_TABLE_COLUMNS && orderedNames.length > 0 && orderedNames.length <= MAX_TABLE_COLUMNS;
+    const names = isOverCap ? orderedNames : allNames;
+
+    if (isOverCap) {
+        notes.push(`lists the ${orderedNames.length} columns classic saved; ${allNames.length - orderedNames.length} more declared columns are left out`);
+    }
 
     /** A column the stream already hides needs no entry. */
     const namesToHide = [...hiddenColumns].filter((name) => findColumn(columns, name)?.isVisible !== false);
@@ -118,11 +108,21 @@ const getShownColumnNames = (classicConfig, tileColumns, notes) => {
     /** A table that renames a column it shows was curated to those columns, and an automatic one can't rename. */
     const hasRenamedColumn = names.some((name) => Boolean(classicConfig.columnDisplayNames?.[name]));
 
-    if (!isComplete && hasUndeclaredColumns && !hasRenamedColumn && hiddenColumns.size > 0 && namesToHide.length <= MAX_HIDDEN_COLUMNS) {
-        if (columnOrder.some((name) => !hiddenColumns.has(name))) {
-            notes.push("columns follow the data's order, which may differ from classic's");
-        }
+    /**
+     * Classic's editor saves every column it shows into `columnOrder`, so a table with one lists those columns
+     * outright, undeclared ones included, which keeps classic's order and columns: an automatic table would show
+     * them in the data's order, beside any the data adds.
+     */
+    const hasColumnOrder = columnOrder.some((name) => !hiddenColumns.has(name));
 
+    if (
+        !isComplete &&
+        hasUndeclaredColumns &&
+        !hasRenamedColumn &&
+        !hasColumnOrder &&
+        hiddenColumns.size > 0 &&
+        namesToHide.length <= MAX_HIDDEN_COLUMNS
+    ) {
         return { isAutomatic: true, hiddenNames: namesToHide };
     }
 
@@ -190,8 +190,7 @@ export const toRichTable = (classicConfig, tileColumns) => {
             columns: names.map((name) => ({
                 field: name,
                 title: getColumnTitle(columns, name, displayNameOverrides),
-                renderer: toRenderer(findColumn(columns, name)),
-                ...toMappedStateColumn(findColumn(columns, name))
+                renderer: toRenderer(findColumn(columns, name))
             }))
         }),
         notes
@@ -218,10 +217,26 @@ const resolveColumn = (tileColumns, configured, fallback, label, notes) => {
 
 /**
  * Converts a classic `data-stream-blocks` config to a statusGrid spec. Classic fits its columns to the number of
- * blocks (up to 3) where SmartViz always uses 3, so a tile scoped to the dashboard's object, which shows one
- * block, gets one column.
+ * blocks (up to 3) where SmartViz always uses 3, so a tile scoped to a variable that selects one object, which
+ * shows one block, gets one column.
  */
-export const toStatusGrid = (classicConfig, tileColumns, tileConfig = {}) => {
+/**
+ * Whether a tile's variable usually selects one object, as a tile scoped to the dashboard's object does. A variable
+ * the plugin's scopes default to all objects opens on many.
+ */
+const isSingleObjectVariable = (tileConfig, variablesByName) => {
+    const reference = /\{\{\s*variables\.\[?([^}\]]+?)\]?\s*\}\}/u.exec(String(tileConfig.scope?.variable ?? ''))?.[1];
+
+    if (!reference) {
+        return false;
+    }
+
+    const variable = variablesByName?.get(reference);
+
+    return variable?.default !== 'all';
+};
+
+export const toStatusGrid = (classicConfig, tileColumns, tileConfig = {}, { variablesByName } = {}) => {
     const notes = [];
 
     const labelField = resolveColumn(tileColumns, classicConfig.labelColumn, (column) => column.role === 'label', 'label', notes);
@@ -273,7 +288,12 @@ export const toStatusGrid = (classicConfig, tileColumns, tileConfig = {}) => {
     const sublabelField = resolveColumn(tileColumns, classicConfig.sublabel, () => false, 'sublabel', notes);
     const blockHeight = Number(classicConfig.blockHeight);
 
-    const columnsPerRow = typeof classicConfig.columns === 'number' ? classicConfig.columns : tileConfig.scope?.variable ? 1 : undefined;
+    const columnsPerRow =
+        typeof classicConfig.columns === 'number'
+            ? classicConfig.columns
+            : isSingleObjectVariable(tileConfig, variablesByName)
+              ? 1
+              : undefined;
 
     const style = {
         ...(columnsPerRow && { statusGridColumnsPerRow: columnsPerRow }),
