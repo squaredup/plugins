@@ -1,0 +1,78 @@
+{
+    "name": "logQuery",
+    "displayName": "LogQL Metric Query",
+    "description": "Runs a LogQL metric query and returns the result as time series",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "loki/api/v1/query_range",
+        "getArgs": [
+            {
+                "key": "query",
+                "value": "{{ (() => { const step = Math.max(15, Math.ceil((timeframe.unixEnd - timeframe.unixStart) / 250)); const range = (timeframe.unixEnd - timeframe.unixStart) + 's'; return query.split('$__auto').join(step + 's').split('$__interval').join(step + 's').split('$__range').join(range); })() }}"
+            },
+            {
+                "key": "start",
+                "value": "{{timeframe.unixStart}}"
+            },
+            {
+                "key": "end",
+                "value": "{{timeframe.unixEnd}}"
+            },
+            {
+                "key": "step",
+                "value": "{{Math.max(15, Math.ceil((timeframe.unixEnd - timeframe.unixStart) / 250))}}"
+            }
+        ],
+        "headers": [],
+        "postRequestScript": "logQuery.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/lokiError.js"
+        }
+    },
+    "ui": [
+        {
+            "type": "textarea",
+            "name": "query",
+            "label": "LogQL query",
+            "rows": 4,
+            "placeholder": "sum by (service_name) (rate({job=\"docker\"} |= \"error\" [$__auto]))",
+            "help": "Must be a metric query, such as one using `rate` or `count_over_time`. `$__auto` and `$__interval` become the step for the timeframe, and `$__range` the whole timeframe.",
+            "validation": {
+                "required": true
+            }
+        }
+    ],
+    "matches": "none",
+    "timeframes": true,
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "series",
+            "displayName": "Series",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "value",
+            "displayName": "Value",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "labels",
+            "displayName": "Labels",
+            "shape": "string",
+            "visible": false
+        }
+    ]
+}
