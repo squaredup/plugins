@@ -2,21 +2,44 @@ Monitor your [ngrok](https://ngrok.com) account in SquaredUp: endpoints, connect
 
 ## Setup
 
+SquaredUp calls the ngrok API with either an **API key** or an **access token**. Use an access token if you want SquaredUp to have read-only access.
+
+### Option 1: API key
+
+An API key can read and change everything in your account, even though the plugin only reads.
+
 1. Sign in to the [ngrok dashboard](https://dashboard.ngrok.com).
 2. Go to **API Keys** ([dashboard.ngrok.com/api-keys](https://dashboard.ngrok.com/api-keys)) and select **New API Key**.
 3. Optionally give the key a description (for example `SquaredUp`), and choose an owner with access to the resources you want to monitor.
 4. Copy the key. ngrok shows it only once.
-5. In SquaredUp, paste the key into the **API key** field and save.
 
-> ⚠️ Use an **API key**, not an agent **authtoken**. Authtokens start ngrok agents and cannot call the ngrok API.
+### Option 2: Read-only access token
+
+An [access token](https://ngrok.com/docs/iam/access-tokens) can do only what its scopes allow, so SquaredUp can't make changes even if the token leaks.
+
+1. Go to **Access Tokens** ([dashboard.ngrok.com/access-tokens](https://dashboard.ngrok.com/access-tokens)) in the ngrok dashboard and create a token with these scopes:
+    - `api-keys:read`, which SquaredUp uses to test the connection
+    - `endpoints:read`, `tunnel-sessions:read`, `credentials:read` and `tcp-addrs:read`
+    - `domains:read`, `tls-certificates:read` and `certificate-authorities:read`
+    - `app-users:read` and `app-sessions:read`
+    - `events:read`
+2. Copy the token.
+
+Leave out any scope you don't want SquaredUp to see. Tiles that need a missing scope can't load their data.
+
+### Add the data source
+
+In SquaredUp, paste the API key or access token into the **API key or access token** field and save.
+
+> ⚠️ Don't use an agent **authtoken**. Authtokens start ngrok agents and cannot call the ngrok API.
 
 ## Configuration fields
 
 | Field | What it is | Where to find it | Required |
 | ----- | ---------- | ---------------- | -------- |
-| **API key** | An ngrok API key, sent as a bearer token | ngrok dashboard → **API Keys** | Yes |
+| **API key or access token** | An ngrok API key or access token, sent as a bearer token | ngrok dashboard → **API Keys** or **Access Tokens** | Yes |
 
-When you save, SquaredUp makes a lightweight call to the ngrok API to confirm the key works. If that fails, check that you pasted an API key (not an authtoken) and that it hasn't been deleted.
+When you save, SquaredUp makes a lightweight call to the ngrok API to confirm the credential works. If that fails, check that you pasted an API key or access token (not an authtoken), that it hasn't been deleted or expired, and that an access token has the `api-keys:read` scope.
 
 ## What this plugin monitors
 
