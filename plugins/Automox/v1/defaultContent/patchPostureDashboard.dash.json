@@ -18,8 +18,8 @@
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Pending Patch Operations",
-                    "description": "One per device and package version, across every device with a pending patch",
+                    "title": "Pending Patches",
+                    "description": "Patches pending installation, summed across every device at the last import",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -33,7 +33,7 @@
                                 {
                                     "column": "countKind",
                                     "operation": "equals",
-                                    "value": "operations"
+                                    "value": "patches"
                                 }
                             ]
                         },
@@ -55,12 +55,12 @@
                             "data-stream-scalar": {
                                 "value": "countValue_sum",
                                 "comparisonColumn": "none",
-                                "label": "Pending Patch Operations"
+                                "label": "Pending Patches"
                             }
                         }
                     },
                     "scope": {
-                        "scope": "{{scopes.[Pre-Patch Counts]}}",
+                        "scope": "{{scopes.[Device Counts]}}",
                         "workspace": "{{workspaceId}}"
                     }
                 }
@@ -77,7 +77,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Devices with Pending Patches",
-                    "description": "",
+                    "description": "Devices with at least one patch pending installation, at the last import",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -91,7 +91,12 @@
                                 {
                                     "column": "countKind",
                                     "operation": "equals",
-                                    "value": "devices"
+                                    "value": "pending"
+                                },
+                                {
+                                    "column": "countLabel",
+                                    "operation": "equals",
+                                    "value": "Devices with Pending Patches"
                                 }
                             ]
                         },
@@ -118,7 +123,7 @@
                         }
                     },
                     "scope": {
-                        "scope": "{{scopes.[Pre-Patch Counts]}}",
+                        "scope": "{{scopes.[Device Counts]}}",
                         "workspace": "{{workspaceId}}"
                     }
                 }
@@ -134,54 +139,25 @@
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Critical Operations",
-                    "description": "Pending patch operations with critical severity",
+                    "title": "Critical",
+                    "description": "",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "timeframe": "none",
                     "dataStream": {
-                        "id": "datastream-properties",
-                        "name": "properties",
-                        "filter": {
-                            "multiOperation": "and",
-                            "filters": [
-                                {
-                                    "column": "countKind",
-                                    "operation": "equals",
-                                    "value": "severity"
-                                },
-                                {
-                                    "column": "countLabel",
-                                    "operation": "equals",
-                                    "value": "Critical"
-                                }
-                            ]
-                        },
-                        "group": {
-                            "by": [],
-                            "aggregate": [
-                                {
-                                    "type": "sum",
-                                    "names": [
-                                        "countValue"
-                                    ]
-                                }
-                            ]
-                        }
+                        "id": "{{dataStreams.prepatchSummary}}",
+                        "name": "prepatchSummary",
+                        "pluginConfigId": "{{configId}}"
                     },
                     "visualisation": {
                         "type": "data-stream-scalar",
                         "config": {
                             "data-stream-scalar": {
-                                "value": "countValue_sum",
+                                "value": "prepatch.critical",
                                 "comparisonColumn": "none"
                             }
                         }
-                    },
-                    "scope": {
-                        "scope": "{{scopes.[Pre-Patch Counts]}}",
-                        "workspace": "{{workspaceId}}"
                     }
                 }
             },
@@ -196,54 +172,25 @@
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "High Operations",
-                    "description": "Pending patch operations with high severity",
+                    "title": "High",
+                    "description": "",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "timeframe": "none",
                     "dataStream": {
-                        "id": "datastream-properties",
-                        "name": "properties",
-                        "filter": {
-                            "multiOperation": "and",
-                            "filters": [
-                                {
-                                    "column": "countKind",
-                                    "operation": "equals",
-                                    "value": "severity"
-                                },
-                                {
-                                    "column": "countLabel",
-                                    "operation": "equals",
-                                    "value": "High"
-                                }
-                            ]
-                        },
-                        "group": {
-                            "by": [],
-                            "aggregate": [
-                                {
-                                    "type": "sum",
-                                    "names": [
-                                        "countValue"
-                                    ]
-                                }
-                            ]
-                        }
+                        "id": "{{dataStreams.prepatchSummary}}",
+                        "name": "prepatchSummary",
+                        "pluginConfigId": "{{configId}}"
                     },
                     "visualisation": {
                         "type": "data-stream-scalar",
                         "config": {
                             "data-stream-scalar": {
-                                "value": "countValue_sum",
+                                "value": "prepatch.high",
                                 "comparisonColumn": "none"
                             }
                         }
-                    },
-                    "scope": {
-                        "scope": "{{scopes.[Pre-Patch Counts]}}",
-                        "workspace": "{{workspaceId}}"
                     }
                 }
             },
@@ -265,58 +212,17 @@
                     ],
                     "timeframe": "none",
                     "dataStream": {
-                        "id": "datastream-properties",
-                        "name": "properties",
-                        "filter": {
-                            "multiOperation": "and",
-                            "filters": [
-                                {
-                                    "column": "countKind",
-                                    "operation": "equals",
-                                    "value": "severity"
-                                }
-                            ]
-                        },
-                        "group": {
-                            "by": [
-                                [
-                                    "countLabel",
-                                    "uniqueValues"
-                                ]
-                            ],
-                            "aggregate": [
-                                {
-                                    "type": "sum",
-                                    "names": [
-                                        "countValue"
-                                    ]
-                                }
-                            ]
-                        },
-                        "sort": {
-                            "by": [
-                                [
-                                    "countValue_sum",
-                                    "desc"
-                                ]
-                            ]
-                        }
+                        "id": "{{dataStreams.prepatchSummary}}",
+                        "name": "prepatchSummary",
+                        "pluginConfigId": "{{configId}}"
                     },
                     "visualisation": {
                         "type": "data-stream-table",
                         "config": {
                             "data-stream-table": {
-                                "transpose": false,
-                                "columnOrder": [
-                                    "countLabel_uniqueValues",
-                                    "countValue_sum"
-                                ]
+                                "transpose": true
                             }
                         }
-                    },
-                    "scope": {
-                        "scope": "{{scopes.[Pre-Patch Counts]}}",
-                        "workspace": "{{workspaceId}}"
                     }
                 }
             },

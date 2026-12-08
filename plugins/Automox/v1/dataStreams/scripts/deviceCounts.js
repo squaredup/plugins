@@ -12,6 +12,10 @@ const page = context.pagingContext ?? 0;
 const connected = devices.filter((d) => d.connected === true).length;
 const needsReboot = devices.filter((d) => d.needs_reboot === true).length;
 const compliant = devices.filter((d) => d.compliant === true).length;
+// Pending patches come from the device list rather than the pre-patch
+// report, which takes longer than an import page is allowed on a large estate.
+const pending = devices.filter((d) => d.pending_patches > 0).length;
+const pendingPatches = devices.reduce((sum, d) => sum + (Number(d.pending_patches) || 0), 0);
 
 const byOs = {};
 for (const d of devices) {
@@ -26,6 +30,9 @@ const counts = [
     ["reboot", "No Reboot Needed", devices.length - needsReboot],
     ["compliance", "Compliant", compliant],
     ["compliance", "Non-Compliant", devices.length - compliant],
+    ["pending", "Devices with Pending Patches", pending],
+    ["pending", "No Pending Patches", devices.length - pending],
+    ["patches", "Pending Patches", pendingPatches],
     ...Object.entries(byOs).map(([os, n]) => ["os", os, n]),
 ];
 
