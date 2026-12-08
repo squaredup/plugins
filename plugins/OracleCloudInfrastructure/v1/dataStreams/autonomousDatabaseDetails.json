@@ -1,0 +1,168 @@
+{
+    "name": "autonomousDatabaseDetails",
+    "displayName": "Autonomous Database Details",
+    "description": "Live configuration and state of an Autonomous Database (workload, version, compute and used storage)",
+    "tags": [
+        "Inventory"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "database/{{object.region}}/20160918/autonomousDatabases/{{object.rawId}}",
+        "paging": {
+            "mode": "none"
+        },
+        "expandInnerObjects": true,
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/ociError.js"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Autonomous Database"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "id",
+            "displayName": "OCID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        },
+        {
+            "name": "displayName",
+            "displayName": "Name",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "id",
+            "sourceType": "Autonomous Database",
+            "drilldown": {
+                "pluginDashboardPath": "autonomous-database"
+            }
+        },
+        {
+            "name": "lifecycleState",
+            "displayName": "State",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "AVAILABLE"
+                        ],
+                        "warning": [
+                            "PROVISIONING",
+                            "STARTING",
+                            "STOPPING",
+                            "UPDATING",
+                            "SCALE_IN_PROGRESS",
+                            "BACKUP_IN_PROGRESS",
+                            "RESTORE_IN_PROGRESS",
+                            "MAINTENANCE_IN_PROGRESS",
+                            "AVAILABLE_NEEDS_ATTENTION"
+                        ],
+                        "error": [
+                            "STOPPED",
+                            "UNAVAILABLE",
+                            "TERMINATED",
+                            "RESTORE_FAILED"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "dbName",
+            "displayName": "Database name",
+            "shape": "string"
+        },
+        {
+            "name": "dbWorkload",
+            "displayName": "Workload",
+            "shape": "string"
+        },
+        {
+            "name": "dbVersion",
+            "displayName": "Version",
+            "shape": "string"
+        },
+        {
+            "name": "computeModel",
+            "displayName": "Compute model",
+            "shape": "string"
+        },
+        {
+            "name": "computeCount",
+            "displayName": "Compute count",
+            "shape": "number"
+        },
+        {
+            "name": "isAutoScalingEnabled",
+            "displayName": "Compute auto scaling",
+            "shape": "boolean"
+        },
+        {
+            "name": "dataStorageSizeInTBs",
+            "shape": "number",
+            "visible": false
+        },
+        {
+            "name": "dataStorageSizeInGBs",
+            "shape": "number",
+            "visible": false
+        },
+        {
+            "name": "storageLimitInTBs",
+            "displayName": "Storage limit",
+            "computed": true,
+            "shape": "terabytes",
+            "valueExpression": "{{ Number($['dataStorageSizeInTBs']) || (Number($['dataStorageSizeInGBs']) ? Number($['dataStorageSizeInGBs']) / 1024 : null) }}"
+        },
+        {
+            "name": "actualUsedDataStorageSizeInTBs",
+            "displayName": "Used storage",
+            "shape": "terabytes"
+        },
+        {
+            "name": "allocatedStorageSizeInTBs",
+            "displayName": "Allocated storage",
+            "shape": "terabytes"
+        },
+        {
+            "name": "isFreeTier",
+            "displayName": "Always Free",
+            "shape": "boolean"
+        },
+        {
+            "name": "licenseModel",
+            "displayName": "License model",
+            "shape": "string"
+        },
+        {
+            "name": "isDataGuardEnabled",
+            "displayName": "Data Guard",
+            "shape": "boolean"
+        },
+        {
+            "name": "connectionUrls.sqlDevWebUrl",
+            "displayName": "Database Actions",
+            "shape": [
+                "url",
+                {
+                    "label": "Open"
+                }
+            ]
+        },
+        {
+            "name": "timeCreated",
+            "displayName": "Created",
+            "shape": "date"
+        }
+    ],
+    "timeframes": false
+}
