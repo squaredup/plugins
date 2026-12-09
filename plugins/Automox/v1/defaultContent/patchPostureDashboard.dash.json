@@ -166,23 +166,33 @@
                                 {
                                     "type": "sum",
                                     "names": [
-                                        "critical"
+                                        "updates"
                                     ]
                                 }
                             ]
                         },
                         "metadata": [
                             {
-                                "name": "critical",
+                                "name": "updates",
                                 "shape": "number"
                             }
-                        ]
+                        ],
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "severity",
+                                    "operation": "equals",
+                                    "value": "Critical"
+                                }
+                            ]
+                        }
                     },
                     "visualisation": {
                         "type": "data-stream-scalar",
                         "config": {
                             "data-stream-scalar": {
-                                "value": "critical_sum",
+                                "value": "updates_sum",
                                 "comparisonColumn": "none"
                             }
                         }
@@ -219,23 +229,33 @@
                                 {
                                     "type": "sum",
                                     "names": [
-                                        "high"
+                                        "updates"
                                     ]
                                 }
                             ]
                         },
                         "metadata": [
                             {
-                                "name": "high",
+                                "name": "updates",
                                 "shape": "number"
                             }
-                        ]
+                        ],
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "severity",
+                                    "operation": "equals",
+                                    "value": "High"
+                                }
+                            ]
+                        }
                     },
                     "visualisation": {
                         "type": "data-stream-scalar",
                         "config": {
                             "data-stream-scalar": {
-                                "value": "high_sum",
+                                "value": "updates_sum",
                                 "comparisonColumn": "none"
                             }
                         }
@@ -251,14 +271,14 @@
                 "x": 0,
                 "y": 2,
                 "w": 4,
-                "h": 3,
+                "h": 4,
                 "moved": false,
                 "static": false,
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Updates Awaiting Install by Severity",
-                    "description": "One per device and package, at the last import",
+                    "title": "Outstanding Patch Count",
+                    "description": "Updates awaiting install by severity and by days since Automox recorded them, one per device and package, at the last import",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -266,75 +286,48 @@
                     "dataStream": {
                         "id": "datastream-properties",
                         "name": "properties",
-                        "group": {
-                            "by": [],
-                            "aggregate": [
-                                {
-                                    "type": "sum",
-                                    "names": [
-                                        "critical",
-                                        "high",
-                                        "medium",
-                                        "low",
-                                        "noKnownCves",
-                                        "otherSeverity"
-                                    ]
-                                }
-                            ]
-                        },
-                        "metadata": [
-                            {
-                                "name": "critical",
-                                "shape": "number"
-                            },
-                            {
-                                "name": "high",
-                                "shape": "number"
-                            },
-                            {
-                                "name": "medium",
-                                "shape": "number"
-                            },
-                            {
-                                "name": "low",
-                                "shape": "number"
-                            },
-                            {
-                                "name": "noKnownCves",
-                                "shape": "number"
-                            },
-                            {
-                                "name": "otherSeverity",
-                                "shape": "number"
-                            }
-                        ]
-                    },
-                    "visualisation": {
-                        "type": "data-stream-table",
-                        "config": {
-                            "data-stream-table": {
-                                "transpose": true,
-                                "columnOrder": [
-                                    "critical_sum",
-                                    "high_sum",
-                                    "medium_sum",
-                                    "low_sum",
-                                    "noKnownCves_sum",
-                                    "otherSeverity_sum"
-                                ]
-                            }
-                        }
+                        "sql": "WITH s AS (SELECT * FROM (VALUES (1, 'No Known CVEs'), (2, 'Unknown'), (3, 'Low'), (4, 'Medium'), (5, 'High'), (6, 'Critical')) t(sn, severity)), a AS (SELECT * FROM (VALUES (1, '90+ days'), (2, '61-89 days'), (3, '31-60 days'), (4, '16-30 days'), (5, '<= 15 days')) t(an, age)), d AS (SELECT \"severity\" AS severity, '90+ days' AS age, TRY_CAST(\"days90Plus\" AS DOUBLE) AS n FROM \"dataset\" UNION ALL SELECT \"severity\" AS severity, '61-89 days' AS age, TRY_CAST(\"days61To89\" AS DOUBLE) AS n FROM \"dataset\" UNION ALL SELECT \"severity\" AS severity, '31-60 days' AS age, TRY_CAST(\"days31To60\" AS DOUBLE) AS n FROM \"dataset\" UNION ALL SELECT \"severity\" AS severity, '16-30 days' AS age, TRY_CAST(\"days16To30\" AS DOUBLE) AS n FROM \"dataset\" UNION ALL SELECT \"severity\" AS severity, '<= 15 days' AS age, TRY_CAST(\"days0To15\" AS DOUBLE) AS n FROM \"dataset\") SELECT s.severity AS \"severity\", a.age AS \"age\", CAST(COALESCE(SUM(d.n), 0) AS DOUBLE) AS \"updates\" FROM s CROSS JOIN a LEFT JOIN d ON d.severity = s.severity AND d.age = a.age GROUP BY s.sn, s.severity, a.an, a.age ORDER BY s.sn, a.an"
                     },
                     "scope": {
                         "scope": "{{scopes.[Pending Update Counts]}}",
                         "workspace": "{{workspaceId}}"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "heatmap",
+                            "encoding": {
+                                "x": {
+                                    "field": "age",
+                                    "title": "Age",
+                                    "type": "nominal"
+                                },
+                                "y": {
+                                    "field": "severity",
+                                    "title": "Severity",
+                                    "type": "nominal"
+                                },
+                                "color": {
+                                    "field": "updates",
+                                    "title": "Updates",
+                                    "type": "quantitative"
+                                }
+                            },
+                            "style": {
+                                "colorScheme": "squaredUpBlue",
+                                "showLabels": true,
+                                "heatmapCellBorderRadius": 4,
+                                "heatmapCellBorderWidth": 3,
+                                "heatmapShowColorScale": false
+                            }
+                        }
                     }
                 }
             },
             {
                 "i": "b8f5bbd4-0fb2-48b8-8b69-a552d45bcc6b",
                 "x": 0,
-                "y": 5,
+                "y": 6,
                 "w": 4,
                 "h": 6,
                 "moved": false,

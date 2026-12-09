@@ -80,7 +80,7 @@ Drilldown** perspective, and a **Devices Needing Attention** worklist.
 | **Automox Device**    | `GET /servers`      | A managed endpoint in the organization.       |
 | **Automox Policy**    | `GET /policies`     | A patch, required-software, or custom policy. |
 | **Automox Device Count** | `GET /servers`   | Devices in one category (for example Connected), or their pending patches, within one 500-device page, used by the Estate Overview and Patch Posture totals. |
-| **Automox Pending Update Count** | `GET /orgs/{id}/packages?awaiting=1` | Updates awaiting install by severity within one 500-row page, used by the Patch Posture severity tiles. |
+| **Automox Pending Update Count** | `GET /orgs/{id}/packages?awaiting=1` | Updates awaiting install for one severity within one 500-row page, split by age, used by the Patch Posture severity tiles and Outstanding Patch Count. |
 
 **Relationships:** each Device is linked to the Policies applied to it (via
 the device's policy status list).
@@ -135,7 +135,13 @@ the device's policy status list).
 - **Patch Posture severities count updates awaiting install** — one per
   device and package, from the organization's package list. This is every
   update available but not installed, not only those scheduled for the next
-  patch window as in Automox's Pre-Patch report.
+  patch window as in Automox's Pre-Patch report. Outstanding Patch Count
+  splits them by whole days since Automox recorded each update: 15 or less,
+  16-30, 31-60, 61-89 and 90+, matching Automox's own grid as of the last
+  import.
+- **Pending update counts cover about 60,000 updates** — each 500-update
+  page writes one object per severity it contains, about 4 per page, and a
+  tile scope reads at most 500.
 - **The Pre-Patch report is slow on a large estate** — on a 3,000-device
   estate Automox takes over 30 seconds to answer it at any page size, longer
   than a tile or an import request allows. The default dashboards don't use
