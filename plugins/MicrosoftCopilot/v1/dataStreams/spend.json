@@ -1,7 +1,7 @@
 {
     "name": "spend",
     "displayName": "Copilot Spend",
-    "description": "Daily Azure Cost Management spend for Copilot and AI services, by service, meter or resource, with usage quantity when grouped by meter",
+    "description": "Daily Azure Cost Management spend for Copilot and AI services, by service, meter, resource group or resource, optionally for chosen subscriptions or resource groups, with usage quantity when grouped by meter",
     "tags": [
         "Cost"
     ],
@@ -21,7 +21,7 @@
             "timeframe": "Custom",
             "timePeriod": {
                 "from": "{{timeframe.start}}",
-                "to": "{{timeframe.end}}"
+                "to": "{{ new Date(Math.min(Date.parse(timeframe.end) - 1000, Date.now())).toISOString() }}"
             },
             "dataset": {
                 "granularity": "Daily",
@@ -36,7 +36,7 @@
                     }
                 },
                 "grouping": "{{ groupBy === 'ResourceId' ? [ { type: 'Dimension', name: 'ResourceId' }, { type: 'Dimension', name: 'SubscriptionName' } ] : [ { type: 'Dimension', name: groupBy || 'ServiceName' } ] }}",
-                "filter": "{{scopeOfCosts === 'all' ? undefined : { or: [ { dimensions: { name: 'ResourceType', operator: 'In', values: ['microsoft.powerplatform/accounts'] } }, { dimensions: { name: 'ServiceName', operator: 'In', values: ['Cognitive Services','Azure OpenAI Service','Azure AI Services','Copilot Studio','Microsoft Copilot Studio','Power Platform','Foundry Models','Foundry Tools'] } } ] } }}"
+                "filter": "{{ (() => { const one = (v) => [].concat(v)[0]; const dim = (name, value) => ({ dimensions: { name, operator: 'In', values: [value] } }); const ai = { or: [ { dimensions: { name: 'ResourceType', operator: 'In', values: ['microsoft.powerplatform/accounts'] } }, { dimensions: { name: 'ServiceName', operator: 'In', values: ['Cognitive Services','Azure OpenAI Service','Azure AI Services','Copilot Studio','Microsoft Copilot Studio','Power Platform','Foundry Models','Foundry Tools'] } } ] }; const picked = typeof azureScope !== 'undefined' && Array.isArray(azureScope) ? azureScope : []; const parts = picked.map((o) => String(one(o.armId) || '').split('/')).filter((p) => p[2]).map((p) => p[4] ? { and: [dim('SubscriptionId', p[2]), dim('ResourceGroupName', p[4])] } : dim('SubscriptionId', p[2])); const where = [scopeOfCosts === 'all' ? null : ai, parts.length > 1 ? { or: parts } : parts[0]].filter(Boolean); return where.length > 1 ? { and: where } : where[0]; })() }}"
             }
         },
         "paging": {
@@ -59,7 +59,9 @@
         "thisMonth",
         "lastMonth",
         "thisQuarter",
-        "lastQuarter"
+        "lastQuarter",
+        "thisYear",
+        "lastYear"
     ],
     "ui": [
         {
@@ -109,6 +111,21 @@
                     "label": "All services"
                 }
             ]
+        },
+        {
+            "type": "objects",
+            "name": "azureScope",
+            "label": "Subscriptions or resource groups (optional)",
+            "help": "Limit spend to these subscriptions or resource groups. Leave empty for the whole Cost Management scope.",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Subscription",
+                        "Resource Group"
+                    ]
+                }
+            }
         }
     ],
     "metadata": [

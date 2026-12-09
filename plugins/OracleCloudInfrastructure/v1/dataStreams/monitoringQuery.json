@@ -1,0 +1,216 @@
+{
+    "name": "monitoringQuery",
+    "displayName": "Monitoring Query",
+    "description": "Time series from an OCI Monitoring Query Language (MQL) query you write, in the home region or a chosen region, with an optional compartment",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "telemetry/{{ ((r) => (r && [].concat(r.rawId)[0]) || 'home')([].concat(region || [])[0]) }}/20180401/metrics/actions/summarizeMetricsData",
+        "getArgs": [
+            {
+                "key": "compartmentId",
+                "value": "{{ [].concat(compartment || []).length ? [].concat([].concat(compartment)[0].rawId)[0] : dataSource.tenancyOcid.trim() }}"
+            },
+            {
+                "key": "compartmentIdInSubtree",
+                "value": "{{ [].concat(compartment || []).length ? null : 'true' }}"
+            }
+        ],
+        "postBody": {
+            "namespace": "{{ ((x) => (x && x.value) || x)([].concat(namespace)[0]) }}",
+            "query": "{{ String(query || '').trim().replace(/(\"[^\"]*\")|[[]auto]/gi, (m, quoted) => quoted || '[' + ((s) => s <= 3600 ? '1m' : s <= 21600 ? '10m' : s <= 43200 ? '15m' : s <= 86400 ? '30m' : s <= 604800 ? '3h' : s <= 2678400 ? '12h' : '1d')(timeframe.unixEnd - timeframe.unixStart) + ']') }}",
+            "startTime": "{{timeframe.start}}",
+            "endTime": "{{timeframe.end}}",
+            "resolution": "{{ ((q, auto) => /[[]auto]/i.test(q) ? auto : ((q.match(/[[]([0-9]+[mhd])]/i) || [])[1] || auto).toLowerCase())(String(query || '').trim().replace(/\"[^\"]*\"/g, '\"\"'), ((s) => s <= 3600 ? '1m' : s <= 21600 ? '10m' : s <= 43200 ? '15m' : s <= 86400 ? '30m' : s <= 604800 ? '3h' : s <= 2678400 ? '12h' : '1d')(timeframe.unixEnd - timeframe.unixStart)) }}",
+            "resourceGroup": "{{ String(resourceGroup || '').trim() || null }}"
+        },
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "metricData.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/ociError.js"
+        }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "autocomplete",
+            "name": "namespace",
+            "label": "Namespace",
+            "help": "The OCI Monitoring namespace, for example `oci_computeagent`. Type to enter a namespace that is not listed",
+            "isMulti": false,
+            "allowCustomValues": true,
+            "validation": {
+                "required": true
+            },
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "oci_computeagent",
+                        "label": "oci_computeagent (Compute agent)"
+                    },
+                    {
+                        "value": "oci_lbaas",
+                        "label": "oci_lbaas (Load Balancer)"
+                    },
+                    {
+                        "value": "oci_nlb",
+                        "label": "oci_nlb (Network Load Balancer)"
+                    },
+                    {
+                        "value": "oci_autonomous_database",
+                        "label": "oci_autonomous_database (Autonomous Database)"
+                    },
+                    {
+                        "value": "oci_objectstorage",
+                        "label": "oci_objectstorage (Object Storage)"
+                    },
+                    {
+                        "value": "oci_blockstore",
+                        "label": "oci_blockstore (Block Volume)"
+                    },
+                    {
+                        "value": "oci_faas",
+                        "label": "oci_faas (Functions)"
+                    },
+                    {
+                        "value": "oci_vcn",
+                        "label": "oci_vcn (Virtual Cloud Network)"
+                    },
+                    {
+                        "value": "oci_oke",
+                        "label": "oci_oke (Kubernetes Engine)"
+                    },
+                    {
+                        "value": "oci_filestorage",
+                        "label": "oci_filestorage (File Storage)"
+                    }
+                ]
+            }
+        },
+        {
+            "type": "textarea",
+            "name": "query",
+            "label": "Query",
+            "rows": 3,
+            "help": "An [MQL](https://docs.oracle.com/en-us/iaas/Content/Monitoring/Reference/mql.htm) query on the namespace above. Write `[auto]` as the interval to match it to the timeframe. For example `CpuUtilization[auto]{availabilityDomain =~ \"*AD-1\"}.groupBy(shape).max()`, or `MemoryUtilization[auto].max() > 80`, which returns 1 at each point where the condition is true",
+            "defaultValue": "CpuUtilization[auto].mean()",
+            "validation": {
+                "required": true
+            }
+        },
+        {
+            "type": "objects",
+            "name": "region",
+            "label": "Region",
+            "objectLimit": 1,
+            "placeholder": "Select...",
+            "help": "Optional. Leave empty to query the home region",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Region"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "compartment",
+            "label": "Compartment",
+            "objectLimit": 1,
+            "placeholder": "Select...",
+            "help": "Optional. Leave empty to query the whole tenancy, including every compartment",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Compartment"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "text",
+            "name": "resourceGroup",
+            "label": "Resource group",
+            "help": "Optional. Limits a custom metric query to one resource group"
+        }
+    ],
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Timestamp",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "value",
+            "displayName": "Value",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "metric",
+            "displayName": "Metric",
+            "shape": "string"
+        },
+        {
+            "name": "resourceName",
+            "displayName": "Resource",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "series",
+            "displayName": "Series",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "resourceId",
+            "displayName": "Resource OCID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "region",
+            "displayName": "Region",
+            "shape": "string"
+        },
+        {
+            "name": "namespace",
+            "displayName": "Namespace",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "unit",
+            "displayName": "Unit",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "dimensions",
+            "displayName": "Dimensions",
+            "shape": "json",
+            "visible": false
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ]
+}

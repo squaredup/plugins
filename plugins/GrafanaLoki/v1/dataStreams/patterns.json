@@ -1,0 +1,94 @@
+{
+    "name": "patterns",
+    "displayName": "Log Patterns",
+    "description": "Recurring log line patterns Loki has detected for the selected services, with how often each occurred",
+    "tags": [
+        "Logs"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "loki/api/v1/patterns",
+        "getArgs": [
+            {
+                "key": "query",
+                "value": "{{ (() => { const bs = String.fromCharCode(92); const esc = (v) => v.split('').map((c) => ('.*+?^$()[]{|}' + bs).includes(c) ? bs + c : c).join(''); const ids = (p) => (Array.isArray(p) ? p.flatMap((o) => o.rawId) : []).filter((v) => typeof v === 'string' && v !== ''); const matcher = (l, vals) => vals.length === 1 ? l + '=' + JSON.stringify(vals[0]) : l + '=~' + JSON.stringify(vals.map(esc).join('|')); const svcLabel = dataSource.serviceLabel.trim(); const hostObjs = typeof host !== 'undefined' && Array.isArray(host) ? host : []; const hostLabel = String(dataSource.hostLabel || '').trim() || hostObjs.flatMap((o) => o.hostLabel || []).find((v) => typeof v === 'string' && v !== '') || 'host'; const svcs = ids(typeof service !== 'undefined' ? service : null); const hosts = ids(hostObjs); const ms = []; if (svcs.length) ms.push(matcher(svcLabel, svcs)); if (hosts.length) ms.push(matcher(hostLabel, hosts)); if (!ms.length) ms.push(svcLabel + '=~' + JSON.stringify('.+')); const sel = '{' + ms.join(', ') + '}'; return sel; })() }}"
+            },
+            {
+                "key": "start",
+                "value": "{{timeframe.unixStart}}"
+            },
+            {
+                "key": "end",
+                "value": "{{timeframe.unixEnd}}"
+            },
+            {
+                "key": "step",
+                "value": "{{ (() => { const raw = Math.max(15, Math.ceil((timeframe.unixEnd - timeframe.unixStart) / 250)); const tidy = [15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 21600, 43200, 86400]; return (tidy.find((t) => t >= raw) || raw) + 's'; })() }}"
+            }
+        ],
+        "headers": [],
+        "postRequestScript": "patterns.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/patterns.js"
+        }
+    },
+    "matches": "none",
+    "timeframes": true,
+    "ui": [
+        {
+            "type": "objects",
+            "name": "service",
+            "label": "Services (optional)",
+            "help": "Leave empty for every service.",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Service"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "host",
+            "label": "Hosts (optional)",
+            "help": "Leave empty for every host.",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Host"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "pattern",
+            "displayName": "Pattern",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "level",
+            "displayName": "Level",
+            "shape": "string"
+        },
+        {
+            "name": "count",
+            "displayName": "Count",
+            "shape": "number",
+            "role": "value"
+        }
+    ]
+}

@@ -1,7 +1,7 @@
 {
     "name": "Cost & Capacity",
     "schemaVersion": "1.5",
-    "timeframe": "last30days",
+    "timeframe": "thisMonth",
     "variables": [],
     "dashboard": {
         "_type": "layout/grid",
@@ -9,9 +9,32 @@
         "version": 1,
         "contents": [
             {
-                "i": "d43e3456-7b1a-5b9f-a5fd-d3daf79f05ad",
+                "i": "adad7229-eaba-58c0-87a3-c5c7f28b4140",
                 "x": 0,
                 "y": 0,
+                "w": 4,
+                "h": 1,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/text",
+                    "title": "",
+                    "description": "",
+                    "visualisation": {
+                        "config": {
+                            "content": "Copilot Credits",
+                            "fontSize": 20,
+                            "align": "left",
+                            "autoSize": false
+                        }
+                    }
+                }
+            },
+            {
+                "i": "dbc56712-5796-5231-80cd-78c0d6371356",
+                "x": 0,
+                "y": 1,
                 "w": 1,
                 "h": 2,
                 "moved": false,
@@ -20,24 +43,24 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "activePluginConfigIds": [],
-                    "title": "Copilot Studio Credits",
-                    "description": "Whether the tenant is within its prepaid Copilot Credit capacity this month, and how many pay-as-you-go credits it has used",
+                    "title": "Credit Balance",
+                    "description": "Copilot Credits used this month for each billing method, against the prepaid pool where there is one. Amber when 80% of the prepaid pool is used, red when it's used up",
                     "timeframe": "none",
                     "dataStream": {
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT CASE \"capacity.status\" WHEN 'WithinCapacity' THEN 'Within capacity' WHEN 'CoveredOverage' THEN 'Overage covered' WHEN 'Overage' THEN 'In overage' ELSE COALESCE(\"capacity.status\", 'Unknown') END AS \"label\", \"capacityState\" AS \"state\", CONCAT_WS(' · ', CASE WHEN \"capacity.entitled.value\" > 0 THEN FORMAT('{:,.0f} / {:,.0f} prepaid', \"capacity.consumed.value\", \"capacity.entitled.value\") END, FORMAT('{:,.0f} PAYG', COALESCE(\"payGo.consumed.value\", 0))) AS \"detail\" FROM \"credits\"",
+                            "sql": "SELECT \"billingMethodName\" AS \"label\", \"balanceState\" AS \"state\", CASE WHEN \"purchasedQuantity\" > 0 THEN FORMAT('{:,.0f} / {:,.0f} used', \"consumedQuantity\", \"purchasedQuantity\") WHEN \"purchasedQuantity\" = 0 THEN 'None purchased' ELSE FORMAT('{:,.0f} used', COALESCE(\"consumedQuantity\", 0)) END AS \"detail\" FROM \"balance\"",
                             "tables": [
                                 {
-                                    "tableName": "credits",
+                                    "tableName": "balance",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
                                         ],
                                         "dataStream": {
-                                            "id": "{{dataStreams.[creditCapacity]}}",
-                                            "name": "creditCapacity"
+                                            "id": "{{dataStreams.[creditBalance]}}",
+                                            "name": "creditBalance"
                                         },
                                         "timeframe": "none"
                                     }
@@ -71,10 +94,750 @@
                 }
             },
             {
-                "i": "e8b64d25-b9dd-4f1a-a9b2-261ceda64876",
+                "i": "93bc9bf7-4b29-5c0a-9277-0c8f165d52a0",
                 "x": 1,
-                "y": 0,
-                "w": 3,
+                "y": 1,
+                "w": 1,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "activePluginConfigIds": [],
+                    "title": "Credits This Month",
+                    "description": "All Copilot Credits used this month (UTC), however they were funded, with last month's total for comparison",
+                    "timeframe": "thisMonth",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT CAST(ROUND(COALESCE((SELECT SUM(\"credits\") FROM \"now\"), 0)) AS DOUBLE) AS \"thisMonth\", CAST(ROUND(COALESCE((SELECT SUM(\"credits\") FROM \"last\"), 0)) AS DOUBLE) AS \"lastMonth\"",
+                            "tables": [
+                                {
+                                    "tableName": "now",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[creditFunding]}}",
+                                            "name": "creditFunding"
+                                        },
+                                        "timeframe": "thisMonth"
+                                    }
+                                },
+                                {
+                                    "tableName": "last",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[creditFunding]}}",
+                                            "name": "creditFunding"
+                                        },
+                                        "timeframe": "lastMonth"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "thisMonth",
+                                        "type": "quantitative",
+                                        "title": "Credits this month"
+                                    },
+                                    {
+                                        "field": "lastMonth",
+                                        "type": "quantitative",
+                                        "title": "Last month"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "66a60a71-d261-5dcb-a23b-8152b9c8a070",
+                "x": 2,
+                "y": 1,
+                "w": 1,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "activePluginConfigIds": [],
+                    "title": "Pay-as-you-go and Overage",
+                    "description": "Copilot Credits used this month on pay-as-you-go (billed to Azure), and overage used above the prepaid pool (recorded but not billed)",
+                    "timeframe": "thisMonth",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT CAST(ROUND(COALESCE(SUM(CASE WHEN \"fundingClass\" = 'payAsYouGo' THEN \"credits\" END), 0)) AS DOUBLE) AS \"payg\", CAST(ROUND(COALESCE(SUM(CASE WHEN \"fundingClass\" = 'overage' THEN \"credits\" END), 0)) AS DOUBLE) AS \"overage\" FROM \"now\"",
+                            "tables": [
+                                {
+                                    "tableName": "now",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[creditFunding]}}",
+                                            "name": "creditFunding"
+                                        },
+                                        "timeframe": "thisMonth"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "payg",
+                                        "type": "quantitative",
+                                        "title": "Pay-as-you-go credits"
+                                    },
+                                    {
+                                        "field": "overage",
+                                        "type": "quantitative",
+                                        "title": "Overage credits"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "8cc01505-37a4-5690-8c73-1be4b8f98d72",
+                "x": 3,
+                "y": 1,
+                "w": 1,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "activePluginConfigIds": [],
+                    "title": "Credit Users (7 Days)",
+                    "description": "People who used Copilot Credits over the last 7 days, and the average credits each billable session used",
+                    "timeframe": "last7days",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT COUNT(DISTINCT \"userId\") AS \"people\", CAST(ROUND(SUM(\"credits\") / NULLIF(SUM(\"sessions\"), 0), 1) AS DOUBLE) AS \"perSession\" FROM \"usage\"",
+                            "tables": [
+                                {
+                                    "tableName": "usage",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[userCreditUsage]}}",
+                                            "name": "userCreditUsage"
+                                        },
+                                        "timeframe": "last7days"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "people",
+                                        "type": "quantitative",
+                                        "title": "People using credits"
+                                    },
+                                    {
+                                        "field": "perSession",
+                                        "type": "quantitative",
+                                        "title": "Credits per session"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "ce2fe48c-17ec-58b9-b5f1-4622b245d0a5",
+                "x": 0,
+                "y": 3,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "activePluginConfigIds": [],
+                    "title": "Credits by Service (7 Days)",
+                    "description": "Copilot Credits used each day by each Copilot service, with each service's total. Days appear once they've ended (UTC)",
+                    "timeframe": "last7days",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT \"date\" AS \"day\", \"service\", SUM(\"credits\") AS \"credits\" FROM \"usage\" GROUP BY 1, 2 ORDER BY 1",
+                            "tables": [
+                                {
+                                    "tableName": "usage",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[serviceCreditUsage]}}",
+                                            "name": "serviceCreditUsage"
+                                        },
+                                        "timeframe": "last7days"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "day",
+                                    "type": "temporal",
+                                    "title": "Day"
+                                },
+                                "y": {
+                                    "field": "credits",
+                                    "type": "quantitative",
+                                    "title": "Credits",
+                                    "aggregate": "sum"
+                                },
+                                "series": {
+                                    "field": "service",
+                                    "type": "nominal",
+                                    "title": "Service"
+                                }
+                            },
+                            "style": {
+                                "cartesianStack": "on",
+                                "legendPosition": "right",
+                                "cartesianLegendStyle": "table",
+                                "cartesianLegendStats": [
+                                    "sum"
+                                ],
+                                "cartesianBarBorderRadius": 2,
+                                "cartesianYAxisDecimalPlaces": 0
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "3803f852-fc66-535c-af90-3a42296cb0a0",
+                "x": 2,
+                "y": 3,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "activePluginConfigIds": [],
+                    "title": "Credits by Funding (This Year)",
+                    "description": "Copilot Credits used each month, by how they were paid for: the prepaid pool, pay-as-you-go, overage above the prepaid pool (not billed), or non-billable use",
+                    "timeframe": "thisYear",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT \"month\", \"funding\", SUM(\"credits\") AS \"credits\" FROM \"funding\" GROUP BY 1, 2 ORDER BY 1",
+                            "tables": [
+                                {
+                                    "tableName": "funding",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[creditFunding]}}",
+                                            "name": "creditFunding"
+                                        },
+                                        "timeframe": "thisYear"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "month",
+                                    "type": "temporal",
+                                    "title": "Month"
+                                },
+                                "y": {
+                                    "field": "credits",
+                                    "type": "quantitative",
+                                    "title": "Credits",
+                                    "aggregate": "sum"
+                                },
+                                "series": {
+                                    "field": "funding",
+                                    "type": "nominal",
+                                    "title": "Funding"
+                                }
+                            },
+                            "style": {
+                                "cartesianStack": "on",
+                                "legendPosition": "bottom",
+                                "cartesianBarBorderRadius": 2,
+                                "cartesianYAxisDecimalPlaces": 0,
+                                "mappedColors": {
+                                    "Prepaid": "#3b82f6",
+                                    "Pay-as-you-go": "#a855f7",
+                                    "Overage": "#ef4444",
+                                    "Non-billable": "#94a3b8"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "1a88ac0a-a176-5dac-b012-cc9906e2f116",
+                "x": 0,
+                "y": 6,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "activePluginConfigIds": [],
+                    "title": "Top Credit Users (7 Days)",
+                    "description": "The 10 people who used the most Copilot Credits, with their billable sessions. Anyone who first used credits since the last import is shown by Microsoft Entra object ID until the next one",
+                    "timeframe": "last7days",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT COALESCE(MAX(p.\"name\"), c.\"userId\") AS \"user\", SUM(c.\"credits\") AS \"credits\", SUM(c.\"sessions\") AS \"sessions\" FROM \"usage\" c LEFT JOIN \"people\" p ON LOWER(p.\"entraObjectId\") = LOWER(c.\"userId\") GROUP BY c.\"userId\" ORDER BY 2 DESC LIMIT 10",
+                            "tables": [
+                                {
+                                    "tableName": "usage",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[userCreditUsage]}}",
+                                            "name": "userCreditUsage"
+                                        },
+                                        "timeframe": "last7days"
+                                    }
+                                },
+                                {
+                                    "tableName": "people",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "datastream-gremlin",
+                                            "dataSourceConfig": {
+                                                "gremlin": "g.V().has('__configId', '{{configId}}').has('sourceType', 'User').hasNot('__canonicalType').project('entraObjectId', 'name').by(coalesce(values('entraObjectId'), constant(''))).by(coalesce(values('name'), constant('')))"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "user",
+                                        "title": "User",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "credits",
+                                        "title": "Credits",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#3b82f6"
+                                        }
+                                    },
+                                    {
+                                        "field": "sessions",
+                                        "title": "Sessions",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right",
+                                        "width": 90
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableHideCount": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "b3001d51-fc2b-5769-92f5-2d5f0d0561ac",
+                "x": 2,
+                "y": 6,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "activePluginConfigIds": [],
+                    "title": "Credits by Group (7 Days)",
+                    "description": "Copilot Credits attributed to each group. Groups are named when a spending policy applies to them, and shown by ID otherwise",
+                    "timeframe": "last7days",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT COALESCE(MAX(g.\"groupName\"), c.\"groupId\") AS \"group\", SUM(c.\"credits\") AS \"credits\", SUM(c.\"sessions\") AS \"sessions\" FROM \"usage\" c LEFT JOIN (SELECT \"groupId\", MAX(\"groupName\") AS \"groupName\" FROM \"groups\" GROUP BY 1) g ON g.\"groupId\" = c.\"groupId\" GROUP BY c.\"groupId\" ORDER BY 2 DESC LIMIT 10",
+                            "tables": [
+                                {
+                                    "tableName": "usage",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[groupCreditUsage]}}",
+                                            "name": "groupCreditUsage"
+                                        },
+                                        "timeframe": "last7days"
+                                    }
+                                },
+                                {
+                                    "tableName": "groups",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[policyGroups]}}",
+                                            "name": "policyGroups"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "group",
+                                        "title": "Group",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "credits",
+                                        "title": "Credits",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#14b8a6"
+                                        }
+                                    },
+                                    {
+                                        "field": "sessions",
+                                        "title": "Sessions",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right",
+                                        "width": 90
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableHideCount": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "782bfe64-2bf6-5ac1-995d-7a1a6345d29d",
+                "x": 0,
+                "y": 9,
+                "w": 4,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "activePluginConfigIds": [],
+                    "title": "Spending Policies",
+                    "description": "Copilot Credit spending policies set in the Microsoft 365 admin center, with their monthly and per-user limits. Limits reset on the 1st (UTC), and policies are only enforced when enabled",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT \"statusState\" AS \"state\", \"displayName\" AS \"policy\", \"audience\", CASE WHEN \"periodLimitUnlimited\" THEN 'Unlimited' ELSE FORMAT('{:,.0f}', \"periodLimit\") END AS \"monthlyLimit\", CASE WHEN \"perUserLimitUnlimited\" THEN 'Unlimited' ELSE FORMAT('{:,.0f}', \"perUserLimit\") END AS \"perUserLimit\", \"status\", \"lastModifiedDateTime\" AS \"modified\" FROM \"policies\" ORDER BY 2",
+                            "tables": [
+                                {
+                                    "tableName": "policies",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[spendingPolicies]}}",
+                                            "name": "spendingPolicies"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "state",
+                                        "title": "",
+                                        "renderer": {
+                                            "type": "status",
+                                            "showLabel": false
+                                        },
+                                        "width": 32
+                                    },
+                                    {
+                                        "field": "policy",
+                                        "title": "Policy",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "audience",
+                                        "title": "Applies to",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "defaultColor": "#6366f1"
+                                        }
+                                    },
+                                    {
+                                        "field": "monthlyLimit",
+                                        "title": "Monthly limit",
+                                        "renderer": {
+                                            "type": "text"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "perUserLimit",
+                                        "title": "Per-user limit",
+                                        "renderer": {
+                                            "type": "text"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "enabled": "#16a34a",
+                                                "disabled": "#64748b",
+                                                "provisioning": "#d97706",
+                                                "provisioningFailed": "#dc2626"
+                                            },
+                                            "defaultColor": "#64748b"
+                                        }
+                                    },
+                                    {
+                                        "field": "modified",
+                                        "title": "Last modified",
+                                        "renderer": {
+                                            "type": "date"
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableHideCount": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "e220e485-6c21-59b8-8ece-c877394a12ef",
+                "x": 0,
+                "y": 12,
+                "w": 4,
+                "h": 1,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/text",
+                    "title": "",
+                    "description": "",
+                    "visualisation": {
+                        "config": {
+                            "content": "Azure Spend and Budgets",
+                            "fontSize": 20,
+                            "align": "left",
+                            "autoSize": false
+                        }
+                    }
+                }
+            },
+            {
+                "i": "391d9af4-cde3-556c-98ef-68b34d639d02",
+                "x": 0,
+                "y": 13,
+                "w": 4,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "activePluginConfigIds": [],
+                    "title": "Copilot and AI Spend",
+                    "description": "Daily Azure cost of Copilot Studio, Copilot pay-as-you-go and Azure AI services from Cost Management, by service, with each service's total for the timeframe",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT \"usageDate\" AS \"day\", \"group\" || ' (' || \"currency\" || ')' AS \"service\", SUM(\"cost\") AS \"cost\" FROM \"spend\" GROUP BY 1, 2 ORDER BY 1",
+                            "tables": [
+                                {
+                                    "tableName": "spend",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[spend]}}",
+                                            "name": "spend",
+                                            "dataSourceConfig": {
+                                                "groupBy": "ServiceName",
+                                                "scopeOfCosts": "copilot"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "day",
+                                    "type": "temporal",
+                                    "title": "Day"
+                                },
+                                "y": {
+                                    "field": "cost",
+                                    "type": "quantitative",
+                                    "title": "Cost",
+                                    "aggregate": "sum"
+                                },
+                                "series": {
+                                    "field": "service",
+                                    "type": "nominal",
+                                    "title": "Service"
+                                }
+                            },
+                            "style": {
+                                "cartesianStack": "on",
+                                "legendPosition": "right",
+                                "cartesianLegendStyle": "table",
+                                "cartesianLegendStats": [
+                                    "sum"
+                                ],
+                                "cartesianBarBorderRadius": 2,
+                                "cartesianYAxisDecimalPlaces": 2
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "e8b64d25-b9dd-4f1a-a9b2-261ceda64876",
+                "x": 0,
+                "y": 16,
+                "w": 4,
                 "h": 2,
                 "moved": false,
                 "static": false,
@@ -196,76 +959,24 @@
                 }
             },
             {
-                "i": "391d9af4-cde3-556c-98ef-68b34d639d02",
+                "i": "0ada91d6-cbc0-5654-8544-98bf36a8c24a",
                 "x": 0,
-                "y": 2,
+                "y": 18,
                 "w": 4,
-                "h": 3,
+                "h": 1,
                 "moved": false,
                 "static": false,
                 "z": 0,
                 "config": {
-                    "_type": "tile/data-stream",
-                    "activePluginConfigIds": [],
-                    "title": "Copilot and AI Spend",
-                    "description": "Daily Azure cost of Copilot Studio, Copilot pay-as-you-go and Azure AI services from Cost Management, by service, with each service's total for the timeframe",
-                    "dataStream": {
-                        "id": "datastream-sql",
-                        "dataSourceConfig": {
-                            "version": "2.0",
-                            "sql": "SELECT \"usageDate\" AS \"day\", \"group\" || ' (' || \"currency\" || ')' AS \"service\", SUM(\"cost\") AS \"cost\" FROM \"spend\" GROUP BY 1, 2 ORDER BY 1",
-                            "tables": [
-                                {
-                                    "tableName": "spend",
-                                    "config": {
-                                        "activePluginConfigIds": [
-                                            "{{configId}}"
-                                        ],
-                                        "dataStream": {
-                                            "id": "{{dataStreams.[spend]}}",
-                                            "name": "spend",
-                                            "dataSourceConfig": {
-                                                "groupBy": "ServiceName",
-                                                "scopeOfCosts": "copilot"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "vizSpec": {
-                        "version": "1.0",
-                        "visualization": {
-                            "chartType": "bar",
-                            "encoding": {
-                                "x": {
-                                    "field": "day",
-                                    "type": "temporal",
-                                    "title": "Day"
-                                },
-                                "y": {
-                                    "field": "cost",
-                                    "type": "quantitative",
-                                    "title": "Cost",
-                                    "aggregate": "sum"
-                                },
-                                "series": {
-                                    "field": "service",
-                                    "type": "nominal",
-                                    "title": "Service"
-                                }
-                            },
-                            "style": {
-                                "cartesianStack": "on",
-                                "legendPosition": "right",
-                                "cartesianLegendStyle": "table",
-                                "cartesianLegendStats": [
-                                    "sum"
-                                ],
-                                "cartesianBarBorderRadius": 2,
-                                "cartesianYAxisDecimalPlaces": 2
-                            }
+                    "_type": "tile/text",
+                    "title": "",
+                    "description": "",
+                    "visualisation": {
+                        "config": {
+                            "content": "Capacity and Sustainability",
+                            "fontSize": 20,
+                            "align": "left",
+                            "autoSize": false
                         }
                     }
                 }
@@ -273,7 +984,7 @@
             {
                 "i": "9f452077-0ef4-57e4-a763-87cd074034ad",
                 "x": 0,
-                "y": 5,
+                "y": 19,
                 "w": 2,
                 "h": 3,
                 "moved": false,
@@ -343,7 +1054,7 @@
             {
                 "i": "ac929a02-cbef-4e8c-81ef-6ab6013be8cd",
                 "x": 2,
-                "y": 5,
+                "y": 19,
                 "w": 2,
                 "h": 3,
                 "moved": false,

@@ -1,0 +1,193 @@
+{
+    "name": "agentSessions",
+    "displayName": "Agent Sessions",
+    "description": "Copilot Studio sessions from each environment's conversation transcripts, with agent, outcome, turns and duration (test chats excluded by default)",
+    "tags": [
+        "Agent"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "baseUrl": "{{object.dataverseUrl}}",
+        "endpointPath": "api/data/v9.2/conversationtranscripts",
+        "headers": [
+            {
+                "key": "Accept",
+                "value": "application/json"
+            },
+            {
+                "key": "OData-MaxVersion",
+                "value": "4.0"
+            },
+            {
+                "key": "OData-Version",
+                "value": "4.0"
+            },
+            {
+                "key": "Prefer",
+                "value": "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\",odata.maxpagesize=100"
+            }
+        ],
+        "getArgs": [
+            {
+                "key": "$select",
+                "value": "conversationtranscriptid,conversationstarttime,content,metadata,_bot_conversationtranscriptid_value"
+            },
+            {
+                "key": "$filter",
+                "value": "{{ 'conversationstarttime ge ' + timeframe.start + ' and conversationstarttime le ' + timeframe.end }}"
+            },
+            {
+                "key": "$orderby",
+                "value": "conversationstarttime desc"
+            }
+        ],
+        "postRequestScript": "agentSessions.js",
+        "paging": {
+            "mode": "nextUrl",
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Environment"
+            ]
+        },
+        "dataverseUrl": {
+            "type": "regex",
+            "pattern": "dynamics\\.com"
+        }
+    },
+    "ui": [
+        {
+            "type": "toggle",
+            "name": "includeTestChats",
+            "label": "Include test chats",
+            "defaultValue": false
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth"
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "sessionStart",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "agent",
+            "displayName": "Agent",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "outcome",
+            "displayName": "Outcome",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "Resolved"
+                        ],
+                        "warning": [
+                            "Escalated"
+                        ],
+                        "error": [
+                            "Abandoned"
+                        ],
+                        "unknown": [
+                            "Unengaged"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "outcomeReason",
+            "displayName": "Outcome reason",
+            "shape": "string"
+        },
+        {
+            "name": "sessionType",
+            "displayName": "Session type",
+            "shape": "string"
+        },
+        {
+            "name": "turns",
+            "displayName": "Turns",
+            "shape": "number"
+        },
+        {
+            "name": "sessionStart",
+            "displayName": "Started",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "sessionEnd",
+            "displayName": "Ended",
+            "shape": "date"
+        },
+        {
+            "name": "duration",
+            "displayName": "Duration",
+            "shape": "seconds",
+            "computed": true,
+            "valueExpression": "{{ $['sessionStart'] && $['sessionEnd'] ? (new Date($['sessionEnd']) - new Date($['sessionStart'])) / 1000 : null }}"
+        },
+        {
+            "name": "channel",
+            "displayName": "Channel",
+            "shape": "string"
+        },
+        {
+            "name": "environment",
+            "displayName": "Environment",
+            "shape": "string",
+            "sourceId": "environmentId",
+            "sourceType": "Environment"
+        },
+        {
+            "name": "environmentId",
+            "displayName": "Environment ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "isTest",
+            "displayName": "Test chat",
+            "shape": "boolean",
+            "visible": false
+        },
+        {
+            "name": "agentId",
+            "displayName": "Agent ID",
+            "shape": "guid",
+            "visible": false
+        },
+        {
+            "name": "transcriptId",
+            "displayName": "Transcript ID",
+            "shape": "guid",
+            "role": "id",
+            "visible": false
+        }
+    ]
+}

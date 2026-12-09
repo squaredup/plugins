@@ -1,0 +1,175 @@
+{
+    "name": "wanHistory",
+    "displayName": "WAN History",
+    "description": "ISP latency, packet loss, measured and configured throughput and uptime over time for a WAN connection",
+    "tags": [
+        "Networks"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/isp-metrics/{{ ['last7days', 'last30days'].includes(timeframe.enum) ? '1h' : '5m' }}",
+        "expandInnerObjects": true,
+        "getArgs": [
+            {
+                "key": "beginTimestamp",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "endTimestamp",
+                "value": "{{timeframe.end}}"
+            }
+        ],
+        "headers": [],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "wanHistory.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "WAN"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "avgLatency",
+            "displayName": "Average Latency",
+            "shape": [
+                "milliseconds",
+                {
+                    "decimalPlaces": 0,
+                    "formatDuration": false
+                }
+            ]
+        },
+        {
+            "name": "maxLatency",
+            "displayName": "Maximum Latency",
+            "shape": [
+                "milliseconds",
+                {
+                    "decimalPlaces": 0,
+                    "formatDuration": false
+                }
+            ]
+        },
+        {
+            "name": "packetLoss",
+            "displayName": "Packet Loss",
+            "shape": [
+                "percent",
+                {
+                    "asZeroToOne": false,
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "downtime",
+            "displayName": "Downtime",
+            "shape": "seconds"
+        },
+        {
+            "name": "download_kbps",
+            "displayName": "Download Speed",
+            "shape": [
+                "kilobitspersecond",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "upload_kbps",
+            "displayName": "Upload Speed",
+            "shape": [
+                "kilobitspersecond",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "speedTestAt",
+            "displayName": "Download Speed Tested",
+            "shape": "date"
+        },
+        {
+            "name": "uploadSpeedTestAt",
+            "displayName": "Upload Speed Tested",
+            "shape": "date"
+        },
+        {
+            "name": "configuredDownload_kbps",
+            "displayName": "Configured Download",
+            "shape": [
+                "kilobitspersecond",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "configuredUpload_kbps",
+            "displayName": "Configured Upload",
+            "shape": [
+                "kilobitspersecond",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "uptime",
+            "displayName": "Uptime",
+            "shape": [
+                "percent",
+                {
+                    "asZeroToOne": false,
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "ispName",
+            "displayName": "ISP",
+            "shape": "string"
+        },
+        {
+            "name": "wanKey",
+            "displayName": "WAN Key",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "hostId",
+            "displayName": "Host ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "siteId",
+            "displayName": "Site ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "rowPath": [],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days"
+    ]
+}

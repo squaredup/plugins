@@ -1,0 +1,104 @@
+{
+    "name": "tables",
+    "displayName": "Tables",
+    "description": "Tables in each environment, with the entity set name to use in queries",
+    "tags": [
+        "Tables"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "baseUrl": "{{object.dataverseUrl}}",
+        "endpointPath": "api/data/v9.2/EntityDefinitions",
+        "headers": [
+            {
+                "key": "Accept",
+                "value": "application/json"
+            },
+            {
+                "key": "OData-MaxVersion",
+                "value": "4.0"
+            },
+            {
+                "key": "OData-Version",
+                "value": "4.0"
+            },
+            {
+                "key": "Prefer",
+                "value": "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\""
+            }
+        ],
+        "getArgs": [
+            {
+                "key": "$select",
+                "value": "LogicalName,EntitySetName,DisplayName,IsCustomEntity,IsActivity,OwnershipType"
+            },
+            {
+                "key": "$filter",
+                "value": "IsPrivate eq false"
+            }
+        ],
+        "postRequestScript": "dataverseRows.js",
+        "paging": {
+            "mode": "none"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "equals",
+            "value": "Environment"
+        },
+        "dataverseUrl": {
+            "type": "contains",
+            "value": ".dynamics.com"
+        }
+    },
+    "timeframes": false,
+    "metadata": [
+        {
+            "name": "environment",
+            "displayName": "Environment",
+            "shape": "string",
+            "sourceId": "environmentId",
+            "sourceType": "Environment"
+        },
+        {
+            "name": "environmentId",
+            "displayName": "Environment ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "DisplayName",
+            "displayName": "Table",
+            "shape": "string",
+            "role": "label",
+            "valueExpression": "{{ ($['DisplayName'] && $['DisplayName'].UserLocalizedLabel && $['DisplayName'].UserLocalizedLabel.Label) || $['LogicalName'] }}"
+        },
+        {
+            "name": "LogicalName",
+            "displayName": "Logical name",
+            "shape": "string"
+        },
+        {
+            "name": "EntitySetName",
+            "displayName": "Entity set name",
+            "shape": "string"
+        },
+        {
+            "name": "IsCustomEntity",
+            "displayName": "Custom",
+            "shape": "boolean"
+        },
+        {
+            "name": "IsActivity",
+            "displayName": "Activity",
+            "shape": "boolean"
+        },
+        {
+            "name": "OwnershipType",
+            "displayName": "Ownership",
+            "shape": "string"
+        }
+    ]
+}

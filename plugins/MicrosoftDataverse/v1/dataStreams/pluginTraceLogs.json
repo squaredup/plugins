@@ -1,0 +1,188 @@
+{
+    "name": "pluginTraceLogs",
+    "displayName": "Plug-in Trace Logs",
+    "description": "Plug-in and custom workflow activity runs recorded by Dataverse trace logging, with exceptions and durations (exceptions only by default)",
+    "tags": [
+        "Automation"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "baseUrl": "{{object.dataverseUrl}}",
+        "endpointPath": "api/data/v9.2/plugintracelogs",
+        "headers": [
+            {
+                "key": "Accept",
+                "value": "application/json"
+            },
+            {
+                "key": "OData-MaxVersion",
+                "value": "4.0"
+            },
+            {
+                "key": "OData-Version",
+                "value": "4.0"
+            },
+            {
+                "key": "Prefer",
+                "value": "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\",odata.maxpagesize=500"
+            }
+        ],
+        "getArgs": [
+            {
+                "key": "$select",
+                "value": "plugintracelogid,typename,messagename,primaryentity,exceptiondetails,performanceexecutionstarttime,performanceexecutionduration,depth,mode,operationtype,correlationid,createdon"
+            },
+            {
+                "key": "$filter",
+                "value": "{{ 'createdon ge ' + timeframe.start + ' and createdon le ' + timeframe.end + (String(exceptionsOnly) === 'false' ? '' : ' and exceptiondetails ne null') }}"
+            },
+            {
+                "key": "$orderby",
+                "value": "createdon desc"
+            }
+        ],
+        "postRequestScript": "dataverseRows.js",
+        "paging": {
+            "mode": "nextUrl",
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "equals",
+            "value": "Environment"
+        },
+        "dataverseUrl": {
+            "type": "contains",
+            "value": ".dynamics.com"
+        }
+    },
+    "ui": [
+        {
+            "type": "toggle",
+            "name": "exceptionsOnly",
+            "label": "Exceptions only",
+            "defaultValue": true
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days"
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "createdon",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "environment",
+            "displayName": "Environment",
+            "shape": "string",
+            "sourceId": "environmentId",
+            "sourceType": "Environment"
+        },
+        {
+            "name": "environmentId",
+            "displayName": "Environment ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "typename",
+            "displayName": "Plug-in",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "messagename",
+            "displayName": "Message",
+            "shape": "string"
+        },
+        {
+            "name": "primaryentity",
+            "displayName": "Table",
+            "shape": "string"
+        },
+        {
+            "name": "outcome",
+            "displayName": "Outcome",
+            "computed": true,
+            "valueExpression": "{{ $['exceptiondetails'] ? 'Exception' : 'Succeeded' }}",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "error": [
+                            "Exception"
+                        ],
+                        "success": [
+                            "Succeeded"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "exceptiondetails",
+            "displayName": "Exception",
+            "shape": "string"
+        },
+        {
+            "name": "performanceexecutionduration",
+            "displayName": "Duration",
+            "shape": "milliseconds"
+        },
+        {
+            "name": "performanceexecutionstarttime",
+            "displayName": "Started",
+            "shape": "date"
+        },
+        {
+            "name": "createdon",
+            "displayName": "Created",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "depth",
+            "displayName": "Depth",
+            "shape": "number"
+        },
+        {
+            "name": "mode_label",
+            "displayName": "Mode",
+            "shape": "string"
+        },
+        {
+            "name": "operationtype_label",
+            "displayName": "Operation type",
+            "shape": "string"
+        },
+        {
+            "name": "correlationid",
+            "displayName": "Correlation ID",
+            "shape": "guid",
+            "visible": false
+        },
+        {
+            "name": "plugintracelogid",
+            "displayName": "Trace log ID",
+            "shape": "guid",
+            "role": "id",
+            "visible": false
+        }
+    ]
+}

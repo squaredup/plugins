@@ -33,7 +33,9 @@ If only one version exists, use it without asking.
 
 Ask the user to paste the exported dashboard JSON if not already provided.
 
-**Done when:** valid JSON with `"_type": "layout/grid"` is in hand.
+Check every `tile/data-stream` tile has a `config.vizSpec`. If any still has a classic `config.visualisation` (`data-stream-table`, `data-stream-line-graph` and so on), stop: CI rejects new or changed classic tiles. Ask the user to switch those tiles to SmartViz in the product and export again.
+
+**Done when:** valid JSON with `"_type": "layout/grid"` is in hand, and its data stream tiles use `vizSpec`.
 
 ---
 
@@ -58,6 +60,7 @@ Verify the output — check that:
 - `dashboard.version` is reset to `1` (the script forces this regardless of the pasted-in version)
 - `config.scopes[]` entries with `ids_defaultScopeIds` bindings are removed
 - Perspective tiles: `config.variables`, `config.scope.variable`, `config.scope.scope` are templatized
+- No column in `config.dataStream.metadata` keeps a `drilldown.dashboardId` or a `sourceLookup.configId`. The script turns a dashboard drilldown into `{}` and names each one on stderr. Where the column should open one of the plugin's own dashboards, set `"drilldown": { "pluginDashboardPath": "<path>" }` (see [data-streams.md, Drilldown metadata entry](../build-plugin/references/data-streams.md#drilldown-metadata-entry))
 - The tiles x/y/z positions have not been changed from the pasted dashboard JSON
 
 **Done when:** no hardcoded platform IDs remain in any tile.
@@ -98,7 +101,7 @@ For a perspective dashboard, set `"variables"` to the variable template from sco
 
 For a non-perspective dashboard, leave `"variables": []`.
 
-See [source-example.json](references/source-example.json) and [migrated-example.json](references/migrated-example.json) for a before/after reference.
+See [source-example.json](references/source-example.json) and [migrated-example.json](references/migrated-example.json) for a before/after reference of the normalization. Their tiles predate SmartViz, so don't copy their `visualisation` blocks.
 
 **Done when:** file written.
 

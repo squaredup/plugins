@@ -1,0 +1,77 @@
+{
+    "name": "activeServices",
+    "displayName": "Active Services",
+    "description": "Services that wrote logs in the timeframe, one row per service",
+    "tags": [
+        "Services"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "loki/api/v1/label/{{ encodeURIComponent(dataSource.serviceLabel.trim()) }}/values",
+        "getArgs": [
+            {
+                "key": "query",
+                "value": "{{ (() => { const bs = String.fromCharCode(92); const esc = (v) => v.split('').map((c) => ('.*+?^$()[]{|}' + bs).includes(c) ? bs + c : c).join(''); const ids = (p) => (Array.isArray(p) ? p.flatMap((o) => o.rawId) : []).filter((v) => typeof v === 'string' && v !== ''); const matcher = (l, vals) => vals.length === 1 ? l + '=' + JSON.stringify(vals[0]) : l + '=~' + JSON.stringify(vals.map(esc).join('|')); const hostObjs = typeof host !== 'undefined' && Array.isArray(host) ? host : []; const hostLabel = String(dataSource.hostLabel || '').trim() || hostObjs.flatMap((o) => o.hostLabel || []).find((v) => typeof v === 'string' && v !== '') || 'host'; const hosts = ids(hostObjs); return hosts.length ? '{' + matcher(hostLabel, hosts) + '}' : null; })() }}"
+            },
+            {
+                "key": "start",
+                "value": "{{timeframe.unixStart}}"
+            },
+            {
+                "key": "end",
+                "value": "{{timeframe.unixEnd}}"
+            }
+        ],
+        "headers": [],
+        "postRequestScript": "services.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/lokiError.js"
+        }
+    },
+    "matches": "none",
+    "timeframes": true,
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "name",
+                    "asc"
+                ]
+            ]
+        }
+    },
+    "ui": [
+        {
+            "type": "objects",
+            "name": "host",
+            "label": "Hosts (optional)",
+            "help": "Leave empty for every host.",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Host"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "name",
+            "sourceId": "name",
+            "sourceType": "Service",
+            "drilldown": {
+                "pluginDashboardPath": "service"
+            }
+        },
+        {
+            "name": "name",
+            "displayName": "Service",
+            "shape": "string",
+            "role": "label"
+        }
+    ]
+}
