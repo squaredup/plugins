@@ -60,9 +60,11 @@ Drilldown** perspective, and a **Devices Needing Attention** worklist.
 - **Policy Stats** — compliant/non-compliant/pending device counts per
   policy, with a computed compliance percentage.
 - **Pre-Patch Summary** — a single-row severity breakdown of pending patch
-  operations.
+  operations. Slow on a large estate (see Known limitations).
 - **Pre-Patch Devices** — one row per device with a pending patch; can be
   filtered to a specific device.
+- **Device Packages** — software packages on a device, installed and awaiting
+  install, with severity. One API call per device in scope.
 - **Needs Attention Summary** — a single-row severity breakdown of
   non-compliant devices.
 - **Devices Needing Attention** — one row per non-compliant device with its
@@ -78,6 +80,7 @@ Drilldown** perspective, and a **Devices Needing Attention** worklist.
 | **Automox Device**    | `GET /servers`      | A managed endpoint in the organization.       |
 | **Automox Policy**    | `GET /policies`     | A patch, required-software, or custom policy. |
 | **Automox Device Count** | `GET /servers`   | Devices in one category (for example Connected), or their pending patches, within one 500-device page, used by the Estate Overview and Patch Posture totals. |
+| **Automox Pending Update Count** | `GET /orgs/{id}/packages?awaiting=1` | Updates awaiting install by severity within one 500-row page, used by the Patch Posture severity tiles. |
 
 **Relationships:** each Device is linked to the Policies applied to it (via
 the device's policy status list).
@@ -125,15 +128,19 @@ the device's policy status list).
 - **Count objects cover up to about 20,000 devices** — each 500-device page
   writes about 12 count objects, and a tile scope reads at most 500.
 - **Live device lists stop after 12 seconds** — tables that list devices
-  (Devices with Pending Patches, Devices Needing Attention, and any tile on
+  (Devices with Missing Patches, Devices Needing Attention, and any tile on
   the Devices data stream) show the rows read within 12 seconds and a "The
   request timed out" warning on a large estate. Filter them by Server Group
   ID to see the rest.
-- **Patch Posture severities are read live from the Pre-Patch report** — on
-  a large estate Automox can take longer to build this report than a tile
-  allows, so the severity tiles and the Devices with Pending Patches table
-  may time out. The report isn't imported for the same reason: one page can
-  take longer than the 25 seconds an import request is allowed.
+- **Patch Posture severities count updates awaiting install** — one per
+  device and package, from the organization's package list. This is every
+  update available but not installed, not only those scheduled for the next
+  patch window as in Automox's Pre-Patch report.
+- **The Pre-Patch report is slow on a large estate** — on a 3,000-device
+  estate Automox takes over 30 seconds to answer it at any page size, longer
+  than a tile or an import request allows. The default dashboards don't use
+  it; the Pre-Patch Summary and Pre-Patch Devices streams may time out if you
+  use them on a large estate.
 - **Read-only** — the plugin never creates, modifies, or deletes anything in
   Automox.
 - **Not yet verified against a live tenant** — this plugin was built from

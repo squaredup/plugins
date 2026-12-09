@@ -139,25 +139,39 @@
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Critical",
-                    "description": "",
+                    "title": "Critical Updates",
+                    "description": "Critical-severity updates awaiting install, one per device and package, at the last import",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "timeframe": "none",
                     "dataStream": {
-                        "id": "{{dataStreams.prepatchSummary}}",
-                        "name": "prepatchSummary",
-                        "pluginConfigId": "{{configId}}"
+                        "id": "datastream-properties",
+                        "name": "properties",
+                        "group": {
+                            "by": [],
+                            "aggregate": [
+                                {
+                                    "type": "sum",
+                                    "names": [
+                                        "critical"
+                                    ]
+                                }
+                            ]
+                        }
                     },
                     "visualisation": {
                         "type": "data-stream-scalar",
                         "config": {
                             "data-stream-scalar": {
-                                "value": "prepatch.critical",
+                                "value": "critical_sum",
                                 "comparisonColumn": "none"
                             }
                         }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Pending Update Counts]}}",
+                        "workspace": "{{workspaceId}}"
                     }
                 }
             },
@@ -172,25 +186,39 @@
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "High",
-                    "description": "",
+                    "title": "High Updates",
+                    "description": "High-severity updates awaiting install, one per device and package, at the last import",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "timeframe": "none",
                     "dataStream": {
-                        "id": "{{dataStreams.prepatchSummary}}",
-                        "name": "prepatchSummary",
-                        "pluginConfigId": "{{configId}}"
+                        "id": "datastream-properties",
+                        "name": "properties",
+                        "group": {
+                            "by": [],
+                            "aggregate": [
+                                {
+                                    "type": "sum",
+                                    "names": [
+                                        "high"
+                                    ]
+                                }
+                            ]
+                        }
                     },
                     "visualisation": {
                         "type": "data-stream-scalar",
                         "config": {
                             "data-stream-scalar": {
-                                "value": "prepatch.high",
+                                "value": "high_sum",
                                 "comparisonColumn": "none"
                             }
                         }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Pending Update Counts]}}",
+                        "workspace": "{{workspaceId}}"
                     }
                 }
             },
@@ -205,24 +233,51 @@
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Pending Patch Operations by Severity",
-                    "description": "",
+                    "title": "Updates Awaiting Install by Severity",
+                    "description": "One per device and package, at the last import",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "timeframe": "none",
                     "dataStream": {
-                        "id": "{{dataStreams.prepatchSummary}}",
-                        "name": "prepatchSummary",
-                        "pluginConfigId": "{{configId}}"
+                        "id": "datastream-properties",
+                        "name": "properties",
+                        "group": {
+                            "by": [],
+                            "aggregate": [
+                                {
+                                    "type": "sum",
+                                    "names": [
+                                        "critical",
+                                        "high",
+                                        "medium",
+                                        "low",
+                                        "noKnownCves",
+                                        "otherSeverity"
+                                    ]
+                                }
+                            ]
+                        }
                     },
                     "visualisation": {
                         "type": "data-stream-table",
                         "config": {
                             "data-stream-table": {
-                                "transpose": true
+                                "transpose": true,
+                                "columnOrder": [
+                                    "critical_sum",
+                                    "high_sum",
+                                    "medium_sum",
+                                    "low_sum",
+                                    "noKnownCves_sum",
+                                    "otherSeverity_sum"
+                                ]
                             }
                         }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Pending Update Counts]}}",
+                        "workspace": "{{workspaceId}}"
                     }
                 }
             },
@@ -237,25 +292,24 @@
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Devices with Pending Patches",
-                    "description": "",
+                    "title": "Devices with Missing Patches",
+                    "description": "Read live from the device list; on a large estate filter by Server Group to see every device",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "timeframe": "none",
                     "dataStream": {
-                        "id": "{{dataStreams.prepatchDevices}}",
-                        "name": "prepatchDevices",
+                        "id": "{{dataStreams.devices}}",
+                        "name": "devices",
                         "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "patchStatus": "missing"
+                        },
                         "sort": {
                             "by": [
                                 [
-                                    "os_family",
-                                    "asc"
-                                ],
-                                [
-                                    "name",
-                                    "asc"
+                                    "pending_patches",
+                                    "desc"
                                 ]
                             ]
                         }
@@ -266,19 +320,13 @@
                             "data-stream-table": {
                                 "transpose": false,
                                 "columnOrder": [
-                                    "name",
+                                    "deviceName",
                                     "os_family",
-                                    "group",
+                                    "pending_patches",
                                     "compliant",
                                     "connected",
-                                    "needsReboot",
-                                    "createTime",
-                                    "patchCount",
-                                    "patchNames",
-                                    "patchSeverities"
-                                ],
-                                "hiddenColumns": [
-                                    "id"
+                                    "needs_reboot",
+                                    "last_refresh_time"
                                 ]
                             }
                         }

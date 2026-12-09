@@ -1,0 +1,40 @@
+{
+    "name": "pendingUpdateCounts",
+    "displayName": "Pending Update Counts",
+    "description": "Updates awaiting install by severity for each 500-row page of the organization's package list - imported so dashboards can total an estate too large to read live",
+    "tags": ["Automox", "Compliance"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "visibility": { "type": "hidden" },
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "orgs/{{dataSource.organizationId}}/packages",
+        "getArgs": [
+            { "key": "awaiting", "value": "1" },
+            { "key": "limit", "value": "500" }
+        ],
+        "paging": {
+            "mode": "offset",
+            "pageSize": { "realm": "queryArg", "path": "limit", "value": "500" },
+            "offset": {
+                "mode": "page",
+                "rowCountIn": { "realm": "payloadArraySize", "path": "." },
+                "base": 0
+            },
+            "out": { "realm": "queryArg", "path": "page" }
+        },
+        "postRequestScript": "pendingUpdateCounts.js",
+        "errorHandling": { "type": "script", "script": "errorHandling/automoxRateLimit.js" }
+    },
+    "matches": "none",
+    "metadata": [
+        { "name": "countId", "displayName": "Count ID", "shape": "string", "role": "id" },
+        { "name": "countName", "displayName": "Name", "shape": "string", "role": "label" },
+        { "name": "critical", "displayName": "Critical", "shape": "number" },
+        { "name": "high", "displayName": "High", "shape": "number" },
+        { "name": "medium", "displayName": "Medium", "shape": "number" },
+        { "name": "low", "displayName": "Low", "shape": "number" },
+        { "name": "noKnownCves", "displayName": "No Known CVEs", "shape": "number" },
+        { "name": "otherSeverity", "displayName": "Other", "shape": "number" }
+    ],
+    "timeframes": false
+}
