@@ -30,13 +30,14 @@ When you save, SquaredUp checks it can reach the server and read its version wit
 - **Build agents**: whether each agent is connected, enabled, authorized and up to date, what it is building, its pool and its operating system.
 - **Server health**: the TeamCity server's CPU and memory use, database connections, build queue and agent counts, from its [metrics endpoint](https://www.jetbrains.com/help/teamcity/teamcity-monitoring-and-diagnostics.html#Metrics).
 
-The out-of-the-box dashboards include an **Overview** of the whole server and its **Server Health**, plus a perspective for each **Project**, **Build Configuration** and **Agent**.
+The out-of-the-box dashboards include an **Overview** of the whole server, **Insights** into where builds fail, run slowly or wait for agents, and the server's **Server Health**, plus a perspective for each **Project**, **Build Configuration** and **Agent**.
 
 ## Data streams
 
 - **Build Configuration Status**: one row per build configuration, with the status of its latest finished build. Server-wide, or filtered to selected projects or build configurations.
 - **Builds**: one row per finished build in the timeframe, excluding cancelled builds. Server-wide, or filtered to selected projects, build configurations or agents. Turn on **Include test and build problem counts** to add each build's test results (total, passed, failed, ignored, muted and new failures) and build problems.
 - **Build Counts**: the number of finished builds per hour and status in the timeframe, optionally excluding composite builds. Use it for totals, success rates and builds-per-day charts: it stays fast on busy servers where **Builds** is too large. Server-wide, or filtered to selected projects, build configurations or agents.
+- **Build Statistics**: the number of finished builds and failed builds, total build time and total queue time in the timeframe, for each build configuration or, with **Group by** set to **Agent**, for each agent. Use it to rank build configurations or agents: like **Build Counts**, it stays fast on busy servers. Server-wide, or filtered to selected projects, build configurations or agents.
 - **Running Builds**: builds running now, with percentage complete and elapsed time. Server-wide, or filtered to selected projects, build configurations or agents.
 - **Build Queue**: queued builds, how long they have waited and why. Server-wide, or filtered to selected projects or build configurations.
 - **Agents**: the current status of authorized build agents, optionally including unauthorized agents. Server-wide, or filtered to selected agents.
