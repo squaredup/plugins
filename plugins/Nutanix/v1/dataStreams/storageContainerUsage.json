@@ -1,0 +1,46 @@
+{
+    "name": "storageContainerUsage",
+    "displayName": "Storage Container Usage",
+    "description": "Current used, free and total capacity, data reduction and reclaimable snapshot space for every storage container in one request (Nutanix-managed containers included)",
+    "tags": ["Performance"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "/nutanix/v3/groups",
+        "postBody": {
+            "entity_type": "storage_container",
+            "group_member_count": 500,
+            "group_member_sort_attribute": "container_name",
+            "group_member_sort_order": "ASCENDING",
+            "group_member_attributes": [
+                { "attribute": "container_name" },
+                { "attribute": "cluster" },
+                { "attribute": "cluster_name" },
+                { "attribute": "storage.usage_bytes" },
+                { "attribute": "storage.free_bytes" },
+                { "attribute": "storage.capacity_bytes" },
+                { "attribute": "data_reduction.saving_ratio_ppm" },
+                { "attribute": "data_reduction.saved_bytes" },
+                { "attribute": "storage.snapshot_reclaimable_bytes" }
+            ]
+        },
+        "paging": { "mode": "none" },
+        "postRequestScript": "storageContainerUsage.js"
+    },
+    "matches": "none",
+    "ui": [],
+    "metadata": [
+        { "name": "containerExtId", "displayName": "Storage container ID", "shape": "string", "role": "id", "visible": false },
+        { "name": "containerName", "displayName": "Storage container", "shape": "string", "role": "label", "sourceId": "containerExtId", "sourceType": "Storage Container" },
+        { "name": "clusterExtId", "displayName": "Cluster ID", "shape": "string", "visible": false },
+        { "name": "clusterName", "displayName": "Cluster", "shape": "string" },
+        { "name": "usagePercent", "displayName": "Usage", "shape": ["percent", { "decimalPlaces": 1 }] },
+        { "name": "usedTiB", "displayName": "Used", "shape": "terabytes" },
+        { "name": "freeTiB", "displayName": "Free", "shape": "terabytes" },
+        { "name": "capacityTiB", "displayName": "Capacity", "shape": "terabytes" },
+        { "name": "dataReductionRatio", "displayName": "Data reduction ratio", "shape": ["number", { "decimalPlaces": 2 }] },
+        { "name": "dataReductionSavedTiB", "displayName": "Data reduction savings", "shape": "terabytes" },
+        { "name": "snapshotReclaimableGiB", "displayName": "Snapshot reclaimable", "shape": "gigabytes" }
+    ],
+    "timeframes": false
+}

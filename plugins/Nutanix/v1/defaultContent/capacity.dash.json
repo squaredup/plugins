@@ -1111,75 +1111,52 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Storage Containers",
-                    "description": "Usage, data reduction and reclaimable snapshot space for every storage container at the end of the timeframe, fullest first",
+                    "description": "Usage, data reduction and reclaimable snapshot space for every storage container now, fullest first",
+                    "timeframe": "none",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "{{dataStreams.[storageContainerPerformance]}}",
-                        "name": "storageContainerPerformance",
-                        "pluginConfigId": "{{configId}}",
+                        "id": "datastream-sql",
                         "dataSourceConfig": {
-                            "summary": "latest"
-                        },
-                        "group": {
-                            "by": [
-                                [
-                                    "containerName",
-                                    "uniqueValues"
-                                ]
-                            ],
-                            "aggregate": [
+                            "version": "2.0",
+                            "sql": "SELECT u.\"containerName\", u.\"usagePercent\", u.\"usedTiB\", u.\"capacityTiB\", u.\"dataReductionRatio\", u.\"dataReductionSavedTiB\", u.\"snapshotReclaimableGiB\" FROM \"usage\" u JOIN \"containers\" c ON c.\"extId\" = u.\"containerExtId\" ORDER BY u.\"usagePercent\" DESC NULLS LAST",
+                            "tables": [
                                 {
-                                    "type": "mean",
-                                    "names": [
-                                        "usagePercent"
-                                    ]
+                                    "tableName": "usage",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[storageContainerUsage]}}",
+                                            "name": "storageContainerUsage",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
                                 },
                                 {
-                                    "type": "mean",
-                                    "names": [
-                                        "usedTiB"
-                                    ]
-                                },
-                                {
-                                    "type": "mean",
-                                    "names": [
-                                        "capacityTiB"
-                                    ]
-                                },
-                                {
-                                    "type": "mean",
-                                    "names": [
-                                        "dataReductionRatio"
-                                    ]
-                                },
-                                {
-                                    "type": "mean",
-                                    "names": [
-                                        "dataReductionSavedTiB"
-                                    ]
-                                },
-                                {
-                                    "type": "mean",
-                                    "names": [
-                                        "snapshotReclaimableGiB"
-                                    ]
+                                    "tableName": "containers",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[storageContainers]}}",
+                                            "name": "storageContainers",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
                                 }
                             ]
                         },
-                        "sort": {
-                            "by": [
-                                [
-                                    "usagePercent_mean",
-                                    "desc"
-                                ]
-                            ]
-                        }
-                    },
-                    "scope": {
-                        "scope": "{{scopes.[Nutanix Storage Containers]}}",
-                        "workspace": "{{workspaceId}}"
+                        "metadata": [
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "vizSpec": {
                         "version": "1.0",
@@ -1188,14 +1165,14 @@
                             "encoding": {
                                 "columns": [
                                     {
-                                        "field": "containerName_uniqueValues",
+                                        "field": "containerName",
                                         "title": "Container",
                                         "renderer": {
                                             "type": "text"
                                         }
                                     },
                                     {
-                                        "field": "usagePercent_mean",
+                                        "field": "usagePercent",
                                         "title": "Usage",
                                         "renderer": {
                                             "type": "bar",
@@ -1217,7 +1194,7 @@
                                         }
                                     },
                                     {
-                                        "field": "usedTiB_mean",
+                                        "field": "usedTiB",
                                         "title": "Used",
                                         "renderer": {
                                             "type": "number",
@@ -1227,7 +1204,7 @@
                                         "align": "right"
                                     },
                                     {
-                                        "field": "capacityTiB_mean",
+                                        "field": "capacityTiB",
                                         "title": "Capacity",
                                         "renderer": {
                                             "type": "number",
@@ -1237,7 +1214,7 @@
                                         "align": "right"
                                     },
                                     {
-                                        "field": "dataReductionRatio_mean",
+                                        "field": "dataReductionRatio",
                                         "title": "Data Reduction",
                                         "renderer": {
                                             "type": "number",
@@ -1247,7 +1224,7 @@
                                         "align": "right"
                                     },
                                     {
-                                        "field": "dataReductionSavedTiB_mean",
+                                        "field": "dataReductionSavedTiB",
                                         "title": "Saved",
                                         "renderer": {
                                             "type": "number",
@@ -1257,7 +1234,7 @@
                                         "align": "right"
                                     },
                                     {
-                                        "field": "snapshotReclaimableGiB_mean",
+                                        "field": "snapshotReclaimableGiB",
                                         "title": "Snapshot Reclaimable",
                                         "renderer": {
                                             "type": "number",
@@ -1271,7 +1248,7 @@
                             "style": {
                                 "richTableCellPadding": 6,
                                 "richTableSort": {
-                                    "field": "usagePercent_mean",
+                                    "field": "usagePercent",
                                     "direction": "desc"
                                 }
                             }
