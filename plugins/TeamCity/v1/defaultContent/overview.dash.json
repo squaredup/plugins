@@ -279,7 +279,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Hanging Builds",
-                    "description": "Running builds TeamCity reports as probably hanging (red when any are)",
+                    "description": "Running builds TeamCity reports as probably hanging",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -287,27 +287,29 @@
                         "id": "{{dataStreams.[runningBuilds]}}",
                         "name": "runningBuilds",
                         "pluginConfigId": "{{configId}}",
-                        "sql": "SELECT 'Hanging builds' AS \"label\", COUNT(*) AS \"count\", CASE WHEN COUNT(*) > 0 THEN 'error' ELSE 'success' END AS \"state\" FROM \"dataset\" WHERE COALESCE(CAST(\"running-info.probablyHanging\" AS VARCHAR), 'false') = 'true'"
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "running-info.probablyHanging",
+                                    "operation": "equals",
+                                    "value": "true"
+                                }
+                            ]
+                        }
                     },
                     "timeframe": "none",
                     "vizSpec": {
                         "version": "1.0",
                         "visualization": {
-                            "chartType": "statusGrid",
+                            "chartType": "scalar",
                             "encoding": {
-                                "label": {
-                                    "field": "label",
-                                    "type": "nominal"
-                                },
-                                "status": {
-                                    "field": "state",
-                                    "type": "nominal"
-                                }
+                                "values": []
                             },
                             "style": {
-                                "statusGridColumnsPerRow": 1,
-                                "statusGridPrimaryTemplate": "{{{{raw}}}}{{count}}{{{{/raw}}}}",
-                                "statusGridSecondaryTemplate": "probably hanging"
+                                "scalarRowCount": true,
+                                "scalarLabelPosition": "bottom",
+                                "scalarLabelText": "probably hanging"
                             }
                         }
                     }
