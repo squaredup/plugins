@@ -516,7 +516,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Version Drift",
-                    "description": "AOS, NCC and AHV versions in each cluster. Drift means a cluster differs from the versions most of the estate runs, or its hosts run more than one AHV version",
+                    "description": "AOS, NCC and hypervisor versions in each cluster. Drift means a cluster differs from the versions most of the estate runs, or its hosts run more than one hypervisor version",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -524,7 +524,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", COUNT(DISTINCT \"hypervisorVersion\") AS \"ahvVersions\", STRING_AGG(DISTINCT \"hypervisorVersion\", ', ' ORDER BY \"hypervisorVersion\") AS \"ahv\" FROM \"hosts\" GROUP BY 1), m AS (SELECT MODE(\"aosVersion\") AS \"aos\", MODE(\"nccVersion\") AS \"ncc\" FROM \"clusters\") SELECT CASE WHEN c.\"aosVersion\" IS DISTINCT FROM m.\"aos\" OR c.\"nccVersion\" IS DISTINCT FROM m.\"ncc\" OR h.\"ahvVersions\" > 1 THEN 'Drift' ELSE 'Consistent' END AS \"drift\", c.\"name\" AS \"cluster\", c.\"aosVersion\" AS \"aos\", c.\"nccVersion\" AS \"ncc\", h.\"ahv\", h.\"hosts\", c.\"upgradeStatus\" AS \"upgrade\" FROM \"clusters\" c CROSS JOIN m LEFT JOIN h ON h.\"cluster\" = c.\"name\" ORDER BY \"drift\" DESC, c.\"name\"",
+                            "sql": "WITH h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", COUNT(DISTINCT \"hypervisorVersion\") AS \"hypervisorVersions\", STRING_AGG(DISTINCT \"hypervisorVersion\", ', ' ORDER BY \"hypervisorVersion\") AS \"hypervisor\" FROM \"hosts\" GROUP BY 1), m AS (SELECT MODE(\"aosVersion\") AS \"aos\", MODE(\"nccVersion\") AS \"ncc\" FROM \"clusters\") SELECT CASE WHEN c.\"aosVersion\" IS DISTINCT FROM m.\"aos\" OR c.\"nccVersion\" IS DISTINCT FROM m.\"ncc\" OR h.\"hypervisorVersions\" > 1 THEN 'Drift' ELSE 'Consistent' END AS \"drift\", c.\"name\" AS \"cluster\", c.\"aosVersion\" AS \"aos\", c.\"nccVersion\" AS \"ncc\", h.\"hypervisor\", h.\"hosts\", c.\"upgradeStatus\" AS \"upgrade\" FROM \"clusters\" c CROSS JOIN m LEFT JOIN h ON h.\"cluster\" = c.\"name\" ORDER BY \"drift\" DESC, c.\"name\"",
                             "tables": [
                                 {
                                     "tableName": "clusters",
@@ -615,8 +615,8 @@
                                         }
                                     },
                                     {
-                                        "field": "ahv",
-                                        "title": "AHV",
+                                        "field": "hypervisor",
+                                        "title": "Hypervisor",
                                         "renderer": {
                                             "type": "text"
                                         }

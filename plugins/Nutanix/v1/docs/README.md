@@ -43,12 +43,13 @@ The out-of-the-box dashboards include an estate-wide **Overview**, **Capacity**,
 
 ## Data streams
 
-- **Clusters**: every cluster with its status, AOS version, node and VM counts and resilience.
-- **Hosts**: every host with its hypervisor, hardware, CVM address and status. Can be filtered to clusters.
+- **Prism Central**: the Prism Central the data source connects to, with its version, size and address.
+- **Clusters**: every cluster with its status, full AOS version, node and VM counts and resilience. Can be filtered to clusters.
+- **Hosts**: every host with its hypervisor and version, hardware, CVM address and status. Can be filtered to clusters or hosts.
 - **VMs**: every AHV VM with its power state, sizing, placement, guest OS, IP addresses and categories. Can be filtered to clusters, hosts or categories.
 - **Categories**: every user-defined category (or every category, including system ones) with the number of VMs it is assigned to.
 - **Storage Containers**: every storage container with its capacity, replication factor and data reduction settings. Can be filtered to clusters.
-- **Alerts**: open alerts, or all alerts raised in the timeframe; critical and warning by default, with info alerts as an option. Can be filtered to clusters, hosts, VMs or storage containers.
+- **Alerts**: open alerts, or all alerts raised in the timeframe; critical and warning by default, with info alerts as an option. Each alert shows when it was raised and when Prism Central last updated it. Can be filtered to clusters, hosts, VMs or storage containers.
 - **Alert Count**: how many alerts of one severity are open or were raised in the timeframe, counted by Prism Central in a single request.
 - **VM Count**: how many VMs there are, optionally only those powered on or off and only on some clusters, counted by Prism Central in a single request. Use it for VM counts on busy dashboards: the VMs stream reads a page for every 100 VMs.
 - **Events**: events raised on a cluster, host, VM or storage container in the timeframe, such as recovery points. Prism Central filters these itself, so any timeframe works.
@@ -76,4 +77,5 @@ The out-of-the-box dashboards include an estate-wide **Overview**, **Capacity**,
 - **Capacity runway is a projection**: runway figures draw a straight line through the past 30 days of history. Prism Central takes longer to answer for longer windows (on one production Prism Central, 90 days of cluster statistics took 18 to 20 seconds and 180 days of storage container statistics up to 34), so longer windows time out. A one-off change, such as a large migration, skews them until it ages out of that history.
 - **VMs outside the VM list**: Prism Central's VM statistics include VMs its VM list leaves out, such as the VMs that run Prism Central itself. Top VMs shows them as **Not in VM list**, followed by the start of their ID.
 - **Filtering VMs by category**: Prism Central can't filter its VM list by category, so a tile filtered to a category reads every VM and keeps the matching ones. On large estates these tiles load more slowly than tiles filtered to a cluster.
+- **Imported properties lag behind Prism Central**: properties stored with each object, such as a VM's on the VM perspective, are refreshed when objects are next imported, every 12 hours by default. The Cluster and Host perspectives read their properties and versions live, so they show an upgrade straight away.
 - **Large estates**: VMs are imported 100 at a time, so very large estates (roughly 15,000 VMs or more across everything imported) may not finish importing.

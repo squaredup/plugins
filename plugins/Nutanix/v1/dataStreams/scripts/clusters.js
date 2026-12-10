@@ -5,6 +5,14 @@ const ipv4 = (address) => (address && address.ipv4 && address.ipv4.value) || nul
 // workload, so it is left out rather than shown as an empty cluster.
 const isPrismCentral = (cluster) => ((cluster.config && cluster.config.clusterFunction) || []).includes('PRISM_CENTRAL');
 
+// Before AOS 7.6, buildInfo.version is cut short (7.5 for 7.5.0.5), so the full version is read from
+// fullVersion, e.g. el8.5-release-ganges-7.5.0.5-stable-<commit>.
+const aosVersionOf = (buildInfo) => {
+    const short = buildInfo.version || null;
+    const match = /-(\d+(?:\.\d+)+)-/.exec(buildInfo.fullVersion || '');
+    return match && (!short || match[1].startsWith(short)) ? match[1] : short;
+};
+
 const statusOf = (config, faultTolerance) => {
     if (config.isAvailable === false) {
         return 'Unavailable';
@@ -33,7 +41,7 @@ result = ((data && data.data) || [])
             extId: cluster.extId,
             name: cluster.name,
             status: statusOf(config, faultTolerance),
-            aosVersion: (config.buildInfo && config.buildInfo.version) || null,
+            aosVersion: aosVersionOf(config.buildInfo || {}),
             nccVersion: ((config.clusterSoftwareMap || []).find((software) => software && software.softwareType === 'NCC') || {}).version || null,
             hypervisorTypes: config.hypervisorTypes || [],
             nodeCount: cluster.nodes ? value(cluster.nodes.numberOfNodes) : null,

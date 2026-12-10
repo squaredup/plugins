@@ -677,20 +677,72 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Properties",
-                    "description": "Configuration Prism Central reports for this cluster",
+                    "description": "Configuration and software versions Prism Central reports for this cluster",
                     "timeframe": "none",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "datastream-properties",
-                        "name": "properties",
-                        "pluginConfigId": "{{configId}}"
-                    },
-                    "scope": {
-                        "scope": "{{scopes.[Nutanix Clusters]}}",
-                        "workspace": "{{workspaceId}}",
-                        "variable": "{{variables.[Nutanix Cluster]}}"
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT c.\"name\", c.\"aosVersion\", c.\"nccVersion\", h.\"hypervisors\", c.\"nodeCount\", c.\"redundancyFactor\", c.\"externalAddress\", c.\"fqdn\", c.\"timezone\" FROM \"clusters\" c CROSS JOIN (SELECT STRING_AGG(DISTINCT \"hypervisorVersion\", ', ' ORDER BY \"hypervisorVersion\") AS \"hypervisors\" FROM \"hosts\") h",
+                            "tables": [
+                                {
+                                    "tableName": "clusters",
+                                    "config": {
+                                        "variables": [
+                                            "{{variables.[Nutanix Cluster]}}"
+                                        ],
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[clusters]}}",
+                                            "name": "clusters",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "cluster": {
+                                                    "variable": "{{variables.[Nutanix Cluster]}}",
+                                                    "workspace": "{{workspaceId}}",
+                                                    "scope": "{{scopes.[Nutanix Clusters]}}"
+                                                }
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "hosts",
+                                    "config": {
+                                        "variables": [
+                                            "{{variables.[Nutanix Cluster]}}"
+                                        ],
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[hosts]}}",
+                                            "name": "hosts",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "cluster": {
+                                                    "variable": "{{variables.[Nutanix Cluster]}}",
+                                                    "workspace": "{{workspaceId}}",
+                                                    "scope": "{{scopes.[Nutanix Clusters]}}"
+                                                }
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "variables": [
                         "{{variables.[Nutanix Cluster]}}"
@@ -716,7 +768,14 @@
                                         }
                                     },
                                     {
-                                        "field": "hypervisorTypes",
+                                        "field": "nccVersion",
+                                        "title": "NCC Version",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "hypervisors",
                                         "title": "Hypervisors",
                                         "renderer": {
                                             "type": "text"
@@ -726,14 +785,16 @@
                                         "field": "nodeCount",
                                         "title": "Nodes",
                                         "renderer": {
-                                            "type": "text"
+                                            "type": "number",
+                                            "decimals": 0
                                         }
                                     },
                                     {
                                         "field": "redundancyFactor",
                                         "title": "Redundancy Factor",
                                         "renderer": {
-                                            "type": "text"
+                                            "type": "number",
+                                            "decimals": 0
                                         }
                                     },
                                     {
@@ -1184,7 +1245,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT CASE \"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 'Critical' WHEN 'WARNING' THEN 'Warning' ELSE 'Info' END AS \"severity\", \"title\" AS \"alert\", \"sourceEntityName\" AS \"entity\", \"sourceEntityType\" AS \"entityType\", \"clusterName\" AS \"cluster\", \"creationTime\" AS \"raised\", \"possibleCause\" AS \"cause\", \"message\", \"resolution\", CASE \"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 1 WHEN 'WARNING' THEN 2 ELSE 3 END AS \"rank\" FROM \"alerts\" ORDER BY \"rank\", \"creationTime\" DESC",
+                            "sql": "SELECT CASE \"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 'Critical' WHEN 'WARNING' THEN 'Warning' ELSE 'Info' END AS \"severity\", \"title\" AS \"alert\", \"sourceEntityName\" AS \"entity\", \"sourceEntityType\" AS \"entityType\", \"clusterName\" AS \"cluster\", \"creationTime\" AS \"raised\", \"lastUpdatedTime\" AS \"updated\", \"possibleCause\" AS \"cause\", \"message\", \"resolution\", CASE \"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 1 WHEN 'WARNING' THEN 2 ELSE 3 END AS \"rank\" FROM \"alerts\" ORDER BY \"rank\", \"creationTime\" DESC",
                             "tables": [
                                 {
                                     "tableName": "alerts",
@@ -1215,6 +1276,10 @@
                         "metadata": [
                             {
                                 "name": "raised",
+                                "shape": "date"
+                            },
+                            {
+                                "name": "updated",
                                 "shape": "date"
                             },
                             {
@@ -1258,6 +1323,15 @@
                                             "relative": true
                                         },
                                         "width": 120
+                                    },
+                                    {
+                                        "field": "updated",
+                                        "title": "Last Updated",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        },
+                                        "width": 130
                                     }
                                 ]
                             },

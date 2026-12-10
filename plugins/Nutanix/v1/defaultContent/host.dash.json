@@ -665,20 +665,22 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Properties",
-                    "description": "Hardware and addressing Prism Central reports for this host",
+                    "description": "Hardware, software and addressing Prism Central reports for this host",
                     "timeframe": "none",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "datastream-properties",
-                        "name": "properties",
-                        "pluginConfigId": "{{configId}}"
-                    },
-                    "scope": {
-                        "scope": "{{scopes.[Nutanix Hosts]}}",
-                        "workspace": "{{workspaceId}}",
-                        "variable": "{{variables.[Nutanix Host]}}"
+                        "id": "{{dataStreams.[hosts]}}",
+                        "name": "hosts",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "host": {
+                                "variable": "{{variables.[Nutanix Host]}}",
+                                "workspace": "{{workspaceId}}",
+                                "scope": "{{scopes.[Nutanix Hosts]}}"
+                            }
+                        }
                     },
                     "variables": [
                         "{{variables.[Nutanix Host]}}"
@@ -690,7 +692,7 @@
                             "encoding": {
                                 "columns": [
                                     {
-                                        "field": "name",
+                                        "field": "hostName",
                                         "title": "Name",
                                         "renderer": {
                                             "type": "text"
@@ -704,15 +706,8 @@
                                         }
                                     },
                                     {
-                                        "field": "hypervisorType",
-                                        "title": "Hypervisor",
-                                        "renderer": {
-                                            "type": "text"
-                                        }
-                                    },
-                                    {
                                         "field": "hypervisorVersion",
-                                        "title": "Hypervisor Version",
+                                        "title": "Hypervisor",
                                         "renderer": {
                                             "type": "text"
                                         }
@@ -728,21 +723,25 @@
                                         "field": "cpuSockets",
                                         "title": "Sockets",
                                         "renderer": {
-                                            "type": "text"
+                                            "type": "number",
+                                            "decimals": 0
                                         }
                                     },
                                     {
                                         "field": "cpuCores",
                                         "title": "Cores",
                                         "renderer": {
-                                            "type": "text"
+                                            "type": "number",
+                                            "decimals": 0
                                         }
                                     },
                                     {
                                         "field": "memoryGiB",
-                                        "title": "Memory (GiB)",
+                                        "title": "Memory",
                                         "renderer": {
-                                            "type": "text"
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " GiB"
                                         }
                                     },
                                     {
@@ -807,7 +806,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT CASE \"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 'Critical' WHEN 'WARNING' THEN 'Warning' ELSE 'Info' END AS \"severity\", \"title\" AS \"alert\", \"sourceEntityName\" AS \"entity\", \"sourceEntityType\" AS \"entityType\", \"clusterName\" AS \"cluster\", \"creationTime\" AS \"raised\", \"possibleCause\" AS \"cause\", \"message\", \"resolution\", CASE \"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 1 WHEN 'WARNING' THEN 2 ELSE 3 END AS \"rank\" FROM \"alerts\" ORDER BY \"rank\", \"creationTime\" DESC",
+                            "sql": "SELECT CASE \"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 'Critical' WHEN 'WARNING' THEN 'Warning' ELSE 'Info' END AS \"severity\", \"title\" AS \"alert\", \"sourceEntityName\" AS \"entity\", \"sourceEntityType\" AS \"entityType\", \"clusterName\" AS \"cluster\", \"creationTime\" AS \"raised\", \"lastUpdatedTime\" AS \"updated\", \"possibleCause\" AS \"cause\", \"message\", \"resolution\", CASE \"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 1 WHEN 'WARNING' THEN 2 ELSE 3 END AS \"rank\" FROM \"alerts\" ORDER BY \"rank\", \"creationTime\" DESC",
                             "tables": [
                                 {
                                     "tableName": "alerts",
@@ -838,6 +837,10 @@
                         "metadata": [
                             {
                                 "name": "raised",
+                                "shape": "date"
+                            },
+                            {
+                                "name": "updated",
                                 "shape": "date"
                             },
                             {
@@ -881,6 +884,15 @@
                                             "relative": true
                                         },
                                         "width": 120
+                                    },
+                                    {
+                                        "field": "updated",
+                                        "title": "Last Updated",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        },
+                                        "width": 130
                                     }
                                 ]
                             },
