@@ -31,21 +31,16 @@ const toMajorUnits = (v) => (v == null || v === '' || isNaN(Number(v)) ? null : 
 
 // Friendly labels are set here rather than with a column formatExpression: a formatExpression
 // reads the raw column, which a tile's group renames, so grouped tiles lost every label.
-const PRODUCT_LABELS = {
-    chat: 'Chat',
-    chat_cowork_unified: 'Chat and Cowork',
-    claude_code: 'Claude Code',
-    claude_console: 'Claude Console',
-    claude_design: 'Claude Design',
-    claude_in_chrome: 'Claude in Chrome',
-    claude_tag: 'Claude in Slack',
-    cowork: 'Cowork',
-    managed_agents_api: 'Managed Agents',
-    message_batches_api: 'Message Batches API',
-    messages_api: 'Messages API',
-    office_agent: 'Claude in Office'
-};
-const productLabel = (p) => (p == null ? null : PRODUCT_LABELS[p] || p);
+// Product codes are turned into labels by formatting rather than a lookup table, so new
+// products need no change: claude_code → Claude Code, claude_in_chrome → Claude in Chrome,
+// messages_api → Messages API.
+const productLabel = (p) =>
+    p == null
+        ? null
+        : String(p)
+              .split('_')
+              .map((w) => (w === 'api' ? 'API' : w === 'in' ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+              .join(' ');
 const COST_TYPE_LABELS = { tokens: 'Tokens', web_search: 'Web search', code_execution: 'Code execution', session_usage: 'Session usage' };
 const TOKEN_TYPE_LABELS = {
     uncached_input_tokens: 'Input',
