@@ -10,10 +10,13 @@ const groups = (data && data.group_results) || [];
 const entities = groups.flatMap((group) => group.entity_results || []);
 
 result = entities.map((entity) => {
+    // Values come newest first. With a days-ago window, the newest value in it is the snapshot.
     const attributes = {};
+    const times = {};
     for (const attribute of entity.data || []) {
         const latest = (attribute.values || [])[0];
         attributes[attribute.name] = latest && latest.values && latest.values.length ? latest.values[0] : null;
+        times[attribute.name] = latest ? latest.time : null;
     }
     const number = (name, convert) => {
         const v = attributes[name];
@@ -23,7 +26,10 @@ result = entities.map((entity) => {
     const cluster = attributes.cluster_name;
     const usedTiB = number('storage.usage_bytes', toTiB);
     const capacityTiB = number('storage.capacity_bytes', toTiB);
+    const sampled = times['storage.usage_bytes'];
     return {
+        // When the usage value was recorded (microseconds since the epoch).
+        timestamp: typeof sampled === 'number' ? new Date(sampled / 1000).toISOString() : null,
         containerExtId: entity.entity_id,
         // Matches the imported object's label, which carries the cluster because names such as
         // "default" repeat across clusters.

@@ -1,7 +1,7 @@
 {
     "name": "storageContainerUsage",
     "displayName": "Storage Container Usage",
-    "description": "Current used, free and total capacity, data reduction and reclaimable snapshot space for every storage container in one request (Nutanix-managed containers included)",
+    "description": "Used, free and total capacity, data reduction and reclaimable snapshot space for every storage container in one request, now or a set number of days ago (Nutanix-managed containers included)",
     "tags": ["Performance"],
     "baseDataSourceName": "httpRequestUnscoped",
     "config": {
@@ -22,14 +22,26 @@
                 { "attribute": "data_reduction.saving_ratio_ppm" },
                 { "attribute": "data_reduction.saved_bytes" },
                 { "attribute": "storage.snapshot_reclaimable_bytes" }
-            ]
+            ],
+            "interval_end_ms": "{{ (Number(daysAgo) > 0) ? Date.now() - Number(daysAgo) * 86400000 : undefined }}",
+            "interval_start_ms": "{{ (Number(daysAgo) > 0) ? Date.now() - (Number(daysAgo) + 1) * 86400000 : undefined }}",
+            "downsampling_interval": "{{ (Number(daysAgo) > 0) ? 86400 : undefined }}"
         },
         "paging": { "mode": "none" },
         "postRequestScript": "storageContainerUsage.js"
     },
     "matches": "none",
-    "ui": [],
+    "ui": [
+        {
+            "type": "number",
+            "name": "daysAgo",
+            "label": "Days ago",
+            "defaultValue": 0,
+            "help": "Reads the values as they were this many days ago instead of now, so a SQL tile can compare snapshots to work out growth"
+        }
+    ],
     "metadata": [
+        { "name": "timestamp", "displayName": "Time", "shape": "date", "role": "timestamp" },
         { "name": "containerExtId", "displayName": "Storage container ID", "shape": "string", "role": "id", "visible": false },
         { "name": "containerName", "displayName": "Storage container", "shape": "string", "role": "label", "sourceId": "containerExtId", "sourceType": "Storage Container" },
         { "name": "clusterExtId", "displayName": "Cluster ID", "shape": "string", "visible": false },
