@@ -1,20 +1,30 @@
 const value = (v) => (v === undefined ? null : v);
 
+// Prism Central keeps AHV and ESXi VMs in separate lists with different shapes. This stream reads
+// every page of the AHV list, then every page of the ESXi list, by setting the next page's URL
+// itself (nextUrl paging). The ESXi request keeps this request's filters.
+const PAGE_SIZE = 100;
+const AHV_PATH = '/vmm/v4.0/ahv/config/vms';
+const ESXI_PATH = '/vmm/v4.0/esxi/config/vms';
+const isEsxi = url.pathname.endsWith(ESXI_PATH);
+const ESXI_SELECT = 'extId,name,powerState,cluster/extId,host/extId,numCpus,numCoresPerSocket,memorySizeBytes,disks,nutanixGuestTools,guestOsName,categories,description';
+
 const ipAddressesOf = (nics) => {
     const addresses = new Set();
+    const add = (address) => {
+        if (address && address.value) {
+            addresses.add(address.value);
+        }
+    };
     for (const nic of nics || []) {
         // v4.1 and later name these nicNetworkInfo; Prism Central 7.5 returns both.
         const info = nic.networkInfo || nic.nicNetworkInfo || {};
+        // AHV
         const ipv4Info = info.ipv4Info || {};
-        for (const learned of ipv4Info.learnedIpAddresses || []) {
-            if (learned && learned.value) {
-                addresses.add(learned.value);
-            }
-        }
-        const configured = info.ipv4Config && info.ipv4Config.ipAddress;
-        if (configured && configured.value) {
-            addresses.add(configured.value);
-        }
+        (ipv4Info.learnedIpAddresses || []).forEach(add);
+        add(info.ipv4Config && info.ipv4Config.ipAddress);
+        // ESXi
+        ((info.ipAddressInfo || {}).ipv4Addresses || []).forEach(add);
     }
     return [...addresses];
 };
@@ -26,6 +36,7 @@ const diskCapacityOf = (disks) =>
         return typeof size === 'number' ? total + size : total;
     }, 0);
 
+// Nutanix Guest Tools: guestTools on AHV, nutanixGuestTools on ESXi. VMware Tools aren't reported.
 const guestToolsStatusOf = (guestTools) => {
     if (!guestTools || !guestTools.isInstalled) {
         return 'Not installed';
@@ -39,28 +50,35 @@ const selectedCategories = new Set(((context.config || {}).category || []).map((
 const categoryIdsOf = (vm) => (vm.categories || []).map((c) => c && c.extId).filter(Boolean);
 const inSelectedCategory = (vm) => selectedCategories.size === 0 || categoryIdsOf(vm).some((id) => selectedCategories.has(id));
 
-result = ((data && data.data) || []).filter(inSelectedCategory).map((vm) => {
-    const guestTools = vm.guestTools || {};
-    const sockets = vm.numSockets || 1;
+const vms = (data && data.data) || [];
+
+result = vms.filter(inSelectedCategory).map((vm) => {
+    const guestTools = (isEsxi ? vm.nutanixGuestTools : vm.guestTools) || {};
     const coresPerSocket = vm.numCoresPerSocket || 1;
+    // ESXi gives the total vCPU count; AHV gives sockets.
+    const vCpus = isEsxi ? value(vm.numCpus) : (vm.numSockets || 1) * coresPerSocket;
+    const numSockets = isEsxi ? (typeof vm.numCpus === 'number' ? vm.numCpus / coresPerSocket : null) : value(vm.numSockets);
 
     return {
         extId: vm.extId,
         name: vm.name,
         powerState: vm.powerState || null,
+        hypervisorType: isEsxi ? 'ESX' : 'AHV',
         // clusterName and hostName come from the imported objects; emitting them here would replace
         // the lookup.
         clusterExtId: (vm.cluster && vm.cluster.extId) || null,
         hostExtId: (vm.host && vm.host.extId) || null,
-        vCpus: sockets * coresPerSocket,
-        numSockets: value(vm.numSockets),
+        vCpus,
+        numSockets,
         numCoresPerSocket: value(vm.numCoresPerSocket),
         memoryGiB: typeof vm.memorySizeBytes === 'number' ? vm.memorySizeBytes / 1073741824 : null,
         diskCapacityGiB: diskCapacityOf(vm.disks) / 1073741824,
         diskCount: (vm.disks || []).filter((disk) => disk.backingInfo && typeof disk.backingInfo.diskSizeBytes === 'number').length,
-        guestOs: guestTools.guestOsVersion || null,
-        guestTools: guestToolsStatusOf(vm.guestTools),
+        // ESXi reports the guest OS from VMware Tools; AHV only through Nutanix Guest Tools.
+        guestOs: (isEsxi && vm.guestOsName) || guestTools.guestOsVersion || null,
+        guestTools: guestToolsStatusOf(isEsxi ? vm.nutanixGuestTools : vm.guestTools),
         ipAddresses: ipAddressesOf(vm.nics),
+        // The rest exist on AHV only.
         machineType: vm.machineType || null,
         // UNPROTECTED, PD_PROTECTED (a protection domain) or RULE_PROTECTED (a protection policy).
         protectionType: vm.protectionType || null,
@@ -70,3 +88,22 @@ result = ((data && data.data) || []).filter(inSelectedCategory).map((vm) => {
         createTime: vm.createTime || null
     };
 });
+
+// Next page of this list, else the first ESXi page, else done.
+const page = Number(url.searchParams.get('$page') || 0);
+const total = data && data.metadata && data.metadata.totalAvailableResults;
+const morePages = typeof total === 'number' ? (page + 1) * PAGE_SIZE < total : vms.length === PAGE_SIZE;
+if (morePages) {
+    const next = new URL(url.toString());
+    next.searchParams.set('$page', String(page + 1));
+    pagingContext = next.toString();
+} else if (!isEsxi && url.pathname.endsWith(AHV_PATH)) {
+    const next = new URL(url.toString());
+    next.pathname = next.pathname.slice(0, -AHV_PATH.length) + ESXI_PATH;
+    next.searchParams.set('$page', '0');
+    const withNics = (url.searchParams.get('$select') || '').split(',').includes('nics');
+    next.searchParams.set('$select', ESXI_SELECT + (withNics ? ',nics' : ''));
+    pagingContext = next.toString();
+} else {
+    pagingContext = undefined;
+}

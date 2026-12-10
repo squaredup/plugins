@@ -20,7 +20,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Protected VMs",
-                    "description": "VMs covered by a protection policy or protection domain, out of every VM",
+                    "description": "VMs covered by a protection policy or protection domain, out of every AHV VM. Prism Central doesn't report protection for ESXi VMs",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -28,7 +28,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) AS \"total\", 100.0 * COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\"",
+                            "sql": "SELECT COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) AS \"total\", 100.0 * COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV'",
                             "tables": [
                                 {
                                     "tableName": "vms",
@@ -366,7 +366,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Protection by Cluster",
-                    "description": "Protected and unprotected VMs in each cluster",
+                    "description": "Protected and unprotected VMs in each AHV cluster",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -374,7 +374,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT \"clusterName\" AS \"cluster\", COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) FILTER (WHERE NOT (\"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) OR \"protectionType\" IS NULL) AS \"unprotected\" FROM \"vms\" GROUP BY 1 ORDER BY 1",
+                            "sql": "SELECT \"clusterName\" AS \"cluster\", COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) FILTER (WHERE NOT (\"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) OR \"protectionType\" IS NULL) AS \"unprotected\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' GROUP BY 1 ORDER BY 1",
                             "tables": [
                                 {
                                     "tableName": "vms",
@@ -730,7 +730,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Largest Unprotected VMs",
-                    "description": "Powered-on VMs with no protection policy or protection domain, largest disk first",
+                    "description": "Powered-on AHV VMs with no protection policy or protection domain, largest disk first",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -738,7 +738,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' AND NOT (\"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
+                            "sql": "SELECT \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' AND \"powerState[Expanded].rawState\" = 'ON' AND NOT (\"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
                             "tables": [
                                 {
                                     "tableName": "vms",

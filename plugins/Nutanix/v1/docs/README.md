@@ -46,7 +46,7 @@ The out-of-the-box dashboards include an estate-wide **Overview**, **Capacity**,
 - **Prism Central**: the Prism Central the data source connects to, with its version, size and address.
 - **Clusters**: every cluster with its status, full AOS version, node and VM counts and resilience. Can be filtered to clusters.
 - **Hosts**: every host with its hypervisor and version, hardware, CVM address and status. Can be filtered to clusters or hosts.
-- **VMs**: every AHV VM with its power state, sizing, placement, guest OS, IP addresses and categories. Can be filtered to clusters, hosts or categories.
+- **VMs**: every VM, on AHV and ESXi clusters, with its hypervisor, power state, sizing, placement, guest OS, IP addresses and categories. Can be filtered to clusters, hosts or categories.
 - **Categories**: every user-defined category (or every category, including system ones) with the number of VMs it is assigned to.
 - **Storage Containers**: every storage container with its capacity, replication factor and data reduction settings. Can be filtered to clusters.
 - **Alerts**: open alerts, or all alerts raised in the timeframe; critical and warning by default, with info alerts as an option. Each alert shows when it was raised and when Prism Central last updated it. Can be filtered to clusters, hosts, VMs or storage containers.
@@ -63,7 +63,7 @@ The out-of-the-box dashboards include an estate-wide **Overview**, **Capacity**,
 | --- | --- | --- |
 | **Cluster** | `GET /api/clustermgmt/v4.0/config/clusters` | A Nutanix cluster registered to Prism Central. Prism Central's own entry is left out. |
 | **Host** | `GET /api/clustermgmt/v4.0/config/hosts` | A node in a cluster. |
-| **VM** | `GET /api/vmm/v4.0/ahv/config/vms` | An AHV virtual machine. |
+| **VM** | `GET /api/vmm/v4.0/ahv/config/vms`, then `GET /api/vmm/v4.0/esxi/config/vms` | A virtual machine on an AHV or ESXi cluster. |
 | **Storage Container** | `GET /api/clustermgmt/v4.0/config/storage-containers` | A storage container. Nutanix-managed system containers are left out. |
 | **Category** | `GET /api/prism/v4.0/config/categories` | A user-defined category, named **Key: Value**. System categories are left out. |
 
@@ -71,7 +71,8 @@ The out-of-the-box dashboards include an estate-wide **Overview**, **Capacity**,
 
 ## Known limitations
 
-- **Prism Central pc.2024.3 or later (including 7.x), AHV only**: the plugin uses the v4 APIs, so older Prism Central versions aren't supported. VMs on ESXi clusters aren't imported.
+- **Prism Central pc.2024.3 or later (including 7.x)**: the plugin uses the v4 APIs, so older Prism Central versions aren't supported.
+- **ESXi clusters**: Prism Central reports less about ESXi VMs than AHV VMs. They have no machine type, protection or creation time, and their performance has no guest memory or disk usage. Protection tiles count AHV VMs only. Guest tools means Nutanix Guest Tools, not VMware Tools. Every VM list, count and Top VMs request also reads the ESXi list, which is one extra request even when there are no ESXi clusters.
 - **Rate limits**: Prism Central limits API requests by its size. The VM and alert APIs allow as few as 2 requests a second on small deployments, so dashboards with many per-object tiles can load slowly.
 - **Per-object performance requests**: cluster, host, storage container and VM performance are fetched with one request per object. Scope those tiles to the objects you need rather than to every host or VM.
 - **Capacity runway is a projection**: runway figures draw a straight line through the past 30 days of history. Prism Central takes longer to answer for longer windows (on one production Prism Central, 90 days of cluster statistics took 18 to 20 seconds and 180 days of storage container statistics up to 34), so longer windows time out. A one-off change, such as a large migration, skews them until it ages out of that history.

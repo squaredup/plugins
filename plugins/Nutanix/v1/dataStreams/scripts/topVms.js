@@ -13,7 +13,7 @@ const metrics = {
     bandwidthKBps: ['controllerIoBandwidthKbps', same]
 };
 
-result = ((data && data.data) || []).map((vm) => {
+const rows = ((data && data.data) || []).map((vm) => {
     const tuples = (vm.stats || []).filter(Boolean);
     // vmName and clusterName are filled in by the platform from the imported objects. A key emitted
     // here, even as null, would take the place of that lookup.
@@ -27,3 +27,29 @@ result = ((data && data.data) || []).map((vm) => {
     }
     return row;
 });
+
+// AHV and ESXi VM stats are separate lists. The AHV request returns no rows; it passes its rows on
+// in the URL fragment of the ESXi request (nextUrl paging), whose page merges both lists and keeps
+// the top ones, so a tile gets the busiest VMs of either kind.
+const AHV_PATH = '/vmm/v4.0/ahv/stats/vms';
+const ESXI_PATH = '/vmm/v4.0/esxi/stats/vms';
+
+if (url.pathname.endsWith(AHV_PATH)) {
+    const next = new URL(url.toString());
+    next.pathname = next.pathname.slice(0, -AHV_PATH.length) + ESXI_PATH;
+    next.hash = 'ahvRows=' + encodeURIComponent(JSON.stringify(rows));
+    result = [];
+    pagingContext = next.toString();
+} else {
+    const hash = /ahvRows=(.*)$/.exec(url.hash);
+    const ahvRows = hash ? JSON.parse(decodeURIComponent(hash[1])) : [];
+    // The request is ordered by one metric ($orderby=stats/<metric> desc); rank the merged rows by it.
+    const orderBy = (/stats\/(\w+)/.exec(url.searchParams.get('$orderby') || '') || [])[1];
+    const rankColumn = (Object.entries(metrics).find(([, [metric]]) => metric === orderBy) || ['cpuUsagePercent'])[0];
+    const limit = Number(url.searchParams.get('$limit')) || 10;
+    result = ahvRows
+        .concat(rows)
+        .sort((a, b) => (typeof b[rankColumn] === 'number' ? b[rankColumn] : -Infinity) - (typeof a[rankColumn] === 'number' ? a[rankColumn] : -Infinity))
+        .slice(0, limit);
+    pagingContext = undefined;
+}
