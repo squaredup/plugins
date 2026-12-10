@@ -336,7 +336,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Categories and Their VMs",
-                    "description": "Each category with its VMs' size, protection and open critical and warning alerts. A VM counts towards every category it carries",
+                    "description": "Each category with its VMs' size and protection, most VMs first. A VM counts towards every category it carries",
                     "timeframe": "none",
                     "activePluginConfigIds": [
                         "{{configId}}"
@@ -345,7 +345,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), al AS (SELECT \"sourceEntityExtId\" AS \"vm\", COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'CRITICAL') AS \"crit\", COUNT(*) AS \"open\" FROM \"alerts\" GROUP BY 1), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COALESCE(SUM(al.\"crit\"), 0) AS \"critical\", COALESCE(SUM(al.\"open\"), 0) AS \"alerts\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" LEFT JOIN al ON al.\"vm\" = vc.\"vm\" GROUP BY ALL) SELECT CASE WHEN \"critical\" > 0 THEN 'error' WHEN \"alerts\" > 0 THEN 'warning' ELSE 'success' END AS \"state\", \"category\", \"categoryId\", \"key\", \"value\", \"vms\", \"on\", \"vCpus\", ROUND(\"memory\") AS \"memory\", ROUND(\"disk\" / 1024, 1) AS \"disk\", \"protected\", \"alerts\" FROM t ORDER BY \"critical\" > 0 DESC, \"alerts\" > 0 DESC, \"vms\" DESC, \"category\"",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" GROUP BY ALL) SELECT \"category\", \"categoryId\", \"key\", \"value\", \"vms\", \"on\", \"vCpus\", ROUND(\"memory\") AS \"memory\", ROUND(\"disk\" / 1024, 1) AS \"disk\", \"protected\" FROM t ORDER BY \"vms\" DESC, \"category\"",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -396,24 +396,6 @@
                                         },
                                         "timeframe": "none"
                                     }
-                                },
-                                {
-                                    "tableName": "alerts",
-                                    "config": {
-                                        "activePluginConfigIds": [
-                                            "{{configId}}"
-                                        ],
-                                        "dataStream": {
-                                            "id": "{{dataStreams.[alerts]}}",
-                                            "name": "alerts",
-                                            "pluginConfigId": "{{configId}}",
-                                            "dataSourceConfig": {
-                                                "status": "open",
-                                                "severity": "important"
-                                            }
-                                        },
-                                        "timeframe": "none"
-                                    }
                                 }
                             ]
                         },
@@ -448,16 +430,6 @@
                             "chartType": "richTable",
                             "encoding": {
                                 "columns": [
-                                    {
-                                        "field": "state",
-                                        "title": "",
-                                        "renderer": {
-                                            "type": "status",
-                                            "showLabel": false
-                                        },
-                                        "width": 50,
-                                        "align": "center"
-                                    },
                                     {
                                         "field": "key",
                                         "title": "Key",
@@ -534,16 +506,6 @@
                                         },
                                         "align": "right",
                                         "width": 100
-                                    },
-                                    {
-                                        "field": "alerts",
-                                        "title": "Open Alerts",
-                                        "renderer": {
-                                            "type": "number",
-                                            "decimals": 0
-                                        },
-                                        "align": "right",
-                                        "width": 110
                                     }
                                 ]
                             },
@@ -692,7 +654,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), al AS (SELECT \"sourceEntityExtId\" AS \"vm\", COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'CRITICAL') AS \"crit\", COUNT(*) AS \"open\" FROM \"alerts\" GROUP BY 1), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COALESCE(SUM(al.\"crit\"), 0) AS \"critical\", COALESCE(SUM(al.\"open\"), 0) AS \"alerts\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" LEFT JOIN al ON al.\"vm\" = vc.\"vm\" GROUP BY ALL) SELECT \"category\", ROUND(\"memory\") AS \"memory\" FROM t WHERE \"memory\" > 0 ORDER BY \"memory\" DESC LIMIT 10",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" GROUP BY ALL) SELECT \"category\", ROUND(\"memory\") AS \"memory\" FROM t WHERE \"memory\" > 0 ORDER BY \"memory\" DESC LIMIT 10",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -739,24 +701,6 @@
                                             "dataSourceConfig": {
                                                 "addresses": "exclude",
                                                 "pages": "odd"
-                                            }
-                                        },
-                                        "timeframe": "none"
-                                    }
-                                },
-                                {
-                                    "tableName": "alerts",
-                                    "config": {
-                                        "activePluginConfigIds": [
-                                            "{{configId}}"
-                                        ],
-                                        "dataStream": {
-                                            "id": "{{dataStreams.[alerts]}}",
-                                            "name": "alerts",
-                                            "pluginConfigId": "{{configId}}",
-                                            "dataSourceConfig": {
-                                                "status": "open",
-                                                "severity": "important"
                                             }
                                         },
                                         "timeframe": "none"

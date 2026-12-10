@@ -92,7 +92,13 @@ const healthOf = (score) => {
     return score > 24 ? 'Warning' : 'Critical';
 };
 
+// ESXi clusters return no memory byte counts. Every metric key is still written (as null) so the
+// columns exist: a SQL tile only gets the columns its rows contain, and Capacity Runway's query
+// failed with "column not found" on a Prism Central with only ESXi clusters.
+const noMetrics = Object.fromEntries(Object.keys(metrics).map((column) => [column, null]));
+
 result = rows.map((row) => ({
+    ...noMetrics,
     ...row,
     // Some clusters never return overallMemoryUsageBytes; usage percent times capacity stands in.
     memoryUsedGiB:
