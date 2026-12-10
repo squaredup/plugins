@@ -50,6 +50,8 @@ The out-of-the-box dashboards include an **Overview** of the whole server, plus 
 | **Build Configuration** | `/app/rest/buildTypes` | A build configuration. Named with its full project path, e.g. `Backend / Services / Build`. |
 | **Agent** | `/app/rest/agents` | An authorized build agent, connected or not. |
 
+To help link TeamCity to other data sources, **Build Configuration** objects have the source repositories they build, and **Project** objects have the repositories of their build configurations. Each is stored twice: as the repository path, e.g. `my-org/my-repo`, in **repositories**, and as its web address, e.g. `https://github.com/my-org/my-repo`, in **repositoryUrls**. **Agent** objects have the names of the machine they run on in **hostname**, and its IP address in **ipAddress**. Both need the **View agent details** permission.
+
 Objects are imported every 12 hours. Build results, the queue and agent status are always read live, so they are not affected by the import schedule.
 
 ## Known limitations
