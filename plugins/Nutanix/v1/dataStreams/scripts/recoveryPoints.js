@@ -29,7 +29,7 @@ const now = Date.now();
 const recoveryPoints = (data && data.data) || [];
 
 // A recovery point can hold several VMs (a consistency group); each gets its own row.
-result = recoveryPoints.flatMap((rp) => {
+const toRows = (rp) => {
     const created = Date.parse(rp.creationTime);
     const expires = Date.parse(rp.expirationTime);
     const clusterIds = (rp.sourceLocation && rp.sourceLocation.clusterExtIds) || [];
@@ -50,12 +50,23 @@ result = recoveryPoints.flatMap((rp) => {
         status: rp.status || null,
         vmCategories: vmRp.vmCategories || []
     }));
-});
+};
+
+result = recoveryPoints.flatMap(toRows);
 
 // With "even" or "odd" pages the stream reads every other page, so a SQL tile can read both halves at
 // once and union them.
 const pages = (context.config || {}).pages;
 const step = pages === 'even' || pages === 'odd' ? 2 : 1;
+
+// A SQL tile returns nothing at all, without an error, when one of its tables has no rows. A Prism Central
+// with 100 or fewer items leaves the odd half empty, which would blank every tile that reads it, so an
+// empty page of an even or odd read returns one row instead, with every column (the SQL engine takes a
+// table's columns from its rows, and a union needs the same columns) and no ID. The dashboards' SQL drops it.
+if (step === 2 && result.length === 0) {
+    result = [Object.fromEntries(Object.keys(toRows({ vmRecoveryPoints: [{}] })[0]).map((key) => [key, null]))];
+}
+
 const page = Number(url.searchParams.get('$page') || 0);
 const total = data && data.metadata && data.metadata.totalAvailableResults;
 const morePages = typeof total === 'number' ? (page + step) * PAGE_SIZE < total : recoveryPoints.length === PAGE_SIZE;

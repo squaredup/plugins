@@ -53,7 +53,7 @@ const inSelectedCategory = (vm) => selectedCategories.size === 0 || categoryIdsO
 
 const vms = (data && data.data) || [];
 
-result = vms.filter(inSelectedCategory).map((vm) => {
+const toRow = (vm) => {
     const guestTools = (isEsxi ? vm.nutanixGuestTools : vm.guestTools) || {};
     const coresPerSocket = vm.numCoresPerSocket || 1;
     // ESXi gives the total vCPU count; AHV gives sockets.
@@ -88,13 +88,24 @@ result = vms.filter(inSelectedCategory).map((vm) => {
         description: vm.description || null,
         createTime: vm.createTime || null
     };
-});
+};
+
+result = vms.filter(inSelectedCategory).map(toRow);
 
 // Next page of this list, else the first ESXi page, else done. With "even" or "odd" pages the stream
 // reads every other page, so a SQL tile can read both halves at once and union them. Each list is read
 // the same way: the odd half starts the ESXi list at page 1.
 const pages = (context.config || {}).pages;
 const step = pages === 'even' || pages === 'odd' ? 2 : 1;
+
+// A SQL tile returns nothing at all, without an error, when one of its tables has no rows. A Prism Central
+// with 100 or fewer items leaves the odd half empty, which would blank every tile that reads it, so an
+// empty page of an even or odd read returns one row instead, with every column (the SQL engine takes a
+// table's columns from its rows, and a union needs the same columns) and no ID. The dashboards' SQL drops it.
+if (step === 2 && result.length === 0) {
+    result = [Object.fromEntries(Object.keys(toRow({})).map((key) => [key, null]))];
+}
+
 const page = Number(url.searchParams.get('$page') || 0);
 const total = data && data.metadata && data.metadata.totalAvailableResults;
 const morePages = typeof total === 'number' ? (page + step) * PAGE_SIZE < total : vms.length === PAGE_SIZE;
