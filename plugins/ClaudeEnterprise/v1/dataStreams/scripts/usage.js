@@ -1,0 +1,93 @@
+// Usage rows arrive one per time bucket and group-by combination, with the dimensions in `group`.
+//
+// The API caps each request at 31 days, so longer timeframes are read as consecutive windows.
+// Each window's pages come first (the API's next_page cursor, with has_more marking the last
+// page); then the next window's URL is handed to the platform as the next page, until the end of
+// the timeframe or now. A cursor only works with the query that issued it, so it is dropped
+// when the window moves on.
+// The stream's paging.in path is never used as a URL: this script always sets pagingContext.
+const WINDOW = 31 * 86400000;
+const nextRequest = (() => {
+    const current = new URL(url.href);
+    if (data?.has_more && data?.next_page) {
+        current.searchParams.set('page', data.next_page);
+        return current.href;
+    }
+    const windowEnd = Date.parse(current.searchParams.get('ending_at'));
+    const limit = Math.min(Date.parse(context.timeframe.end), Date.now());
+    // Data lands hours after use, so a gap of under an hour at the end isn't worth a request
+    if (!(limit - windowEnd > 3600000)) {
+        return undefined;
+    }
+    current.searchParams.delete('page');
+    current.searchParams.set('starting_at', new Date(windowEnd).toISOString());
+    current.searchParams.set('ending_at', new Date(Math.min(windowEnd + WINDOW, limit)).toISOString());
+    return current.href;
+})();
+pagingContext = nextRequest;
+
+const num = (v) => (v == null || isNaN(Number(v)) ? null : Number(v));
+
+// Friendly labels are set here rather than with a column formatExpression: a formatExpression
+// reads the raw column, which a tile's group renames, so grouped tiles lost every label.
+// Product codes are turned into labels by formatting rather than a lookup table, so new
+// products need no change: claude_code → Claude Code, claude_in_chrome → Claude in Chrome,
+// messages_api → Messages API.
+const productLabel = (p) =>
+    p == null
+        ? null
+        : String(p)
+              .split('_')
+              .map((w) => (w === 'api' ? 'API' : w === 'in' ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+              .join(' ');
+
+const actorLabel = (a) => {
+    switch (a?.type) {
+        case 'user_actor':
+            return (a.name || a.email_address || a.user_id) + (a.deleted ? ' (removed)' : '');
+        case 'service_account_actor':
+            return a.service_account_id;
+        case 'api_actor':
+            return a.api_key_id;
+        case 'federated_actor':
+            return [a.provider?.type, a.subject].filter(Boolean).join(': ') || 'Federated identity';
+        default:
+            return null;
+    }
+};
+
+result = (data?.data || []).map((r) => {
+    const g = r.group || {};
+    const u = r.usage || {};
+    const cacheWrite =
+        u.cache_creation == null
+            ? null
+            : (num(u.cache_creation.ephemeral_5m_input_tokens) || 0) + (num(u.cache_creation.ephemeral_1h_input_tokens) || 0);
+    const row = {
+        starting_at: r.starting_at,
+        ending_at: r.ending_at,
+        totalTokens: num(u.total_tokens),
+        inputTokens: num(u.uncached_input_tokens),
+        cacheReadTokens: num(u.cache_read_input_tokens),
+        cacheWriteTokens: cacheWrite,
+        outputTokens: num(u.output_tokens),
+        requests: num(u.requests),
+        webSearches: num(u.server_tool_use?.web_search_requests),
+        model: g.model ?? null,
+        product: productLabel(g.product),
+        memberName: actorLabel(g.actor),
+        actorType: g.actor_type ?? null,
+        contextWindow: g.context_window ?? null,
+        speed: g.speed ?? null,
+        dataRefreshedAt: data.data_refreshed_at ?? null
+    };
+    // ID columns are only added when present: an empty ID would make the linked
+    // group-name lookup show "No value" text instead of a blank cell.
+    if (g.actor?.type === 'user_actor' && g.actor.user_id) {
+        row.memberId = g.actor.user_id;
+    }
+    if (g.rbac_group_id) {
+        row.rbacGroupId = g.rbac_group_id;
+    }
+    return row;
+});
