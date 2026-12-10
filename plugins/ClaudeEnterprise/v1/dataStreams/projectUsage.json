@@ -1,0 +1,189 @@
+{
+    "name": "projectUsage",
+    "displayName": "Project Usage",
+    "description": "Usage per project over the timeframe: users, messages and sessions (one-day lag)",
+    "tags": [
+        "Adoption"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "{{ projectType === 'classic' ? 'v1/organizations/analytics/apps/chat/projects' : 'v1/organizations/analytics/projects' }}",
+        "getArgs": [
+            {
+                "key": "starting_date",
+                "value": "{{timeframe.start.slice(0, 10)}}"
+            },
+            {
+                "key": "ending_date",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString().slice(0, 10) }}"
+            }
+        ],
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "1000"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "next_page"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        },
+        "postRequestScript": "projectUsage.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "switch",
+            "name": "projectType",
+            "label": "Project type",
+            "defaultValue": "projects",
+            "options": [
+                {
+                    "value": "projects",
+                    "label": "Projects"
+                },
+                {
+                    "value": "classic",
+                    "label": "Classic projects"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "projectId",
+            "displayName": "Project ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "projectName",
+            "displayName": "Project",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "createdById",
+            "displayName": "Creator ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "createdById",
+            "sourceType": "Member"
+        },
+        {
+            "name": "createdBy",
+            "displayName": "Created by",
+            "shape": "string",
+            "sourceId": "createdById",
+            "sourceType": "Member",
+            "drilldown": {
+                "pluginDashboardPath": "member"
+            }
+        },
+        {
+            "name": "createdAt",
+            "displayName": "Created",
+            "shape": "date"
+        },
+        {
+            "name": "distinctUsers",
+            "displayName": "Users",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "messages",
+            "displayName": "Messages",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "sessions",
+            "displayName": "Sessions or conversations",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "listPrice",
+            "displayName": "Cost at list price",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "overageSpend",
+            "displayName": "Estimated overage spend",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "currency",
+            "displayName": "Currency",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "messages",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "timeframes": [
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth",
+        "thisQuarter",
+        "lastQuarter",
+        "thisYear"
+    ]
+}

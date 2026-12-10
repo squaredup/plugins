@@ -1,0 +1,374 @@
+{
+    "name": "usage",
+    "displayName": "Token Usage",
+    "description": "Tokens, requests and web searches, broken down by model, product, member or group",
+    "tags": [
+        "Cost",
+        "Usage"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "v1/organizations/analytics/usage",
+        "headers": [
+            {
+                "key": "anthropic-beta",
+                "value": "analytics-usage-cost-2026-08-24"
+            }
+        ],
+        "getArgs": [
+            {
+                "key": "starting_at",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "ending_at",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.start) + 31 * 86400000, Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            },
+            {
+                "key": "time_bucket_width",
+                "value": "{{ timeBucket && timeBucket !== 'none' ? timeBucket : null }}"
+            },
+            {
+                "key": "order_by",
+                "value": "{{ timeBucket && timeBucket !== 'none' ? 'time' : null }}"
+            },
+            {
+                "key": "order",
+                "value": "{{ timeBucket && timeBucket !== 'none' ? 'asc' : null }}"
+            },
+            {
+                "key": "group_by[]",
+                "value": "{{ ((g) => g.length ? g : null)([].concat(groupBy || []).map((v) => v?.value ?? v).filter(Boolean)) }}"
+            },
+            {
+                "key": "products[]",
+                "value": "{{ ((p) => p.length ? p : null)([].concat(products || []).map((v) => v?.value ?? v).filter(Boolean)) }}"
+            },
+            {
+                "key": "actor_ids[]",
+                "value": "{{ ((m) => m.length ? m : null)([].concat(member || []).map((o) => [].concat(o?.rawId ?? [])[0]).filter(Boolean)) }}"
+            },
+            {
+                "key": "rbac_group_ids[]",
+                "value": "{{ ((g) => g.length ? g : null)([].concat(rbacGroup || []).map((o) => [].concat(o?.rawId ?? [])[0]).filter(Boolean)) }}"
+            },
+            {
+                "key": "limit",
+                "value": "1000"
+            }
+        ],
+        "paging": {
+            "mode": "nextUrl",
+            "pageSize": {
+                "realm": "none"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "next_page"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        },
+        "postRequestScript": "usage.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "groupBy",
+            "label": "Break down by",
+            "isMulti": true,
+            "defaultValue": [
+                "model",
+                "product"
+            ],
+            "options": [
+                {
+                    "value": "model",
+                    "label": "Model"
+                },
+                {
+                    "value": "product",
+                    "label": "Product"
+                },
+                {
+                    "value": "actor",
+                    "label": "Member"
+                },
+                {
+                    "value": "rbac_group_id",
+                    "label": "Group"
+                },
+                {
+                    "value": "context_window",
+                    "label": "Context window"
+                },
+                {
+                    "value": "speed",
+                    "label": "Speed"
+                }
+            ],
+            "help": "Up to five dimensions. Leave empty for one total per time bucket."
+        },
+        {
+            "type": "switch",
+            "name": "timeBucket",
+            "label": "Time bucket",
+            "defaultValue": "1d",
+            "options": [
+                {
+                    "value": "1d",
+                    "label": "Daily"
+                },
+                {
+                    "value": "1h",
+                    "label": "Hourly"
+                },
+                {
+                    "value": "none",
+                    "label": "Whole range"
+                }
+            ]
+        },
+        {
+            "type": "choiceChips",
+            "name": "products",
+            "label": "Product(s)",
+            "isMulti": true,
+            "options": [
+                {
+                    "value": "chat",
+                    "label": "Chat"
+                },
+                {
+                    "value": "chat_cowork_unified",
+                    "label": "Chat and Cowork"
+                },
+                {
+                    "value": "claude_code",
+                    "label": "Claude Code"
+                },
+                {
+                    "value": "cowork",
+                    "label": "Cowork"
+                },
+                {
+                    "value": "claude_design",
+                    "label": "Claude Design"
+                },
+                {
+                    "value": "claude_in_chrome",
+                    "label": "Claude in Chrome"
+                },
+                {
+                    "value": "office_agent",
+                    "label": "Claude in Office"
+                },
+                {
+                    "value": "claude_tag",
+                    "label": "Claude in Slack"
+                }
+            ]
+        },
+        {
+            "type": "objects",
+            "name": "member",
+            "label": "Member(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Member"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "rbacGroup",
+            "label": "Group(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Group"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "starting_at",
+            "displayName": "Start",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "ending_at",
+            "displayName": "End",
+            "shape": "date",
+            "visible": false
+        },
+        {
+            "name": "totalTokens",
+            "displayName": "Total tokens",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "inputTokens",
+            "displayName": "Input tokens",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "cacheReadTokens",
+            "displayName": "Cache read tokens",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "cacheWriteTokens",
+            "displayName": "Cache write tokens",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "outputTokens",
+            "displayName": "Output tokens",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "requests",
+            "displayName": "Requests",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "webSearches",
+            "displayName": "Web searches",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "model",
+            "displayName": "Model",
+            "shape": "string"
+        },
+        {
+            "name": "product",
+            "displayName": "Product",
+            "shape": "string"
+        },
+        {
+            "name": "memberId",
+            "displayName": "Member ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "memberId",
+            "sourceType": "Member"
+        },
+        {
+            "name": "memberName",
+            "displayName": "Member",
+            "shape": "string",
+            "sourceId": "memberId",
+            "sourceType": "Member",
+            "drilldown": {
+                "pluginDashboardPath": "member"
+            }
+        },
+        {
+            "name": "actorType",
+            "displayName": "Identity type",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "rbacGroupId",
+            "displayName": "Group ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "rbacGroupId",
+            "sourceType": "Group"
+        },
+        {
+            "name": "groupName",
+            "displayName": "Group",
+            "sourceId": "rbacGroupId",
+            "objectPropertyPath": "name",
+            "drilldown": {
+                "pluginDashboardPath": "group"
+            }
+        },
+        {
+            "name": "contextWindow",
+            "displayName": "Context window",
+            "shape": "string"
+        },
+        {
+            "name": "speed",
+            "displayName": "Speed",
+            "shape": "string"
+        },
+        {
+            "name": "dataRefreshedAt",
+            "displayName": "Data complete to",
+            "shape": "date",
+            "visible": false
+        }
+    ],
+    "timeframes": [
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth",
+        "thisQuarter",
+        "lastQuarter",
+        "thisYear"
+    ]
+}
