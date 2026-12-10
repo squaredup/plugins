@@ -4,21 +4,23 @@ pagingContext = data && data.nextHref ? new URL(data.nextHref, response.url).hre
 
 const isIpAddress = (name) => /^[\d.]+$/.test(name) || name.includes(':');
 
-// An agent's `host` holds the names of its machine as a comma-separated list, e.g.
-// "ip-10-0-0-5.eu-west-1.compute.internal, localhost". Keep each name and, for a fully qualified
-// one, its first label too, because other plugins may know the machine by either.
-const hostnamesOf = (host) => {
-    const names = String(host || '')
-        .split(',')
-        .map((name) => name.trim())
+// An agent's machine name is its `teamcity.agent.hostname` parameter, the only parameter the
+// request selects. Its `host` is the name of the address it connects from, a comma-separated list
+// such as "ip-10-0-0-5.eu-west-1.compute.internal, localhost". Keep both and, for a fully qualified
+// name, its first label too, because other data sources may know the machine by any of them.
+const hostnamesOf = (agent) => {
+    const machineNames = ((agent.properties || {}).property || []).map((property) => property.value);
+    const names = [...machineNames, ...String(agent.host || '').split(',')]
+        .map((name) => String(name || '').trim())
         .filter((name) => name && name.toLowerCase() !== 'localhost' && !isIpAddress(name));
     return [...new Set(names.flatMap((name) => [name, name.split('.')[0]]))];
 };
 
 const agents = (data && data.agent) || [];
 for (const agent of agents) {
-    const hostnames = hostnamesOf(agent.host);
+    const hostnames = hostnamesOf(agent);
     delete agent.host;
+    delete agent.properties;
     if (hostnames.length) {
         agent.hostnames = hostnames;
     }

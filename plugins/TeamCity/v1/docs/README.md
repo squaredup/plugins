@@ -6,7 +6,7 @@ Monitor build health, success rates, durations, the build queue and build agents
 
 You need the address of your TeamCity server and an **access token** for a user who can view the projects you want to monitor.
 
-1. Sign in to TeamCity with the user the data source should connect as. The data source only reads, so a user with the **Project viewer** role on the projects you want to monitor is enough for projects, build configurations, builds, the build queue and tests. **Project viewer** can't see build agents, though. To monitor agents, the user also needs the **View agent details** permission. Rather than giving the user a role that can run builds, such as **Project developer**, an administrator can add **View agent details** to a role under **Administration → Roles**. See [Roles and permissions](https://www.jetbrains.com/help/teamcity/managing-roles-and-permissions.html). Without it, agent data isn't available and the optional agent import step is skipped.
+1. Sign in to TeamCity with the user the data source should connect as. The data source only reads, so a user with the **Project viewer** role on the projects you want to monitor is enough for projects, build configurations, builds, the build queue and tests. **Project viewer** can't see build agents, though. To monitor agents, the user also needs the **View agent details** permission. Rather than giving the user a role that can run builds, such as **Project developer**, an administrator can add **View agent details** to a role under **Administration → Roles**. See [Roles and permissions](https://www.jetbrains.com/help/teamcity/managing-roles-and-permissions.html). Without it, agent data isn't available and the optional agent import step is skipped. To monitor the server's own health, add the **View usage statistics** permission in the same way; without it, the **Server Health** dashboard shows errors.
 2. Click your avatar in the top-right corner, choose **Profile**, then open **Access Tokens**.
 3. Click **Create access token**, give it a name such as `SquaredUp`, choose an expiration date, and leave the permission scope as **Same as current user**. See [Manage access tokens](https://www.jetbrains.com/help/teamcity/managing-your-user-account.html#Managing+Access+Tokens).
 4. Copy the token. TeamCity only shows it once.
@@ -28,8 +28,9 @@ When you save, SquaredUp checks it can reach the server and read its version wit
 - **Work in progress**: builds running now, with progress and elapsed time, and builds waiting in the queue with the reason they are waiting.
 - **Tests**: the tests run by the latest finished build of a build configuration, including new failures, muted and ignored tests, and test and build problem counts for every build in a timeframe.
 - **Build agents**: whether each agent is connected, enabled, authorized and up to date, what it is building, its pool and its operating system.
+- **Server health**: the TeamCity server's CPU and memory use, database connections, build queue and agent counts, from its [metrics endpoint](https://www.jetbrains.com/help/teamcity/teamcity-monitoring-and-diagnostics.html#Metrics).
 
-The out-of-the-box dashboards include an **Overview** of the whole server, plus a perspective for each **Project**, **Build Configuration** and **Agent**.
+The out-of-the-box dashboards include an **Overview** of the whole server and its **Server Health**, plus a perspective for each **Project**, **Build Configuration** and **Agent**.
 
 ## Data streams
 
@@ -41,6 +42,7 @@ The out-of-the-box dashboards include an **Overview** of the whole server, plus 
 - **Agents**: the current status of authorized build agents, optionally including unauthorized agents. Server-wide, or filtered to selected agents.
 - **Test Results**: the tests from the latest finished build of a build configuration, optionally failed tests only. Per build configuration.
 - **Server**: the TeamCity version, build number and start time.
+- **Server Health**: CPU, memory, thread, build queue, agent, license and database connection metrics, one row per server node. Needs the **View usage statistics** permission.
 
 ## What gets indexed
 
@@ -50,7 +52,7 @@ The out-of-the-box dashboards include an **Overview** of the whole server, plus 
 | **Build Configuration** | `/app/rest/buildTypes` | A build configuration. Named with its full project path, e.g. `Backend / Services / Build`. |
 | **Agent** | `/app/rest/agents` | An authorized build agent, connected or not. |
 
-To help link TeamCity to other data sources, **Build Configuration** objects have the source repositories they build, and **Project** objects have the repositories of their build configurations. Each is stored twice: as the repository path, e.g. `my-org/my-repo`, in **repositories**, and as its web address, e.g. `https://github.com/my-org/my-repo`, in **repositoryUrls**. **Agent** objects have the names of the machine they run on in **hostname**, and its IP address in **ipAddress**. Both need the **View agent details** permission.
+To help link TeamCity to other data sources, **Build Configuration** objects have the source repositories they build, and **Project** objects have the repositories of their build configurations. Each is stored twice: as the repository path, e.g. `my-org/my-repo`, in **repositories**, and as its web address, e.g. `https://github.com/my-org/my-repo`, in **repositoryUrls**. **Agent** objects have the names of the machine they run on in **hostname**: the agent's `teamcity.agent.hostname` parameter and the host name the server sees it connect from, each with and without its domain, and its IP address in **ipAddress**. Both need the **View agent details** permission.
 
 Objects are imported every 12 hours. Build results, the queue and agent status are always read live, so they are not affected by the import schedule.
 
