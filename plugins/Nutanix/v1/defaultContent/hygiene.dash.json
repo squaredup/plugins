@@ -28,10 +28,10 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) AS \"total\", 100.0 * COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV'",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") SELECT COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) AS \"total\", 100.0 * COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV'",
                             "tables": [
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -41,7 +41,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -118,10 +137,10 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') AS \"healthy\", COUNT(*) AS \"on\", 100.0 * COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON'",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") SELECT COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') AS \"healthy\", COUNT(*) AS \"on\", 100.0 * COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON'",
                             "tables": [
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -131,7 +150,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -208,10 +246,10 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT COUNT(*) AS \"vms\", SUM(\"diskCapacityGiB\") AS \"disk\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF'",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") SELECT COUNT(*) AS \"vms\", SUM(\"diskCapacityGiB\") AS \"disk\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF'",
                             "tables": [
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -221,7 +259,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -374,10 +431,10 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT \"clusterName\" AS \"cluster\", COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) FILTER (WHERE NOT (\"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) OR \"protectionType\" IS NULL) AS \"unprotected\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' GROUP BY 1 ORDER BY 1",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") SELECT \"clusterName\" AS \"cluster\", COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) FILTER (WHERE NOT (\"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) OR \"protectionType\" IS NULL) AS \"unprotected\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' GROUP BY 1 ORDER BY 1",
                             "tables": [
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -387,7 +444,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -453,10 +529,10 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT \"guestTools\" AS \"status\", COUNT(*) AS \"vms\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") SELECT \"guestTools\" AS \"status\", COUNT(*) AS \"vms\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1",
                             "tables": [
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -466,7 +542,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -738,10 +833,10 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' AND \"powerState[Expanded].rawState\" = 'ON' AND NOT (\"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") SELECT \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' AND \"powerState[Expanded].rawState\" = 'ON' AND NOT (\"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
                             "tables": [
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -751,7 +846,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -839,10 +953,10 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"diskCapacityGiB\", \"memoryGiB\", \"guestOs\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF' ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") SELECT \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"diskCapacityGiB\", \"memoryGiB\", \"guestOs\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF' ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
                             "tables": [
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -852,7 +966,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"

@@ -151,7 +151,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT COUNT(*) AS \"n\" FROM tagged",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\"), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT COUNT(*) AS \"n\" FROM tagged",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -168,7 +168,7 @@
                                     }
                                 },
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -178,7 +178,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -229,7 +248,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT (SELECT COUNT(*) FROM \"vms\") - (SELECT COUNT(*) FROM tagged) AS \"n\"",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\"), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT (SELECT COUNT(*) FROM \"vms\") - (SELECT COUNT(*) FROM tagged) AS \"n\"",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -246,7 +265,7 @@
                                     }
                                 },
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -256,7 +275,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -307,7 +345,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), al AS (SELECT \"sourceEntityExtId\" AS \"vm\", COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'CRITICAL') AS \"crit\", COUNT(*) AS \"open\" FROM \"alerts\" GROUP BY 1), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COALESCE(SUM(al.\"crit\"), 0) AS \"critical\", COALESCE(SUM(al.\"open\"), 0) AS \"alerts\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" LEFT JOIN al ON al.\"vm\" = vc.\"vm\" GROUP BY ALL) SELECT CASE WHEN \"critical\" > 0 THEN 'error' WHEN \"alerts\" > 0 THEN 'warning' ELSE 'success' END AS \"state\", \"category\", \"categoryId\", \"key\", \"value\", \"vms\", \"on\", \"vCpus\", ROUND(\"memory\") AS \"memory\", ROUND(\"disk\" / 1024, 1) AS \"disk\", \"protected\", \"alerts\" FROM t ORDER BY \"critical\" > 0 DESC, \"alerts\" > 0 DESC, \"vms\" DESC, \"category\"",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\"), vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), al AS (SELECT \"sourceEntityExtId\" AS \"vm\", COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'CRITICAL') AS \"crit\", COUNT(*) AS \"open\" FROM \"alerts\" GROUP BY 1), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COALESCE(SUM(al.\"crit\"), 0) AS \"critical\", COALESCE(SUM(al.\"open\"), 0) AS \"alerts\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" LEFT JOIN al ON al.\"vm\" = vc.\"vm\" GROUP BY ALL) SELECT CASE WHEN \"critical\" > 0 THEN 'error' WHEN \"alerts\" > 0 THEN 'warning' ELSE 'success' END AS \"state\", \"category\", \"categoryId\", \"key\", \"value\", \"vms\", \"on\", \"vCpus\", ROUND(\"memory\") AS \"memory\", ROUND(\"disk\" / 1024, 1) AS \"disk\", \"protected\", \"alerts\" FROM t ORDER BY \"critical\" > 0 DESC, \"alerts\" > 0 DESC, \"vms\" DESC, \"category\"",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -324,7 +362,7 @@
                                     }
                                 },
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -334,7 +372,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -518,7 +575,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\") SELECT c.\"key\", ROUND(100.0 * COUNT(DISTINCT vc.\"vm\") / (SELECT COUNT(*) FROM \"vms\"), 1) AS \"percent\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\" GROUP BY 1 ORDER BY 2 DESC",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\"), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\") SELECT c.\"key\", ROUND(100.0 * COUNT(DISTINCT vc.\"vm\") / (SELECT COUNT(*) FROM \"vms\"), 1) AS \"percent\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\" GROUP BY 1 ORDER BY 2 DESC",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -535,7 +592,7 @@
                                     }
                                 },
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -545,7 +602,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -616,7 +692,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), al AS (SELECT \"sourceEntityExtId\" AS \"vm\", COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'CRITICAL') AS \"crit\", COUNT(*) AS \"open\" FROM \"alerts\" GROUP BY 1), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COALESCE(SUM(al.\"crit\"), 0) AS \"critical\", COALESCE(SUM(al.\"open\"), 0) AS \"alerts\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" LEFT JOIN al ON al.\"vm\" = vc.\"vm\" GROUP BY ALL) SELECT \"category\", ROUND(\"memory\") AS \"memory\" FROM t WHERE \"memory\" > 0 ORDER BY \"memory\" DESC LIMIT 10",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\"), vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), al AS (SELECT \"sourceEntityExtId\" AS \"vm\", COUNT(*) FILTER (WHERE \"severity[Expanded].rawState\" = 'CRITICAL') AS \"crit\", COUNT(*) AS \"open\" FROM \"alerts\" GROUP BY 1), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COALESCE(SUM(al.\"crit\"), 0) AS \"critical\", COALESCE(SUM(al.\"open\"), 0) AS \"alerts\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" LEFT JOIN al ON al.\"vm\" = vc.\"vm\" GROUP BY ALL) SELECT \"category\", ROUND(\"memory\") AS \"memory\" FROM t WHERE \"memory\" > 0 ORDER BY \"memory\" DESC LIMIT 10",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -633,7 +709,7 @@
                                     }
                                 },
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -643,7 +719,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"
@@ -726,7 +821,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT \"powerState\", \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"guestOs\", \"createTime\" FROM \"vms\" WHERE \"extId\" NOT IN (SELECT \"vm\" FROM tagged) ORDER BY \"memoryGiB\" DESC NULLS LAST, \"name\"",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\"), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT \"powerState\", \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"guestOs\", \"createTime\" FROM \"vms\" WHERE \"extId\" NOT IN (SELECT \"vm\" FROM tagged) ORDER BY \"memoryGiB\" DESC NULLS LAST, \"name\"",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -743,7 +838,7 @@
                                     }
                                 },
                                 {
-                                    "tableName": "vms",
+                                    "tableName": "vmsEven",
                                     "config": {
                                         "activePluginConfigIds": [
                                             "{{configId}}"
@@ -753,7 +848,26 @@
                                             "name": "vms",
                                             "pluginConfigId": "{{configId}}",
                                             "dataSourceConfig": {
-                                                "addresses": "exclude"
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
                                             }
                                         },
                                         "timeframe": "none"

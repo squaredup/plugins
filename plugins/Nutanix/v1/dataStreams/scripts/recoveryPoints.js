@@ -1,0 +1,68 @@
+const PAGE_SIZE = 100;
+const HOUR = 3600000;
+
+// Backup software that snapshots through the Nutanix API (Veeam, HYCU, Rubrik and others) gets
+// recovery points named third_party_backup_snapshot_<id>. Protection policy snapshots are named by
+// their creation time, e.g. 20261210-14:08:07-GMT-0500. Anything else was taken by hand.
+const sourceOf = (name) => {
+    if (/^third_party_backup_snapshot_/i.test(name || '')) {
+        return 'Backup software';
+    }
+    if (/^\d{8}-\d{2}:\d{2}:\d{2}-GMT[+-]\d{4}$/.test(name || '')) {
+        return 'Protection policy';
+    }
+    return 'Manual';
+};
+
+const typeOf = (type) => {
+    switch (type) {
+        case 'CRASH_CONSISTENT':
+            return 'Crash-consistent';
+        case 'APPLICATION_CONSISTENT':
+            return 'Application-consistent';
+        default:
+            return type || null;
+    }
+};
+
+const now = Date.now();
+const recoveryPoints = (data && data.data) || [];
+
+// A recovery point can hold several VMs (a consistency group); each gets its own row.
+result = recoveryPoints.flatMap((rp) => {
+    const created = Date.parse(rp.creationTime);
+    const expires = Date.parse(rp.expirationTime);
+    const clusterIds = (rp.sourceLocation && rp.sourceLocation.clusterExtIds) || [];
+    return (rp.vmRecoveryPoints || []).map((vmRp) => ({
+        extId: rp.extId,
+        name: rp.name || null,
+        vmExtId: vmRp.vmExtId || null,
+        clusterExtId: clusterIds[0] || null,
+        creationTime: rp.creationTime || null,
+        // The UTC date and hour, so tiles can count recovery points per day or show when backups run.
+        day: rp.creationTime ? String(rp.creationTime).slice(0, 10) : null,
+        hour: Number.isNaN(created) ? null : new Date(created).getUTCHours(),
+        ageHours: Number.isNaN(created) ? null : (now - created) / HOUR,
+        expirationTime: rp.expirationTime || null,
+        retentionDays: Number.isNaN(created) || Number.isNaN(expires) ? null : (expires - created) / (24 * HOUR),
+        source: sourceOf(rp.name),
+        type: typeOf(rp.recoveryPointType),
+        status: rp.status || null,
+        vmCategories: vmRp.vmCategories || []
+    }));
+});
+
+// With "even" or "odd" pages the stream reads every other page, so a SQL tile can read both halves at
+// once and union them.
+const pages = (context.config || {}).pages;
+const step = pages === 'even' || pages === 'odd' ? 2 : 1;
+const page = Number(url.searchParams.get('$page') || 0);
+const total = data && data.metadata && data.metadata.totalAvailableResults;
+const morePages = typeof total === 'number' ? (page + step) * PAGE_SIZE < total : recoveryPoints.length === PAGE_SIZE;
+if (morePages) {
+    const next = new URL(url.toString());
+    next.searchParams.set('$page', String(page + step));
+    pagingContext = next.toString();
+} else {
+    pagingContext = undefined;
+}

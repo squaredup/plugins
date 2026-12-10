@@ -14,11 +14,15 @@
             },
             {
                 "key": "$select",
-                "value": "{{ 'extId,name,powerState,cluster/extId,host/extId,numSockets,numCoresPerSocket,memorySizeBytes,disks,guestTools,machineType,protectionType,categories,isAgentVm,description,createTime' + ((typeof addresses !== 'undefined' && addresses === 'exclude') ? '' : ',nics') }}"
+                "value": "{{ 'extId,name,powerState,cluster/extId,host/extId,numSockets,numCoresPerSocket,memorySizeBytes,disks/backingInfo/diskSizeBytes,guestTools/isInstalled,guestTools/isReachable,guestTools/guestOsVersion,machineType,protectionType,categories,isAgentVm,description,createTime' + ((typeof addresses !== 'undefined' && addresses === 'exclude') ? '' : ',nics') }}"
             },
             {
                 "key": "$limit",
                 "value": "100"
+            },
+            {
+                "key": "$page",
+                "value": "{{ (typeof pages !== 'undefined' && pages === 'odd') ? '1' : '0' }}"
             }
         ],
         "paging": {
@@ -34,11 +38,27 @@
         { "type": "objects", "name": "category", "label": "Category (optional)", "matches": { "sourceType": { "type": "oneOf", "values": ["Category"] } } },
         {
             "type": "choiceChips",
+            "name": "hypervisor",
+            "label": "Hypervisor",
+            "defaultValue": "all",
+            "help": "AHV only skips the ESXi VM list, one request fewer through a relay agent",
+            "options": [{ "value": "all", "label": "AHV and ESXi" }, { "value": "ahv", "label": "AHV only" }]
+        },
+        {
+            "type": "choiceChips",
             "name": "addresses",
             "label": "IP addresses",
             "defaultValue": "include",
             "help": "Leaving them out makes each page of 100 VMs about a third smaller, so large VM lists load faster through a relay agent",
             "options": [{ "value": "include", "label": "Include" }, { "value": "exclude", "label": "Leave out" }]
+        },
+        {
+            "type": "choiceChips",
+            "name": "pages",
+            "label": "Pages",
+            "defaultValue": "all",
+            "help": "Even or odd reads every other page of 100. A SQL tile can read both halves at once and join them with UNION ALL, which halves the time a long list takes through a relay agent",
+            "options": [{ "value": "all", "label": "All" }, { "value": "even", "label": "Even" }, { "value": "odd", "label": "Odd" }]
         }
     ],
     "metadata": [

@@ -2,7 +2,8 @@ const value = (v) => (v === undefined ? null : v);
 
 // Prism Central keeps AHV and ESXi VMs in separate lists with different shapes. This stream reads
 // every page of the AHV list, then every page of the ESXi list, by setting the next page's URL
-// itself (nextUrl paging). The ESXi request keeps this request's filters.
+// itself (nextUrl paging). The ESXi request keeps this request's filters. "AHV only" stops after the
+// AHV list.
 const PAGE_SIZE = 100;
 const AHV_PATH = '/vmm/v4.0/ahv/config/vms';
 const ESXI_PATH = '/vmm/v4.0/esxi/config/vms';
@@ -89,18 +90,22 @@ result = vms.filter(inSelectedCategory).map((vm) => {
     };
 });
 
-// Next page of this list, else the first ESXi page, else done.
+// Next page of this list, else the first ESXi page, else done. With "even" or "odd" pages the stream
+// reads every other page, so a SQL tile can read both halves at once and union them. Each list is read
+// the same way: the odd half starts the ESXi list at page 1.
+const pages = (context.config || {}).pages;
+const step = pages === 'even' || pages === 'odd' ? 2 : 1;
 const page = Number(url.searchParams.get('$page') || 0);
 const total = data && data.metadata && data.metadata.totalAvailableResults;
-const morePages = typeof total === 'number' ? (page + 1) * PAGE_SIZE < total : vms.length === PAGE_SIZE;
+const morePages = typeof total === 'number' ? (page + step) * PAGE_SIZE < total : vms.length === PAGE_SIZE;
 if (morePages) {
     const next = new URL(url.toString());
-    next.searchParams.set('$page', String(page + 1));
+    next.searchParams.set('$page', String(page + step));
     pagingContext = next.toString();
-} else if (!isEsxi && url.pathname.endsWith(AHV_PATH)) {
+} else if (!isEsxi && url.pathname.endsWith(AHV_PATH) && (context.config || {}).hypervisor !== 'ahv') {
     const next = new URL(url.toString());
     next.pathname = next.pathname.slice(0, -AHV_PATH.length) + ESXI_PATH;
-    next.searchParams.set('$page', '0');
+    next.searchParams.set('$page', pages === 'odd' ? '1' : '0');
     const withNics = (url.searchParams.get('$select') || '').split(',').includes('nics');
     next.searchParams.set('$select', ESXI_SELECT + (withNics ? ',nics' : ''));
     pagingContext = next.toString();
