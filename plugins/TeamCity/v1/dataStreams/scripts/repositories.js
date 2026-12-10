@@ -7,6 +7,11 @@ pagingContext = data && data.nextHref ? new URL(data.nextHref, response.url).hre
 // from host and path also drops any user name or token written into the URL.
 const toRepositoryUrl = (raw) => {
     const value = String(raw || '').trim();
+    // A URL built from parameters, such as https://github.com/%repo.owner%/%repo.name%.git, names no
+    // repository until a build resolves it, so leave it out.
+    if (/%[^%\s]+%/.test(value)) {
+        return null;
+    }
     const scp = /^[^@/\s]+@([^:/\s]+):(?!\/)(\S+)$/.exec(value);
     let host;
     let path;

@@ -17,7 +17,8 @@ const secondsBetween = (from, to) => {
 // Each page is totalled on its own, so a configuration or agent can have a row per page: tiles must
 // sum rows, and work out averages as a sum divided by the sum of `builds`.
 const byAgent = context.config && context.config.groupBy === 'agent';
-const totals = {};
+// No prototype, so a configuration ID such as `constructor` gets a row of its own.
+const totals = Object.create(null);
 for (const build of (data && data.build) || []) {
     const buildType = build.buildType || {};
     const agentName = (build.agent || {}).name;

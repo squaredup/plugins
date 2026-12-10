@@ -10,7 +10,8 @@ for (const line of String(response.body || '').split('\n')) {
     for (const [, key, value] of (match[2] || '').matchAll(/(\w+)="((?:[^"\\]|\\.)*)"/g)) {
         labels[key] = value;
     }
-    samples.push({ name: match[1], labels, value: Number(match[3]) });
+    // Older servers (TeamCity 2022.04, for one) add `_number` to some names, such as builds_running_number.
+    samples.push({ name: match[1].replace(/_number$/, ''), labels, value: Number(match[3]) });
 }
 
 // A server with several nodes reports each node's samples under its `nodeId` label: one row each.
