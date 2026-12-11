@@ -401,23 +401,20 @@
                         },
                         "metadata": [
                             {
-                                "name": "state",
-                                "shape": [
-                                    "state",
-                                    {
-                                        "map": {
-                                            "error": [
-                                                "error"
-                                            ],
-                                            "warning": [
-                                                "warning"
-                                            ],
-                                            "success": [
-                                                "success"
-                                            ]
-                                        }
-                                    }
-                                ]
+                                "name": "value",
+                                "sourceType": "Category",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "categoryId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "category"
+                                }
+                            },
+                            {
+                                "name": "categoryId",
+                                "visible": false
                             },
                             {
                                 "pattern": ".*"
@@ -654,7 +651,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" GROUP BY ALL) SELECT \"category\", ROUND(\"memory\") AS \"memory\" FROM t WHERE \"memory\" > 0 ORDER BY \"memory\" DESC LIMIT 10",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", \"powerState[Expanded].rawState\" AS \"power\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"protectionType[Expanded].rawState\" AS \"protection\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), t AS (SELECT c.\"label\" AS \"category\", c.\"extId\" AS \"categoryId\", c.\"key\", c.\"value\", COUNT(vc.\"vm\") AS \"vms\", COUNT(*) FILTER (WHERE vc.\"power\" = 'ON') AS \"on\", COALESCE(SUM(vc.\"vCpus\"), 0) AS \"vCpus\", COALESCE(SUM(vc.\"memoryGiB\"), 0) AS \"memory\", COALESCE(SUM(vc.\"diskCapacityGiB\"), 0) AS \"disk\", COUNT(*) FILTER (WHERE vc.\"protection\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\" FROM \"categories\" c LEFT JOIN vc ON vc.\"cat\" = c.\"extId\" GROUP BY ALL) SELECT \"category\", \"categoryId\", ROUND(\"memory\") AS \"memory\" FROM t WHERE \"memory\" > 0 ORDER BY \"memory\" DESC LIMIT 10",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -709,6 +706,22 @@
                             ]
                         },
                         "metadata": [
+                            {
+                                "name": "category",
+                                "sourceType": "Category",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "categoryId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "category"
+                                }
+                            },
+                            {
+                                "name": "categoryId",
+                                "visible": false
+                            },
                             {
                                 "name": "memory",
                                 "shape": "gigabytes"
@@ -765,7 +778,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT \"powerState\", \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"guestOs\", \"createTime\" FROM \"vms\" WHERE \"extId\" NOT IN (SELECT \"vm\" FROM tagged) ORDER BY \"memoryGiB\" DESC NULLS LAST, \"name\"",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT \"powerState\", \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\", \"guestOs\", \"createTime\" FROM \"vms\" WHERE \"extId\" NOT IN (SELECT \"vm\" FROM tagged) ORDER BY \"memoryGiB\" DESC NULLS LAST, \"name\"",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -820,6 +833,38 @@
                             ]
                         },
                         "metadata": [
+                            {
+                                "name": "vm",
+                                "sourceType": "VM",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "vmId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "vm"
+                                }
+                            },
+                            {
+                                "name": "vmId",
+                                "visible": false
+                            },
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
                             {
                                 "name": "createTime",
                                 "shape": "date"

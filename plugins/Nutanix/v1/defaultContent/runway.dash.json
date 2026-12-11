@@ -294,7 +294,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH p AS (SELECT \"clusterName\" AS \"cluster\", \"timestamp\" AS \"ts\", epoch(\"timestamp\") / 86400.0 AS \"day\", \"storageUsedTiB\" AS \"sUsed\", \"storageCapacityTiB\" AS \"sCap\", \"memoryUsedGiB\" AS \"mUsed\", \"memoryCapacityGiB\" AS \"mCap\" FROM \"perf\"), s AS (SELECT \"cluster\", regr_slope(\"sUsed\", \"day\") AS \"sPerDay\", arg_max(\"sUsed\", \"ts\") AS \"sNow\", arg_max(\"sCap\", \"ts\") AS \"sCap\", regr_slope(\"mUsed\", \"day\") AS \"mPerDay\", arg_max(\"mUsed\", \"ts\") AS \"mNow\", MAX(\"mCap\") AS \"mCap\" FROM p GROUP BY 1), r AS (SELECT *, CASE WHEN \"sNow\" >= 0.8 * \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (0.8 * \"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDays80\", CASE WHEN \"sNow\" >= \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (\"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDaysFull\", CASE WHEN \"mNow\" >= 0.8 * \"mCap\" THEN 0 WHEN \"mPerDay\" > 0 THEN (0.8 * \"mCap\" - \"mNow\") / \"mPerDay\" END AS \"mDays80\" FROM s) SELECT \"cluster\", ROUND(100.0 * \"sNow\" / NULLIF(\"sCap\", 0), 1) AS \"storageUsedPercent\", \"sNow\" AS \"storageUsedTiB\", \"sCap\" AS \"storageCapacityTiB\", \"sPerDay\" * 30.4375 AS \"storageGrowthPerMonth\", CAST(\"sDays80\" AS INTEGER) AS \"storageDaysTo80\", STRFTIME(CURRENT_DATE + CAST(\"sDays80\" AS INTEGER), '%Y-%m-%d') AS \"storage80Date\", CAST(\"sDaysFull\" AS INTEGER) AS \"storageDaysToFull\", ROUND(100.0 * \"mNow\" / NULLIF(\"mCap\", 0), 1) AS \"memoryUsedPercent\", \"mPerDay\" * 30.4375 AS \"memoryGrowthPerMonth\", CAST(\"mDays80\" AS INTEGER) AS \"memoryDaysTo80\" FROM r ORDER BY COALESCE(\"sDays80\", 1e9), \"cluster\"",
+                            "sql": "WITH p AS (SELECT \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"timestamp\" AS \"ts\", epoch(\"timestamp\") / 86400.0 AS \"day\", \"storageUsedTiB\" AS \"sUsed\", \"storageCapacityTiB\" AS \"sCap\", \"memoryUsedGiB\" AS \"mUsed\", \"memoryCapacityGiB\" AS \"mCap\" FROM \"perf\"), s AS (SELECT \"cluster\", \"clusterId\", regr_slope(\"sUsed\", \"day\") AS \"sPerDay\", arg_max(\"sUsed\", \"ts\") AS \"sNow\", arg_max(\"sCap\", \"ts\") AS \"sCap\", regr_slope(\"mUsed\", \"day\") AS \"mPerDay\", arg_max(\"mUsed\", \"ts\") AS \"mNow\", MAX(\"mCap\") AS \"mCap\" FROM p GROUP BY 1, 2), r AS (SELECT *, CASE WHEN \"sNow\" >= 0.8 * \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (0.8 * \"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDays80\", CASE WHEN \"sNow\" >= \"sCap\" THEN 0 WHEN \"sPerDay\" > 0 THEN (\"sCap\" - \"sNow\") / \"sPerDay\" END AS \"sDaysFull\", CASE WHEN \"mNow\" >= 0.8 * \"mCap\" THEN 0 WHEN \"mPerDay\" > 0 THEN (0.8 * \"mCap\" - \"mNow\") / \"mPerDay\" END AS \"mDays80\" FROM s) SELECT \"cluster\", \"clusterId\", ROUND(100.0 * \"sNow\" / NULLIF(\"sCap\", 0), 1) AS \"storageUsedPercent\", \"sNow\" AS \"storageUsedTiB\", \"sCap\" AS \"storageCapacityTiB\", \"sPerDay\" * 30.4375 AS \"storageGrowthPerMonth\", CAST(\"sDays80\" AS INTEGER) AS \"storageDaysTo80\", STRFTIME(CURRENT_DATE + CAST(\"sDays80\" AS INTEGER), '%Y-%m-%d') AS \"storage80Date\", CAST(\"sDaysFull\" AS INTEGER) AS \"storageDaysToFull\", ROUND(100.0 * \"mNow\" / NULLIF(\"mCap\", 0), 1) AS \"memoryUsedPercent\", \"mPerDay\" * 30.4375 AS \"memoryGrowthPerMonth\", CAST(\"mDays80\" AS INTEGER) AS \"memoryDaysTo80\" FROM r ORDER BY COALESCE(\"sDays80\", 1e9), \"cluster\"",
                             "tables": [
                                 {
                                     "tableName": "perf",
@@ -323,7 +323,28 @@
                                     }
                                 }
                             ]
-                        }
+                        },
+                        "metadata": [
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "timeframe": "none",
                     "vizSpec": {

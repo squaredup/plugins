@@ -502,7 +502,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT CASE a.\"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 'Critical' WHEN 'WARNING' THEN 'Warning' ELSE 'Info' END AS \"severity\", a.\"title\" AS \"alert\", v.\"name\" AS \"vm\", a.\"clusterName\" AS \"cluster\", a.\"creationTime\" AS \"raised\", a.\"lastUpdatedTime\" AS \"updated\", a.\"possibleCause\" AS \"cause\", a.\"message\", a.\"resolution\", CASE a.\"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 1 WHEN 'WARNING' THEN 2 ELSE 3 END AS \"rank\" FROM \"alerts\" a JOIN \"vms\" v ON v.\"extId\" = a.\"sourceEntityExtId\" ORDER BY \"rank\", \"raised\" DESC",
+                            "sql": "SELECT CASE a.\"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 'Critical' WHEN 'WARNING' THEN 'Warning' ELSE 'Info' END AS \"severity\", a.\"title\" AS \"alert\", v.\"name\" AS \"vm\", v.\"extId\" AS \"vmId\", a.\"clusterName\" AS \"cluster\", a.\"creationTime\" AS \"raised\", a.\"lastUpdatedTime\" AS \"updated\", a.\"possibleCause\" AS \"cause\", a.\"message\", a.\"resolution\", CASE a.\"severity[Expanded].rawState\" WHEN 'CRITICAL' THEN 1 WHEN 'WARNING' THEN 2 ELSE 3 END AS \"rank\" FROM \"alerts\" a JOIN \"vms\" v ON v.\"extId\" = a.\"sourceEntityExtId\" ORDER BY \"rank\", \"raised\" DESC",
                             "tables": [
                                 {
                                     "tableName": "vms",
@@ -553,6 +553,22 @@
                             ]
                         },
                         "metadata": [
+                            {
+                                "name": "vm",
+                                "sourceType": "VM",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "vmId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "vm"
+                                }
+                            },
+                            {
+                                "name": "vmId",
+                                "visible": false
+                            },
                             {
                                 "name": "raised",
                                 "shape": "date"
@@ -782,7 +798,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT \"clusterName\" AS \"cluster\", COUNT(*) FILTER (WHERE \"powerState[Expanded].rawState\" = 'ON') AS \"on\", COUNT(*) FILTER (WHERE NOT (\"powerState[Expanded].rawState\" = 'ON')) AS \"off\" FROM \"vms\" GROUP BY 1 ORDER BY COUNT(*) DESC",
+                            "sql": "SELECT \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", COUNT(*) FILTER (WHERE \"powerState[Expanded].rawState\" = 'ON') AS \"on\", COUNT(*) FILTER (WHERE NOT (\"powerState[Expanded].rawState\" = 'ON')) AS \"off\" FROM \"vms\" GROUP BY 1, 2 ORDER BY COUNT(*) DESC",
                             "tables": [
                                 {
                                     "tableName": "vms",
@@ -810,7 +826,28 @@
                                     }
                                 }
                             ]
-                        }
+                        },
+                        "metadata": [
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "vizSpec": {
                         "version": "1.0",
@@ -1018,7 +1055,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"recoveryPoints\" AS (SELECT * FROM \"recoveryPointsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"recoveryPointsOdd\" WHERE \"extId\" IS NOT NULL), \"latest\" AS (SELECT \"vmExtId\", MIN(\"ageHours\") AS \"ageHours\", MAX(\"creationTime\") AS \"lastRecoveryPoint\", COUNT(*) AS \"recoveryPoints\" FROM \"recoveryPoints\" GROUP BY 1), \"f\" AS (SELECT v.\"extId\", v.\"name\", v.\"clusterName\", l.\"ageHours\", l.\"lastRecoveryPoint\", COALESCE(l.\"recoveryPoints\", 0) AS \"recoveryPoints\", v.\"powerState[Expanded].rawState\" = 'ON' AS \"isOn\", CASE WHEN v.\"powerState[Expanded].rawState\" <> 'ON' THEN 'Powered off' WHEN l.\"ageHours\" IS NULL THEN 'None in timeframe' WHEN l.\"ageHours\" < 24 THEN 'Under 24 hours' ELSE 'Older than 24 hours' END AS \"freshness\" FROM \"vms\" v LEFT JOIN \"latest\" l ON l.\"vmExtId\" = v.\"extId\" WHERE v.\"hypervisorType\" = 'AHV') SELECT \"freshness\", COUNT(*) AS \"vms\" FROM \"f\" GROUP BY 1",
+                            "sql": "WITH \"recoveryPoints\" AS (SELECT * FROM \"recoveryPointsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"recoveryPointsOdd\" WHERE \"extId\" IS NOT NULL), \"latest\" AS (SELECT \"vmExtId\", MIN(\"ageHours\") AS \"ageHours\", MAX(\"creationTime\") AS \"lastRecoveryPoint\", COUNT(*) AS \"recoveryPoints\" FROM \"recoveryPoints\" GROUP BY 1), \"f\" AS (SELECT v.\"extId\", v.\"name\", v.\"clusterName\", v.\"clusterExtId\", l.\"ageHours\", l.\"lastRecoveryPoint\", COALESCE(l.\"recoveryPoints\", 0) AS \"recoveryPoints\", v.\"powerState[Expanded].rawState\" = 'ON' AS \"isOn\", CASE WHEN v.\"powerState[Expanded].rawState\" <> 'ON' THEN 'Powered off' WHEN l.\"ageHours\" IS NULL THEN 'None in timeframe' WHEN l.\"ageHours\" < 24 THEN 'Under 24 hours' ELSE 'Older than 24 hours' END AS \"freshness\" FROM \"vms\" v LEFT JOIN \"latest\" l ON l.\"vmExtId\" = v.\"extId\" WHERE v.\"hypervisorType\" = 'AHV') SELECT \"freshness\", COUNT(*) AS \"vms\" FROM \"f\" GROUP BY 1",
                             "tables": [
                                 {
                                     "tableName": "vms",
@@ -1132,7 +1169,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"recoveryPoints\" AS (SELECT * FROM \"recoveryPointsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"recoveryPointsOdd\" WHERE \"extId\" IS NOT NULL), \"latest\" AS (SELECT \"vmExtId\", MIN(\"ageHours\") AS \"ageHours\", MAX(\"creationTime\") AS \"lastRecoveryPoint\", COUNT(*) AS \"recoveryPoints\" FROM \"recoveryPoints\" GROUP BY 1), \"f\" AS (SELECT v.\"extId\", v.\"name\", v.\"clusterName\", l.\"ageHours\", l.\"lastRecoveryPoint\", COALESCE(l.\"recoveryPoints\", 0) AS \"recoveryPoints\", v.\"powerState[Expanded].rawState\" = 'ON' AS \"isOn\", CASE WHEN v.\"powerState[Expanded].rawState\" <> 'ON' THEN 'Powered off' WHEN l.\"ageHours\" IS NULL THEN 'None in timeframe' WHEN l.\"ageHours\" < 24 THEN 'Under 24 hours' ELSE 'Older than 24 hours' END AS \"freshness\" FROM \"vms\" v LEFT JOIN \"latest\" l ON l.\"vmExtId\" = v.\"extId\" WHERE v.\"hypervisorType\" = 'AHV') SELECT \"name\" AS \"vm\", \"clusterName\" AS \"cluster\", \"freshness\", \"lastRecoveryPoint\", \"ageHours\", \"recoveryPoints\" FROM \"f\" WHERE \"isOn\" AND \"freshness\" <> 'Under 24 hours' ORDER BY \"ageHours\" DESC NULLS FIRST, \"name\" LIMIT 200",
+                            "sql": "WITH \"recoveryPoints\" AS (SELECT * FROM \"recoveryPointsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"recoveryPointsOdd\" WHERE \"extId\" IS NOT NULL), \"latest\" AS (SELECT \"vmExtId\", MIN(\"ageHours\") AS \"ageHours\", MAX(\"creationTime\") AS \"lastRecoveryPoint\", COUNT(*) AS \"recoveryPoints\" FROM \"recoveryPoints\" GROUP BY 1), \"f\" AS (SELECT v.\"extId\", v.\"name\", v.\"clusterName\", v.\"clusterExtId\", l.\"ageHours\", l.\"lastRecoveryPoint\", COALESCE(l.\"recoveryPoints\", 0) AS \"recoveryPoints\", v.\"powerState[Expanded].rawState\" = 'ON' AS \"isOn\", CASE WHEN v.\"powerState[Expanded].rawState\" <> 'ON' THEN 'Powered off' WHEN l.\"ageHours\" IS NULL THEN 'None in timeframe' WHEN l.\"ageHours\" < 24 THEN 'Under 24 hours' ELSE 'Older than 24 hours' END AS \"freshness\" FROM \"vms\" v LEFT JOIN \"latest\" l ON l.\"vmExtId\" = v.\"extId\" WHERE v.\"hypervisorType\" = 'AHV') SELECT \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"freshness\", \"lastRecoveryPoint\", \"ageHours\", \"recoveryPoints\" FROM \"f\" WHERE \"isOn\" AND \"freshness\" <> 'Under 24 hours' ORDER BY \"ageHours\" DESC NULLS FIRST, \"name\" LIMIT 200",
                             "tables": [
                                 {
                                     "tableName": "vms",
@@ -1192,7 +1229,44 @@
                                     }
                                 }
                             ]
-                        }
+                        },
+                        "metadata": [
+                            {
+                                "name": "vm",
+                                "sourceType": "VM",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "vmId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "vm"
+                                }
+                            },
+                            {
+                                "name": "vmId",
+                                "visible": false
+                            },
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "variables": [
                         "{{variables.[Nutanix Category]}}"

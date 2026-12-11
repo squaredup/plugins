@@ -28,7 +28,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"perf\" AS (SELECT * FROM \"d0\" UNION ALL SELECT * FROM \"d6\" UNION ALL SELECT * FROM \"d12\" UNION ALL SELECT * FROM \"d18\" UNION ALL SELECT * FROM \"d24\" UNION ALL SELECT * FROM \"d30\"), s AS (SELECT \"containerName\" AS \"container\", regr_slope(\"usedTiB\", epoch(\"timestamp\") / 86400.0) AS \"perDay\", arg_max(\"usedTiB\", \"timestamp\") AS \"used\", arg_max(\"capacityTiB\", \"timestamp\") AS \"capacity\" FROM \"perf\" p JOIN \"containers\" c ON c.\"extId\" = p.\"containerExtId\" GROUP BY 1) SELECT \"container\", ROUND(100.0 * \"used\" / NULLIF(\"capacity\", 0), 1) AS \"usedPercent\", \"perDay\" * 30.4375 AS \"growthPerMonth\", CASE WHEN \"used\" >= \"capacity\" THEN 0 WHEN \"perDay\" > 0 THEN CAST((\"capacity\" - \"used\") / \"perDay\" AS INTEGER) END AS \"daysToFull\" FROM s ORDER BY COALESCE(\"daysToFull\", 1e9), \"usedPercent\" DESC",
+                            "sql": "WITH \"perf\" AS (SELECT * FROM \"d0\" UNION ALL SELECT * FROM \"d6\" UNION ALL SELECT * FROM \"d12\" UNION ALL SELECT * FROM \"d18\" UNION ALL SELECT * FROM \"d24\" UNION ALL SELECT * FROM \"d30\"), s AS (SELECT \"containerName\" AS \"container\", p.\"containerExtId\" AS \"containerId\", regr_slope(\"usedTiB\", epoch(\"timestamp\") / 86400.0) AS \"perDay\", arg_max(\"usedTiB\", \"timestamp\") AS \"used\", arg_max(\"capacityTiB\", \"timestamp\") AS \"capacity\" FROM \"perf\" p JOIN \"containers\" c ON c.\"extId\" = p.\"containerExtId\" GROUP BY 1, 2) SELECT \"container\", \"containerId\", ROUND(100.0 * \"used\" / NULLIF(\"capacity\", 0), 1) AS \"usedPercent\", \"perDay\" * 30.4375 AS \"growthPerMonth\", CASE WHEN \"used\" >= \"capacity\" THEN 0 WHEN \"perDay\" > 0 THEN CAST((\"capacity\" - \"used\") / \"perDay\" AS INTEGER) END AS \"daysToFull\" FROM s ORDER BY COALESCE(\"daysToFull\", 1e9), \"usedPercent\" DESC",
                             "tables": [
                                 {
                                     "tableName": "d0",
@@ -144,7 +144,28 @@
                                     }
                                 }
                             ]
-                        }
+                        },
+                        "metadata": [
+                            {
+                                "name": "container",
+                                "sourceType": "Storage Container",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "containerId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "storage-container"
+                                }
+                            },
+                            {
+                                "name": "containerId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "timeframe": "none",
                     "vizSpec": {

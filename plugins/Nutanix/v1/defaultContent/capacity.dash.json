@@ -383,7 +383,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), h AS (SELECT \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1, 2), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"clusterId\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
                             "tables": [
                                 {
                                     "tableName": "hosts",
@@ -436,7 +436,28 @@
                                     }
                                 }
                             ]
-                        }
+                        },
+                        "metadata": [
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "vizSpec": {
                         "version": "1.0",
@@ -587,7 +608,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), h AS (SELECT \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1, 2), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"clusterId\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
                             "tables": [
                                 {
                                     "tableName": "hosts",
@@ -640,7 +661,28 @@
                                     }
                                 }
                             ]
-                        }
+                        },
+                        "metadata": [
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "vizSpec": {
                         "version": "1.0",
@@ -699,7 +741,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), h AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), h AS (SELECT \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", COUNT(*) AS \"hosts\", SUM(\"cpuCores\") AS \"cores\", SUM(\"memoryGiB\") AS \"hostMemory\" FROM \"hosts\" GROUP BY 1, 2), v AS (SELECT \"clusterName\" AS \"cluster\", COUNT(*) AS \"vms\", SUM(\"vCpus\") AS \"vcpus\", SUM(\"memoryGiB\") AS \"vmMemory\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1) SELECT h.\"cluster\", h.\"clusterId\", h.\"hosts\", COALESCE(v.\"vms\", 0) AS \"vms\", h.\"cores\", COALESCE(v.\"vcpus\", 0) AS \"vcpus\", 1.0 * COALESCE(v.\"vcpus\", 0) / NULLIF(h.\"cores\", 0) AS \"cpuRatio\", h.\"hostMemory\", COALESCE(v.\"vmMemory\", 0) AS \"vmMemory\", ROUND(100.0 * COALESCE(v.\"vmMemory\", 0) / NULLIF(h.\"hostMemory\", 0), 1) AS \"memoryAllocated\" FROM h LEFT JOIN v ON v.\"cluster\" = h.\"cluster\" ORDER BY \"cpuRatio\" DESC",
                             "tables": [
                                 {
                                     "tableName": "hosts",
@@ -752,7 +794,28 @@
                                     }
                                 }
                             ]
-                        }
+                        },
+                        "metadata": [
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "vizSpec": {
                         "version": "1.0",
@@ -1120,7 +1183,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT u.\"containerName\", u.\"usagePercent\", u.\"usedTiB\", u.\"capacityTiB\", u.\"dataReductionRatio\", u.\"dataReductionSavedTiB\", u.\"snapshotReclaimableGiB\" FROM \"usage\" u JOIN \"containers\" c ON c.\"extId\" = u.\"containerExtId\" ORDER BY u.\"usagePercent\" DESC NULLS LAST",
+                            "sql": "SELECT u.\"containerName\", u.\"containerExtId\", u.\"usagePercent\", u.\"usedTiB\", u.\"capacityTiB\", u.\"dataReductionRatio\", u.\"dataReductionSavedTiB\", u.\"snapshotReclaimableGiB\" FROM \"usage\" u JOIN \"containers\" c ON c.\"extId\" = u.\"containerExtId\" ORDER BY u.\"usagePercent\" DESC NULLS LAST",
                             "tables": [
                                 {
                                     "tableName": "usage",
@@ -1153,6 +1216,22 @@
                             ]
                         },
                         "metadata": [
+                            {
+                                "name": "containerName",
+                                "sourceType": "Storage Container",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "containerExtId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "storage-container"
+                                }
+                            },
+                            {
+                                "name": "containerExtId",
+                                "visible": false
+                            },
                             {
                                 "pattern": ".*"
                             }
