@@ -8,8 +8,9 @@ pagingContext = data && data.nextHref ? new URL(data.nextHref, response.url).hre
 const toRepositoryUrl = (raw) => {
     const value = String(raw || '').trim();
     // A URL built from parameters, such as https://github.com/%repo.owner%/%repo.name%.git, names no
-    // repository until a build resolves it, so leave it out.
-    if (/%[^%\s]+%/.test(value)) {
+    // repository until a build resolves it, so leave it out. Two percent signs that both start
+    // hex escapes are part of the URL encoding, as in %E2%80%99.
+    if (/%(?![0-9a-f]{2}[^%\s]*%[0-9a-f]{2})[^%\s]+%/i.test(value)) {
         return null;
     }
     const scp = /^[^@/\s]+@([^:/\s]+):(?!\/)(\S+)$/.exec(value);
