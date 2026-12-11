@@ -40,6 +40,7 @@ const quote = (v) => JSON.stringify(String(v));
 // can't match an object in any other cluster, so it's dropped (`undefined`).
 // An object in the default cluster matches logs whose cluster fields are all empty or the
 // default, so a log labelled with another cluster under either field name doesn't match.
+// An object in another cluster needs one field set to its cluster and the other empty or the same.
 const CLUSTER_FIELDS = ['k8s.cluster.name', 'cluster'];
 const matcher = (label, i, value) => {
     const isCluster = keys[i] === 'cluster';
@@ -55,7 +56,14 @@ const matcher = (label, i, value) => {
     if (!value) {
         return null;
     }
-    return optional[i] && !otherCluster ? `${quote(label)}:in(${quote(value)}, "")` : `${quote(label)}:=${quote(value)}`;
+    if (otherCluster) {
+        // The other cluster field must be empty or the same, so logs whose cluster fields
+        // disagree don't match an object in either cluster.
+        return [`${quote(label)}:=${quote(value)}`]
+            .concat(CLUSTER_FIELDS.filter((f) => f !== label).map((f) => `${quote(f)}:in(${quote(value)}, "")`))
+            .join(' ');
+    }
+    return optional[i] ? `${quote(label)}:in(${quote(value)}, "")` : `${quote(label)}:=${quote(value)}`;
 };
 
 // Response body: { status, data: { resultType, result: [{ metric, value }] } }
