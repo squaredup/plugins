@@ -42,6 +42,11 @@ const matcher = (label, i, value) => {
     if (label === '-') {
         return null;
     }
+    // Checked before the required check, so the Cluster object itself (where the cluster is
+    // required) matches the same clusterless spans as the objects in it.
+    if (keys[i] === 'cluster' && value && value === defaultCluster) {
+        return `${quote(label)}:in(${quote(value)}, "")`;
+    }
     if (!optional[i]) {
         return value ? `${quote(label)}:=${quote(value)}` : null;
     }

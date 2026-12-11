@@ -13,7 +13,7 @@ You need the URL of a VictoriaTraces endpoint that serves the querying API, and 
 
     Don't include `/select` in the URL itself.
 2. If the endpoint is protected, get a **bearer token** (vmauth `bearer_token`, or a VictoriaMetrics Cloud access token with **read** access) or a **username and password** for basic authentication.
-3. To check the URL, request it with `/select/jaeger/api/services` appended — it should return JSON listing your services. For an unprotected endpoint, open it in a browser; for a protected one, send the credentials too, e.g. `curl -H "Authorization: Bearer <token>" <url>/select/jaeger/api/services`.
+3. To check the URL, request it with `/select/jaeger/api/services` appended — it should return JSON listing your services. For an unprotected endpoint, open it in a browser; for a protected one, send the credentials too, e.g. `curl -H "Authorization: Bearer <token>" <url>/select/jaeger/api/services`. If you use [multitenancy](https://docs.victoriametrics.com/victoriatraces/#multitenancy), add the tenant's headers, e.g. `-H "AccountID: 12" -H "ProjectID: 0"`, so you check the tenant you'll configure.
 4. If you use [multitenancy](https://docs.victoriametrics.com/victoriatraces/#multitenancy), note the **Account ID** and **Project ID** of the tenant to query.
 5. If VictoriaTraces is not reachable from the internet, install a [SquaredUp relay agent](https://docs.squaredup.com/first-steps/agents) on a machine that can reach it and select its agent group when adding the data source.
 6. To see the service map and dependencies, enable VictoriaTraces' [service graph](https://docs.victoriametrics.com/victoriatraces/querying/#querying-dependencies) (experimental) by setting `-servicegraph.enableTask=true` on VictoriaTraces single-node or on `vtstorage`. Without it, everything else works but **Service Dependencies**, the service map and the services' "calls" relationships stay empty.
@@ -48,7 +48,7 @@ The out-of-the-box dashboards are **Traces Overview** (with a service map) plus 
 - **RED Metrics** — requests per second, error rate and p50/p95/p99 latency calculated from spans, per service, per operation or overall, as a time series or as totals for the timeframe. Measures incoming requests (server and consumer spans) by default, or outgoing calls (client spans).
 - **Traces** — traces with at least one matching span, one row per trace with its root service and operation, start time, duration, span count and errors, slowest or newest first. Restricting to objects returns the traces that pass through them, with all their spans within the timeframe (not just the spans from the selected objects).
 - **Spans** — spans matching a LogsQL filter, newest first (200 by default, up to 500), with service, operation, kind, duration, status and status message, trace and span IDs, links to the service or operation, pod, node and host, and the remaining attributes.
-- **Trace Spans** — the spans of one trace (up to the first 500), in start order with their offset from the start of the trace; a **Truncated** column shows when the trace had more.
+- **Trace Spans** — the spans of one trace (up to the first 500), in start order with their offset from the start of the trace; a **Truncated** column is set when 500 spans were returned, which means the trace may have more.
 - **Span Stats** — the result of any LogsQL query over spans ending in a [`stats` pipe](https://docs.victoriametrics.com/victorialogs/logsql/#stats-pipe), as a time series or totals, with an optional **Pivot field** (pivot on `__name__` for one row per object with a column per result).
 - **Service Dependencies** — calls between services in the timeframe, one row per caller and callee with the number of calls; restrict to services to see what calls them and what they call.
 
@@ -82,6 +82,7 @@ Results link back to these objects: rows carry **Service** or **Operation**, **P
 ## Known limitations
 
 - **Read-only, querying API only** — the plugin never ingests or deletes spans.
+- **Very large installations** — each object type is discovered with one query over the **Indexing lookback**, and a response is limited to about 6MB (tens of thousands of objects of one type). If an import step fails on size, shorten the **Indexing lookback** or untick object types you don't need.
 - **Metrics are calculated from stored spans** — rates, error rates and latencies reflect the spans VictoriaTraces holds; if your pipeline samples traces, they reflect the sample, not all traffic. Error rate counts spans with an error status (`status_code` 2).
 - **Indexing sees recent spans only** — objects are discovered from spans within the **Indexing lookback** (default 1 hour), so services and operations without traffic in that window aren't indexed until they receive some.
 - **Operations depend on span naming** — if span names contain IDs or full URLs, untick **Operations** in **Objects to index** to avoid indexing a very large number of operations.
