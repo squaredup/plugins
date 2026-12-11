@@ -22,9 +22,9 @@ const rows = [];
 seriesList.forEach((s) => {
     const metric = s.metric || {};
     const { __name__, ...rest } = metric;
-    const series = `${__name__ || ''}{${Object.entries(rest).map(([k, v]) => `${k}="${v}"`).join(',')}}`;
+    const series = `${__name__ || ''}{${Object.entries(rest).map(([k, v]) => `${k}=${JSON.stringify(String(v))}`).join(',')}}`;
     (s.timestamps || []).forEach((t, i) => {
-        rows.push({ __name__: __name__ || null, series, timestamp: new Date(Number(t)).toISOString(), value: Number(s.values[i]) });
+        rows.push({ __name__: __name__ || null, series, timestamp: new Date(Number(t)).toISOString(), value: s.values[i] === null || s.values[i] === undefined ? null : Number(s.values[i]) });
     });
 });
 result = rows;

@@ -83,7 +83,13 @@ const matcher = (label, i, value, exact) => {
         return clusterMatch(name, value, value === defaultCluster);
     }
     if (!value) {
-        return optional[i] ? `${name}=""` : null;
+        if (!optional[i]) {
+            return null;
+        }
+        // An object with no cluster matches only series without any cluster label.
+        return keys[i] === 'cluster'
+            ? [...new Set([name].concat(clusterLabelNames))].map((l) => `${l}=""`).join(',')
+            : `${name}=""`;
     }
     return `${name}="${escapeValue(value)}"`;
 };
