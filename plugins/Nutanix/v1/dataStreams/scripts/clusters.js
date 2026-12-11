@@ -13,7 +13,9 @@ const aosVersionOf = (buildInfo) => {
     return match && (!short || match[1].startsWith(short)) ? match[1] : short;
 };
 
-const statusOf = (config, faultTolerance) => {
+const plural = (count, noun) => (typeof count === 'number' ? `${count} ${noun}${count === 1 ? '' : 's'}` : null);
+
+const statusOf =(config, faultTolerance) => {
     if (config.isAvailable === false) {
         return 'Unavailable';
     }
@@ -46,6 +48,9 @@ result = ((data && data.data) || [])
             hypervisorTypes: config.hypervisorTypes || [],
             nodeCount: cluster.nodes ? value(cluster.nodes.numberOfNodes) : null,
             vmCount: value(cluster.vmCount),
+            // Status block templates can't compare numbers, so "1 node" rather than "1 nodes" is worked out here.
+            nodeCountText: plural(cluster.nodes && cluster.nodes.numberOfNodes, 'node'),
+            vmCountText: plural(cluster.vmCount, 'VM'),
             inefficientVmCount: value(cluster.inefficientVmCount),
             redundancyFactor: value(config.redundancyFactor),
             currentFaultTolerance: value(faultTolerance.currentMaxFaultTolerance),
