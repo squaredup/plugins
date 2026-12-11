@@ -20,7 +20,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Storage Container Runway",
-                    "description": "Days until each storage container is full, at the rate it grew over the past 30 days. Blank means not growing",
+                    "description": "Days until each storage container is full, at the rate it grew over the past 30 days. Blank means not growing, or not enough history yet",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -28,7 +28,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"perf\" AS (SELECT * FROM \"d0\" UNION ALL SELECT * FROM \"d6\" UNION ALL SELECT * FROM \"d12\" UNION ALL SELECT * FROM \"d18\" UNION ALL SELECT * FROM \"d24\" UNION ALL SELECT * FROM \"d30\"), s AS (SELECT \"containerName\" AS \"container\", p.\"containerExtId\" AS \"containerId\", regr_slope(\"usedTiB\", epoch(\"timestamp\") / 86400.0) AS \"perDay\", arg_max(\"usedTiB\", \"timestamp\") AS \"used\", arg_max(\"capacityTiB\", \"timestamp\") AS \"capacity\" FROM \"perf\" p JOIN \"containers\" c ON c.\"extId\" = p.\"containerExtId\" GROUP BY 1, 2) SELECT \"container\", \"containerId\", ROUND(100.0 * \"used\" / NULLIF(\"capacity\", 0), 1) AS \"usedPercent\", \"perDay\" * 30.4375 AS \"growthPerMonth\", CASE WHEN \"used\" >= \"capacity\" THEN 0 WHEN \"perDay\" > 0 THEN CAST((\"capacity\" - \"used\") / \"perDay\" AS INTEGER) END AS \"daysToFull\" FROM s ORDER BY COALESCE(\"daysToFull\", 1e9), \"usedPercent\" DESC",
+                            "sql": "WITH \"perf\" AS (SELECT * FROM \"d0\" UNION ALL SELECT * FROM \"d6\" UNION ALL SELECT * FROM \"d12\" UNION ALL SELECT * FROM \"d18\" UNION ALL SELECT * FROM \"d24\" UNION ALL SELECT * FROM \"d30\"), s AS (SELECT \"containerName\" AS \"container\", p.\"containerExtId\" AS \"containerId\", CASE WHEN regr_count(\"usedTiB\", epoch(\"timestamp\")) > 1 THEN regr_slope(\"usedTiB\", epoch(\"timestamp\") / 86400.0) END AS \"perDay\" FROM \"perf\" p JOIN \"containers\" c ON c.\"extId\" = p.\"containerExtId\" GROUP BY 1, 2), n AS (SELECT \"containerExtId\", MAX(\"usedTiB\") AS \"used\", MAX(\"capacityTiB\") AS \"capacity\" FROM \"d0\" WHERE \"usedTiB\" IS NOT NULL GROUP BY 1) SELECT \"container\", \"containerId\", ROUND(100.0 * \"used\" / NULLIF(\"capacity\", 0), 1) AS \"usedPercent\", \"perDay\" * 30.4375 AS \"growthPerMonth\", CASE WHEN \"used\" >= \"capacity\" THEN 0 WHEN \"perDay\" > 0 THEN CAST(LEAST((\"capacity\" - \"used\") / \"perDay\", 36500) AS INTEGER) END AS \"daysToFull\" FROM s JOIN n ON n.\"containerExtId\" = s.\"containerId\" ORDER BY COALESCE(\"daysToFull\", 1e9), \"usedPercent\" DESC",
                             "tables": [
                                 {
                                     "tableName": "d0",

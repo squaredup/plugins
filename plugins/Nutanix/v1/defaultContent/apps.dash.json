@@ -248,7 +248,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT (SELECT COUNT(*) FROM \"vms\") - (SELECT COUNT(*) FROM tagged) AS \"n\"",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\"), tagged AS (SELECT DISTINCT vc.\"vm\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") SELECT (SELECT COUNT(DISTINCT \"extId\") FROM \"vms\") - (SELECT COUNT(*) FROM tagged) AS \"n\"",
                             "tables": [
                                 {
                                     "tableName": "categories",
@@ -534,7 +534,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\") SELECT c.\"key\", ROUND(100.0 * COUNT(DISTINCT vc.\"vm\") / (SELECT COUNT(*) FROM \"vms\"), 1) AS \"percent\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\" GROUP BY 1 ORDER BY 2 DESC",
+                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL), vc AS (SELECT \"extId\" AS \"vm\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"vms\") SELECT k.\"key\", ROUND(100.0 * COUNT(DISTINCT m.\"vm\") / (SELECT COUNT(DISTINCT \"extId\") FROM \"vms\"), 1) AS \"percent\" FROM (SELECT DISTINCT \"key\" FROM \"categories\") k LEFT JOIN (SELECT vc.\"vm\", c.\"key\" FROM vc JOIN \"categories\" c ON c.\"extId\" = vc.\"cat\") m ON m.\"key\" = k.\"key\" GROUP BY 1 ORDER BY 2 DESC",
                             "tables": [
                                 {
                                     "tableName": "categories",

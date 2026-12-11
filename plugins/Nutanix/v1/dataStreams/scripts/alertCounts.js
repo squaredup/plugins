@@ -4,6 +4,8 @@
 const config = context.config || {};
 const labels = { CRITICAL: 'Critical', WARNING: 'Warning', INFO: 'Info' };
 const metadata = (data && data.metadata) || {};
-const total = typeof metadata.totalAvailableResults === 'number' ? metadata.totalAvailableResults : ((data && data.data) || []).length;
+// With $limit=1 the rows can only show whether there are none, so without a total any other count is unknown.
+const rows = (data && data.data) || [];
+const total = typeof metadata.totalAvailableResults === 'number' ? metadata.totalAvailableResults : rows.length === 0 ? 0 : null;
 
 result = [{ severity: labels[config.severity] || 'All', alerts: total }];

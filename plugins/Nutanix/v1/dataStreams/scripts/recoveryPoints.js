@@ -3,7 +3,8 @@ const HOUR = 3600000;
 
 // Backup software that snapshots through the Nutanix API (Veeam, HYCU, Rubrik and others) gets
 // recovery points named third_party_backup_snapshot_<id>. Protection policy snapshots are named by
-// their creation time, e.g. 20261210-14:08:07-GMT-0500. Anything else was taken by hand.
+// their creation time, e.g. 20261210-14:08:07-GMT-0500. Anything else is Other: a snapshot taken by hand, by a
+// script or by another tool. The source is inferred from the name only.
 const sourceOf = (name) => {
     if (/^third_party_backup_snapshot_/i.test(name || '')) {
         return 'Backup software';
@@ -11,7 +12,7 @@ const sourceOf = (name) => {
     if (/^\d{8}-\d{2}:\d{2}:\d{2}-GMT[+-]\d{4}$/.test(name || '')) {
         return 'Protection policy';
     }
-    return 'Manual';
+    return 'Other';
 };
 
 const typeOf = (type) => {
@@ -32,7 +33,8 @@ const recoveryPoints = (data && data.data) || [];
 const toRows = (rp) => {
     const created = Date.parse(rp.creationTime);
     const expires = Date.parse(rp.expirationTime);
-    const clusterIds = (rp.sourceLocation && rp.sourceLocation.clusterExtIds) || [];
+    // Prism Central 7.6.1 can leave out sourceLocation; locationReferences then holds the cluster.
+    const clusterIds = (rp.sourceLocation && rp.sourceLocation.clusterExtIds) || (rp.locationReferences || []).map((location) => location.locationExtId);
     return (rp.vmRecoveryPoints || []).map((vmRp) => ({
         extId: rp.extId,
         name: rp.name || null,
@@ -52,7 +54,9 @@ const toRows = (rp) => {
     }));
 };
 
-result = recoveryPoints.flatMap(toRows);
+// The VM filter selects recovery points that hold a selected VM; other VMs in the same recovery point are dropped here.
+const selectedVms = new Set([].concat((context.config || {}).vm || []).map((o) => [].concat(o && o.rawId)[0]).filter(Boolean));
+result = recoveryPoints.flatMap(toRows).filter((row) => selectedVms.size === 0 || selectedVms.has(row.vmExtId));
 
 // With "even" or "odd" pages the stream reads every other page, so a SQL tile can read both halves at
 // once and union them.

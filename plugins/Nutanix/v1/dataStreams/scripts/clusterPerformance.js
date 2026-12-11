@@ -76,6 +76,13 @@ if (summary !== 'timeline' && rows.length > 1) {
             reduced[column] = values.reduce((sum, v) => sum + v, 0) / values.length;
         }
     }
+    // Storage used and capacity are divided into a percentage, so the latest values come from one sample.
+    const lastStorage = summary === 'latest' ? [...rows].reverse().find((row) => typeof row.storageUsedTiB === 'number' && typeof row.storageCapacityTiB === 'number') : null;
+    if (lastStorage) {
+        for (const column of ['storageUsedTiB', 'storageCapacityTiB', 'storageFreeTiB']) {
+            reduced[column] = typeof lastStorage[column] === 'number' ? lastStorage[column] : null;
+        }
+    }
     rows = [reduced];
 }
 

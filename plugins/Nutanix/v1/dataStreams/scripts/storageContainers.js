@@ -15,6 +15,7 @@ result = ((data && data.data) || [])
         clusterExtId: container.clusterExtId || null,
         clusterName: container.clusterName || null,
         maxCapacityTiB: typeof container.maxCapacityBytes === 'number' ? container.maxCapacityBytes / 1099511627776 : null,
+        // Unlike max capacity, an advertised capacity of 0 means none is set, so it is left blank.
         advertisedCapacityTiB: container.logicalAdvertisedCapacityBytes ? container.logicalAdvertisedCapacityBytes / 1099511627776 : null,
         replicationFactor: value(container.replicationFactor),
         compression: container.isCompressionEnabled ? 'On' : 'Off',
