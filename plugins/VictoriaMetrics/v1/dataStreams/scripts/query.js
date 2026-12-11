@@ -118,21 +118,30 @@ if (resultType === 'scalar' || resultType === 'string') {
 
     const rows = [];
     const pivotRows = new Map();
+    const bases = seriesList.map((s) => {
+        const metric = s.metric || {};
+        return Object.assign({}, metric, linksFor(metric), { series: seriesName(metric) });
+    });
+    // Each pivot value gets its own column, chosen once so it's the same in every row. A value
+    // that matches a field of any row (e.g. `timestamp`, `series` or a label) or another value's
+    // column gets a suffix rather than overwriting it.
+    const taken = new Set(['timestamp']);
+    bases.forEach((base) => Object.keys(base).forEach((k) => taken.add(k)));
     const pivotColumns = new Map();
-    const pivotColumn = (value, base) => {
+    const pivotColumn = (value) => {
         if (!pivotColumns.has(value)) {
-            const taken = new Set([...pivotColumns.values()]);
             let column = value;
-            for (let n = 1; column in base || column === 'timestamp' || taken.has(column); n++) {
+            for (let n = 1; taken.has(column); n++) {
                 column = n === 1 ? `${value} (${pivot})` : `${value} (${pivot} ${n})`;
             }
+            taken.add(column);
             pivotColumns.set(value, column);
         }
         return pivotColumns.get(value);
     };
-    seriesList.forEach((s) => {
+    seriesList.forEach((s, i) => {
         const metric = s.metric || {};
-        const base = Object.assign({}, metric, linksFor(metric), { series: seriesName(metric) });
+        const base = bases[i];
         const samples = Array.isArray(s.values) ? s.values : Array.isArray(s.value) ? [s.value] : [];
         samples.forEach(([t, v]) => {
             if (!pivot) {
@@ -143,11 +152,7 @@ if (resultType === 'scalar' || resultType === 'string') {
             if (!pivotRows.has(key)) {
                 pivotRows.set(key, Object.assign({}, base, { timestamp: toIso(t) }));
             }
-            // Each pivot value gets its own column. A value that matches an existing field
-            // (e.g. `timestamp`, `series` or a label) or another value's column gets a suffix
-            // rather than overwriting it.
-            const row = pivotRows.get(key);
-            row[pivotColumn(s.column, base)] = toNumber(v);
+            pivotRows.get(key)[pivotColumn(s.column)] = toNumber(v);
         });
     });
     result = pivot ? [...pivotRows.values()] : rows;

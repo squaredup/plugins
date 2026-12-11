@@ -44,6 +44,8 @@ const escapeRegex = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // from `k8s_cluster_name` but namespace and pod are standard labels), so each form is also
 // matched with each other cluster label name. Those extra forms require the label exactly.
 const clusterIndex = keys.indexOf('cluster');
+// Every label name the cluster can appear under, across this step's forms.
+const clusterLabelNames = clusterIndex < 0 ? [] : [...new Set(forms.flatMap((form) => alternatives(form[clusterIndex])).filter((l) => l !== '-'))];
 const formVariants = forms.flatMap((form) => {
     const variants = [{ form, exact: false }];
     if (clusterIndex >= 0) {
@@ -67,7 +69,10 @@ const matcher = (label, i, value, exact) => {
         return null;
     }
     if (keys[i] === 'cluster' && value && value === defaultCluster) {
-        return `${name}=~"${escapeValue(escapeRegex(value))}|"`;
+        // Unlabelled series belong to the default cluster, but a series labelled with another
+        // cluster under any of the cluster label names must not match.
+        const pattern = `"${escapeValue(escapeRegex(value))}|"`;
+        return [...new Set([name].concat(clusterLabelNames))].map((l) => `${l}=~${pattern}`).join(',');
     }
     if (!value) {
         return optional[i] ? `${name}=""` : null;
