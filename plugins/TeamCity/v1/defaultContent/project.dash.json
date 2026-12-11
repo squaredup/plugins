@@ -78,23 +78,25 @@
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "{{dataStreams.[builds]}}",
-                        "name": "builds",
+                        "id": "{{dataStreams.[buildCounts]}}",
+                        "name": "buildCounts",
                         "pluginConfigId": "{{configId}}",
                         "dataSourceConfig": {
                             "project": {
                                 "variable": "{{variables.[TeamCity Project]}}",
                                 "workspace": "{{workspaceId}}",
                                 "scope": "{{scopes.[TeamCity Projects]}}"
-                            }
+                            },
+                            "excludeComposite": true
                         },
-                        "filter": {
-                            "multiOperation": "and",
-                            "filters": [
+                        "group": {
+                            "by": [],
+                            "aggregate": [
                                 {
-                                    "column": "composite",
-                                    "operation": "equals",
-                                    "value": "false"
+                                    "type": "sum",
+                                    "names": [
+                                        "builds"
+                                    ]
                                 }
                             ]
                         }
@@ -107,10 +109,15 @@
                         "visualization": {
                             "chartType": "scalar",
                             "encoding": {
-                                "values": []
+                                "values": [
+                                    {
+                                        "field": "builds_sum",
+                                        "type": "quantitative",
+                                        "title": "Builds"
+                                    }
+                                ]
                             },
                             "style": {
-                                "scalarRowCount": true,
                                 "scalarLabelPosition": "none"
                             }
                         }
@@ -134,17 +141,18 @@
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "{{dataStreams.[builds]}}",
-                        "name": "builds",
+                        "id": "{{dataStreams.[buildCounts]}}",
+                        "name": "buildCounts",
                         "pluginConfigId": "{{configId}}",
                         "dataSourceConfig": {
                             "project": {
                                 "variable": "{{variables.[TeamCity Project]}}",
                                 "workspace": "{{workspaceId}}",
                                 "scope": "{{scopes.[TeamCity Projects]}}"
-                            }
+                            },
+                            "excludeComposite": true
                         },
-                        "sql": "SELECT ROUND(CAST(COUNT(*) FILTER (WHERE \"status[Expanded].rawState\" = 'SUCCESS') AS DOUBLE) * 100 / NULLIF(COUNT(*), 0), 1) AS \"successRate\" FROM \"dataset\" WHERE COALESCE(CAST(\"composite\" AS VARCHAR), 'false') <> 'true'"
+                        "sql": "SELECT ROUND(CAST(COALESCE(SUM(\"builds\") FILTER (WHERE \"status[Expanded].rawState\" = 'SUCCESS'), 0) AS DOUBLE) * 100 / NULLIF(SUM(\"builds\"), 0), 1) AS \"successRate\" FROM \"dataset\""
                     },
                     "variables": [
                         "{{variables.[TeamCity Project]}}"
@@ -314,30 +322,21 @@
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "{{dataStreams.[builds]}}",
-                        "name": "builds",
+                        "id": "{{dataStreams.[buildCounts]}}",
+                        "name": "buildCounts",
                         "pluginConfigId": "{{configId}}",
                         "dataSourceConfig": {
                             "project": {
                                 "variable": "{{variables.[TeamCity Project]}}",
                                 "workspace": "{{workspaceId}}",
                                 "scope": "{{scopes.[TeamCity Projects]}}"
-                            }
-                        },
-                        "filter": {
-                            "multiOperation": "and",
-                            "filters": [
-                                {
-                                    "column": "composite",
-                                    "operation": "equals",
-                                    "value": "false"
-                                }
-                            ]
+                            },
+                            "excludeComposite": true
                         },
                         "group": {
                             "by": [
                                 [
-                                    "finishDate",
+                                    "finishHour",
                                     "byDay"
                                 ],
                                 [
@@ -347,14 +346,17 @@
                             ],
                             "aggregate": [
                                 {
-                                    "type": "count"
+                                    "type": "sum",
+                                    "names": [
+                                        "builds"
+                                    ]
                                 }
                             ]
                         },
                         "sort": {
                             "by": [
                                 [
-                                    "finishDate_byDay",
+                                    "finishHour_byDay",
                                     "asc"
                                 ]
                             ]
@@ -369,12 +371,12 @@
                             "chartType": "bar",
                             "encoding": {
                                 "x": {
-                                    "field": "finishDate_byDay",
+                                    "field": "finishHour_byDay",
                                     "type": "temporal",
                                     "title": "Day"
                                 },
                                 "y": {
-                                    "field": "count",
+                                    "field": "builds_sum",
                                     "type": "quantitative",
                                     "title": "Builds"
                                 },
@@ -556,9 +558,148 @@
                 }
             },
             {
-                "i": "67dee5be-10d9-41a6-b94b-5e8c3464b343",
+                "i": "80b04159-2099-4144-97f6-c8ed77e46ab4",
                 "x": 0,
                 "y": 10,
+                "w": 4,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Tests by Build Configuration",
+                    "description": "Tests run and build problems in this project's builds over the timeframe, per build configuration",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[builds]}}",
+                        "name": "builds",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "project": {
+                                "variable": "{{variables.[TeamCity Project]}}",
+                                "workspace": "{{workspaceId}}",
+                                "scope": "{{scopes.[TeamCity Projects]}}"
+                            },
+                            "includeTests": true
+                        },
+                        "group": {
+                            "by": [
+                                [
+                                    "buildConfiguration",
+                                    "uniqueValues"
+                                ]
+                            ],
+                            "aggregate": [
+                                {
+                                    "type": "sum",
+                                    "names": [
+                                        "testOccurrences.count"
+                                    ]
+                                },
+                                {
+                                    "type": "sum",
+                                    "names": [
+                                        "testOccurrences.failed"
+                                    ]
+                                },
+                                {
+                                    "type": "sum",
+                                    "names": [
+                                        "testOccurrences.newFailed"
+                                    ]
+                                },
+                                {
+                                    "type": "sum",
+                                    "names": [
+                                        "testOccurrences.ignored"
+                                    ]
+                                },
+                                {
+                                    "type": "sum",
+                                    "names": [
+                                        "problemOccurrences.count"
+                                    ]
+                                }
+                            ]
+                        },
+                        "sort": {
+                            "by": [
+                                [
+                                    "testOccurrences.failed_sum",
+                                    "desc"
+                                ]
+                            ]
+                        }
+                    },
+                    "variables": [
+                        "{{variables.[TeamCity Project]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "buildConfiguration_uniqueValues",
+                                        "title": "Build Configuration",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "testOccurrences.count_sum",
+                                        "title": "Tests",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "testOccurrences.failed_sum",
+                                        "title": "Failed",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "testOccurrences.newFailed_sum",
+                                        "title": "New Failures",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "testOccurrences.ignored_sum",
+                                        "title": "Ignored",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "problemOccurrences.count_sum",
+                                        "title": "Build Problems",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "67dee5be-10d9-41a6-b94b-5e8c3464b343",
+                "x": 0,
+                "y": 13,
                 "w": 4,
                 "h": 3,
                 "moved": false,
@@ -693,7 +834,7 @@
             {
                 "i": "33cc60f2-6a85-4759-8db0-e772fbf2ee96",
                 "x": 0,
-                "y": 13,
+                "y": 16,
                 "w": 2,
                 "h": 3,
                 "moved": false,
@@ -810,7 +951,7 @@
             {
                 "i": "73701c49-106e-4286-9152-275f8058a6be",
                 "x": 2,
-                "y": 13,
+                "y": 16,
                 "w": 2,
                 "h": 3,
                 "moved": false,

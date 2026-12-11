@@ -1,0 +1,51 @@
+{
+    "name": "serverHealth",
+    "displayName": "Server Health",
+    "description": "TeamCity server CPU, memory, build queue, agent and database connection metrics, one row per server node. Needs the View usage statistics permission",
+    "tags": [
+        "Server"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "../metrics",
+        "getArgs": [
+            {
+                "key": "experimental",
+                "value": "true"
+            }
+        ],
+        "postRequestScript": "serverHealth.js"
+    },
+    "matches": "none",
+    "metadata": [
+        { "name": "nodeId", "displayName": "Node", "shape": "string", "role": "label" },
+        { "name": "cpuSystem", "displayName": "System CPU", "shape": "percent" },
+        { "name": "cpuProcess", "displayName": "TeamCity CPU", "shape": "percent" },
+        { "name": "cpuCount", "displayName": "CPUs", "shape": "number" },
+        { "name": "loadAverage", "displayName": "Load Average (1m)", "shape": ["number", { "decimalPlaces": 2 }] },
+        { "name": "heapUsed", "displayName": "Heap Used", "shape": "bytes" },
+        { "name": "heapMax", "displayName": "Heap Limit", "shape": "bytes" },
+        {
+            "name": "heapUsedPercent",
+            "displayName": "Heap Used %",
+            "shape": "percent",
+            "computed": true,
+            "valueExpression": "{{ $['heapMax'] ? Math.round($['heapUsed'] * 1000 / $['heapMax']) / 10 : null }}"
+        },
+        { "name": "threads", "displayName": "Threads", "shape": "number" },
+        { "name": "uptime", "displayName": "Uptime", "shape": ["milliseconds", { "formatDuration": true }] },
+        { "name": "buildsQueued", "displayName": "Queued Builds", "shape": "number" },
+        { "name": "buildsQueuedIncompatible", "displayName": "Queued Builds Without Agents", "shape": "number" },
+        { "name": "buildsRunning", "displayName": "Running Builds", "shape": "number" },
+        { "name": "buildsHanging", "displayName": "Hanging Builds", "shape": "number" },
+        { "name": "agentsConnected", "displayName": "Connected Agents", "shape": "number" },
+        { "name": "agentsDisconnected", "displayName": "Disconnected Agents", "shape": "number" },
+        { "name": "agentsRunningBuilds", "displayName": "Busy Agents", "shape": "number" },
+        { "name": "agentLicensesLeft", "displayName": "Agent Licenses Left", "shape": "number" },
+        { "name": "databaseConnections", "displayName": "Database Connections", "shape": "number" },
+        { "name": "activeUsers", "displayName": "Active Users", "shape": "number" },
+        { "name": "lastCleanup", "displayName": "Last Cleanup", "shape": "date" }
+    ],
+    "timeframes": false
+}
