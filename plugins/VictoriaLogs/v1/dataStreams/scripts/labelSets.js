@@ -6,7 +6,8 @@
 // combined with other filters without `or` escaping a time range.
 //
 // Fields not listed in `required` are optional (e.g. the cluster). They are matched
-// with `in("<value>", "")` so the selector also matches logs that lack the field. A
+// with `in("<value>", "")` so the selector also matches logs that lack the field (for the
+// cluster, only in the default cluster - see `matcher`). A
 // missing `cluster` falls back to the data source's "Default cluster name", the same
 // rule the query streams use to build drilldown ids, so ids always agree.
 //
@@ -34,11 +35,18 @@ const defaultCluster = typeof dataSource.defaultCluster === 'string' ? dataSourc
 
 const quote = (v) => JSON.stringify(String(v));
 
+// Logs without a cluster belong to the default cluster, so only an object in the default
+// cluster also matches clusterless logs; a form with no cluster field at all (`-`, e.g. Vector)
+// can't match an object in any other cluster, so it's dropped (`undefined`).
 const matcher = (label, i, value) => {
-    if (label === '-' || !value) {
+    const otherCluster = keys[i] === 'cluster' && value && value !== defaultCluster;
+    if (label === '-') {
+        return otherCluster ? undefined : null;
+    }
+    if (!value) {
         return null;
     }
-    return optional[i] ? `${quote(label)}:in(${quote(value)}, "")` : `${quote(label)}:=${quote(value)}`;
+    return optional[i] && !otherCluster ? `${quote(label)}:in(${quote(value)}, "")` : `${quote(label)}:=${quote(value)}`;
 };
 
 // Response body: { status, data: { resultType, result: [{ metric, value }] } }
@@ -75,12 +83,9 @@ for (const series of results) {
     });
 
     const selector = forms
-        .map((form) =>
-            form
-                .map((label, i) => matcher(label, i, props[keys[i]]))
-                .filter((m) => m !== null)
-                .join(' ')
-        )
+        .map((form) => form.map((label, i) => matcher(label, i, props[keys[i]])))
+        .filter((matchers) => !matchers.includes(undefined))
+        .map((matchers) => matchers.filter((m) => m !== null).join(' '))
         .filter((s) => s.length > 0)
         .map((s) => `(${s})`)
         .join(' or ');

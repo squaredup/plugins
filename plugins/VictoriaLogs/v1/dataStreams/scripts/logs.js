@@ -71,6 +71,11 @@ const linksFor = (m) => {
         const name = field(m, kind.key);
         links[`${kind.column}Link`] = name;
         links[`${kind.column}LinkId`] = [cluster].concat(kind.parts.map((p) => parts[p]), [name]).join('/');
+        // Tables (not `single`) also link a container's pod, so a Pod column stays filled.
+        if (!single && kind.column === 'Container') {
+            links.PodLink = parts.pod;
+            links.PodLinkId = [cluster, parts.namespace, parts.pod].join('/');
+        }
     }
     // Charts drill down only when a row has a single link, so in chart streams (`single`)
     // node, service and host links are added only when the row has no other link.
@@ -108,7 +113,7 @@ const SEVERITY_MAP = [
     [/^(unspecified|unset|none|unknown|-)$/i, 'unknown']
 ];
 const MESSAGE_RULES = [
-    ['critical', /\b(FATAL|PANIC|CRITICAL|CRIT)\b|\b(level|lvl)=(fatal|panic|crit|critical)\b|^\S+\s+(fatal|panic|crit|critical)\s|^\s*crit:/i, /\b(FATAL|PANIC|CRITICAL|CRIT)\b/],
+    ['critical', /\b(level|lvl)=(fatal|panic|crit|critical)\b|^\S+\s+(fatal|panic|crit|critical)\s|^\s*crit:/i, /\b(FATAL|PANIC|CRITICAL|CRIT)\b/],
     ['error', /\b(level|lvl)=(error|err|eror)\b|^\S+\s+(error|err)\s|^\s*(fail|error):/i, /\b(ERROR|ERR)\b/],
     ['warning', /\b(level|lvl)=warn(ing)?\b|^\S+\s+warn(ing)?\s|^\s*warn:/i, /\bWARN(ING)?\b/],
     ['info', /\b(level|lvl)=info\b|^\S+\s+info\s|^\s*info:/i, /\bINFO\b/],
