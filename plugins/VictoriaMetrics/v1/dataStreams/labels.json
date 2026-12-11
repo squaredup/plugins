@@ -12,19 +12,23 @@
         "getArgs": [
             {
                 "key": "match[]",
-                "value": "{{match || null}}"
+                "value": "{{(typeof match !== 'undefined' && match) || (function () { var one = function (v) { v = Array.isArray(v) ? v[0] : v; return v && typeof v === 'object' ? v.value : v; }; var n = one(typeof metric === 'undefined' ? null : metric); return n ? String.fromCharCode(123) + '__name__=' + JSON.stringify(String(n)) + String.fromCharCode(125) : null; })()}}"
             },
             {
                 "key": "start",
-                "value": "{{timeframe.unixStart}}"
+                "value": "{{typeof timeframe !== 'undefined' && timeframe && timeframe.unixStart ? timeframe.unixStart : Math.floor(Date.now() / 1000) - 3600}}"
             },
             {
                 "key": "end",
-                "value": "{{timeframe.unixEnd}}"
+                "value": "{{typeof timeframe !== 'undefined' && timeframe && timeframe.unixEnd ? Math.min(timeframe.unixEnd, Math.floor(Date.now() / 1000)) : Math.floor(Date.now() / 1000)}}"
             },
             {
                 "key": "limit",
                 "value": "{{limit || null}}"
+            },
+            {
+                "key": "extra_filters[]",
+                "value": "{{(function () { var sels = typeof objectNodes !== 'undefined' && Array.isArray(objectNodes) ? objectNodes.flatMap(function (o) { return [].concat((o && o.selector) || []); }).filter(function (s) { return typeof s === 'string' && s && s.indexOf(String.fromCharCode(34) + ':=') < 0 && s.indexOf(String.fromCharCode(34) + ':in(') < 0; }) : []; return sels.length ? String.fromCharCode(123) + sels.join(' or ') + String.fromCharCode(125) : null; })()}}"
             }
         ],
         "postRequestScript": "labels.js",
@@ -44,6 +48,12 @@
             "type": "number",
             "name": "limit",
             "label": "Limit (optional)"
+        },
+        {
+            "type": "text",
+            "name": "metric",
+            "label": "Metric (optional)",
+            "help": "Only return labels of this metric. Used by the **Metric** stream's pickers."
         }
     ],
     "manualConfigApply": true,

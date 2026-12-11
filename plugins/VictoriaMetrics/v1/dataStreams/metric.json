@@ -1,0 +1,505 @@
+{
+    "name": "metric",
+    "displayName": "Metric",
+    "description": "A metric as a time series or a single value, with a chosen calculation, filter and aggregation, optionally scoped to selected objects — no MetricsQL needed",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "{{queryType === 'instant' ? 'api/v1/query' : 'api/v1/query_range'}}",
+        "getArgs": [
+            {
+                "key": "query",
+                "value": "{{(function () { var one = function (v) { v = Array.isArray(v) ? v[0] : v; return v && typeof v === 'object' ? v.value : v; }; var many = function (v) { return [].concat(v || []).map(function (x) { return x && typeof x === 'object' ? x.value : x; }).filter(function (x) { return x; }); }; var str = function (s) { return JSON.stringify(String(s)); }; var name = one(typeof metric === 'undefined' ? null : metric); if (!name) { return null; } var hist = /_bucket$/.test(name); var base = hist ? name.slice(0, -7) : name; var calc = one(typeof calculation === 'undefined' ? null : calculation) || 'auto'; if (calc === 'auto') { calc = hist ? 'percentile' : /_(total|count|sum)$/.test(name) ? 'rate' : 'avg'; } if (hist && ['rate', 'increase', 'avg', 'percentile'].indexOf(calc) < 0) { calc = 'percentile'; } var label = one(typeof filterLabel === 'undefined' ? null : filterLabel); var values = many(typeof filterValues === 'undefined' ? null : filterValues); var filter = label && values.length ? [str(label) + (typeof filterExclude !== 'undefined' && filterExclude ? '!~' : '=~') + str(values.join('|'))] : []; var sel = function (n) { return '{' + ['__name__=' + str(n)].concat(filter).join(', ') + '}'; }; var w = typeof queryType !== 'undefined' && queryType === 'instant' ? '[' + Math.max(60, Math.round(timeframe.unixEnd - timeframe.unixStart)) + 's]' : ''; var pct = typeof percentile === 'undefined' || percentile === null || percentile === '' ? 95 : Number(percentile); var p = Math.min(100, Math.max(0, isNaN(pct) ? 95 : pct)) / 100; var agg = one(typeof aggregation === 'undefined' ? null : aggregation) || 'none'; var by = agg === 'none' ? [] : many(typeof groupBy === 'undefined' ? null : groupBy).map(str); var byClause = by.length ? ' by (' + by.join(', ') + ')' : ''; var wrap = function (e) { return agg === 'none' ? e : agg + byClause + ' (' + e + ')'; }; var fn = { latest: 'last_over_time', avg: 'avg_over_time', min: 'min_over_time', max: 'max_over_time', rate: 'rate', increase: 'increase' }; if (hist && calc === 'percentile') { return agg === 'none' ? 'histogram_quantile(' + p + ', rate(' + sel(name) + w + '))' : 'histogram_quantile(' + p + ', sum by (' + ['vmrange', 'le'].concat(by).join(', ') + ') (rate(' + sel(name) + w + ')))'; } if (hist && calc === 'avg') { var s = function (e) { return agg === 'none' ? e : 'sum' + byClause + ' (' + e + ')'; }; return s('rate(' + sel(base + '_sum') + w + ')') + ' / ' + s('rate(' + sel(base + '_count') + w + ')'); } if (hist) { return wrap(fn[calc] + '(' + sel(base + '_count') + w + ')'); } if (calc === 'percentile') { return wrap('quantile_over_time(' + p + ', ' + sel(name) + w + ')'); } return wrap(fn[calc] + '(' + sel(name) + w + ')'); })()}}"
+            },
+            {
+                "key": "start",
+                "value": "{{queryType === 'instant' ? null : timeframe.unixStart}}"
+            },
+            {
+                "key": "end",
+                "value": "{{queryType === 'instant' ? null : Math.min(timeframe.unixEnd, Math.floor(Date.now() / 1000))}}"
+            },
+            {
+                "key": "time",
+                "value": "{{queryType === 'instant' ? Math.min(timeframe.unixEnd, Math.floor(Date.now() / 1000)) : null}}"
+            },
+            {
+                "key": "step",
+                "value": "{{queryType === 'instant' ? null : (step || Math.max(15, Math.ceil((timeframe.unixEnd - timeframe.unixStart) / 300)) + 's')}}"
+            },
+            {
+                "key": "extra_filters[]",
+                "value": "{{Array.isArray(scope) && scope.length ? '{' + (scope.flatMap(o => [].concat(o.selector || [])).filter(s => typeof s === 'string' && s && !s.includes('\":=') && !s.includes('\":in(')).join(' or ') || '__name__=\"__squaredup_no_matching_objects__\"') + '}' : null}}"
+            }
+        ],
+        "postRequestScript": "query.js",
+        "paging": {
+            "mode": "none"
+        }
+    },
+    "ui": [
+        {
+            "type": "objects",
+            "name": "scope",
+            "label": "Objects (optional)",
+            "help": "Restrict every series selector in the query to the selected objects. Leave empty to query everything. Objects that only come from other plugins (for example VictoriaLogs) don't match any series.",
+            "matches": {
+                "sourceName": {
+                    "type": "equals",
+                    "value": "VictoriaMetrics"
+                },
+                "selector": {
+                    "type": "any"
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "metric",
+            "label": "Metric",
+            "isMulti": false,
+            "allowCustomValues": true,
+            "placeholder": "Select a metric",
+            "help": "Metrics seen in the last hour (for the selected objects, if any). Histograms are listed once, as `<name> (histogram)`. Type a name to use a metric that isn't listed.",
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "metricNames",
+                "dataSourceConfig": {
+                    "objectNodes": {
+                        "fieldName": "scope"
+                    }
+                }
+            },
+            "validation": {
+                "required": true
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "calculation",
+            "label": "Calculation",
+            "isMulti": false,
+            "allowCustomValues": false,
+            "defaultValue": "auto",
+            "help": "How each series' samples are combined over each step (time series) or over the whole timeframe (single value). **Auto** uses the rate for counters (names ending `_total`, `_count` or `_sum`), the 95th percentile for histograms and the average for everything else.",
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "auto",
+                        "label": "Auto"
+                    },
+                    {
+                        "value": "latest",
+                        "label": "Latest"
+                    },
+                    {
+                        "value": "avg",
+                        "label": "Average"
+                    },
+                    {
+                        "value": "min",
+                        "label": "Minimum"
+                    },
+                    {
+                        "value": "max",
+                        "label": "Maximum"
+                    },
+                    {
+                        "value": "rate",
+                        "label": "Rate (per second)"
+                    },
+                    {
+                        "value": "increase",
+                        "label": "Increase"
+                    },
+                    {
+                        "value": "percentile",
+                        "label": "Percentile"
+                    }
+                ]
+            }
+        },
+        {
+            "type": "fieldGroup",
+            "visible": {
+                "calculation": "percentile"
+            },
+            "fields": [
+                {
+                    "type": "number",
+                    "name": "percentile",
+                    "label": "Percentile",
+                    "defaultValue": 95,
+                    "validation": {
+                        "min": 0,
+                        "max": 100
+                    },
+                    "help": "For histograms, estimated from the buckets; for other metrics, the percentile of each series' samples."
+                }
+            ]
+        },
+        {
+            "type": "switch",
+            "name": "queryType",
+            "label": "Result",
+            "defaultValue": "range",
+            "options": [
+                {
+                    "value": "range",
+                    "label": "Over time"
+                },
+                {
+                    "value": "instant",
+                    "label": "Single value"
+                }
+            ]
+        },
+        {
+            "type": "autocomplete",
+            "name": "filterLabel",
+            "label": "Filter by label (optional)",
+            "isMulti": false,
+            "isClearable": true,
+            "allowCustomValues": true,
+            "placeholder": "None",
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "labels",
+                "dataSourceConfig": {
+                    "metric": {
+                        "fieldName": "metric"
+                    },
+                    "objectNodes": {
+                        "fieldName": "scope"
+                    }
+                }
+            }
+        },
+        {
+            "type": "fieldGroup",
+            "visible": {
+                "filterLabel": {
+                    "type": "regex",
+                    "pattern": ".+"
+                }
+            },
+            "fields": [
+                {
+                    "type": "autocomplete",
+                    "name": "filterValues",
+                    "label": "Values",
+                    "isMulti": true,
+                    "allowCustomValues": true,
+                    "help": "Series matching any of the values. Values are regular expressions, e.g. `prod-.*`.",
+                    "data": {
+                        "source": "dataStream",
+                        "dataStreamName": "labelValues",
+                        "dataSourceConfig": {
+                            "label": {
+                                "fieldName": "filterLabel"
+                            },
+                            "metric": {
+                                "fieldName": "metric"
+                            },
+                            "objectNodes": {
+                                "fieldName": "scope"
+                            }
+                        }
+                    }
+                },
+                {
+                    "type": "checkbox",
+                    "name": "filterExclude",
+                    "label": "Exclude these values"
+                }
+            ]
+        },
+        {
+            "type": "autocomplete",
+            "name": "aggregation",
+            "label": "Aggregate",
+            "isMulti": false,
+            "allowCustomValues": false,
+            "defaultValue": "none",
+            "help": "Combine the series at each step.",
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "none",
+                        "label": "None"
+                    },
+                    {
+                        "value": "sum",
+                        "label": "Sum"
+                    },
+                    {
+                        "value": "avg",
+                        "label": "Average"
+                    },
+                    {
+                        "value": "min",
+                        "label": "Minimum"
+                    },
+                    {
+                        "value": "max",
+                        "label": "Maximum"
+                    },
+                    {
+                        "value": "count",
+                        "label": "Count"
+                    }
+                ]
+            }
+        },
+        {
+            "type": "fieldGroup",
+            "visible": {
+                "aggregation": {
+                    "type": "oneOf",
+                    "values": [
+                        "sum",
+                        "avg",
+                        "min",
+                        "max",
+                        "count"
+                    ]
+                }
+            },
+            "fields": [
+                {
+                    "type": "autocomplete",
+                    "name": "groupBy",
+                    "label": "Group by (optional)",
+                    "isMulti": true,
+                    "allowCustomValues": true,
+                    "placeholder": "None",
+                    "help": "One result per combination of these labels. Keep `namespace`, `pod`, `service.name` etc. to link rows to objects.",
+                    "data": {
+                        "source": "dataStream",
+                        "dataStreamName": "labels",
+                        "dataSourceConfig": {
+                            "metric": {
+                                "fieldName": "metric"
+                            },
+                            "objectNodes": {
+                                "fieldName": "scope"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "type": "text",
+            "name": "step",
+            "label": "Step (optional)",
+            "placeholder": "e.g. 1m",
+            "help": "Resolution of range queries. Defaults to about 300 points across the timeframe."
+        }
+    ],
+    "manualConfigApply": true,
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Timestamp",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "value",
+            "displayName": "Value",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "series",
+            "displayName": "Series",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "__name__",
+            "displayName": "Metric",
+            "shape": "string"
+        },
+        {
+            "name": "ContainerLink",
+            "displayName": "Container",
+            "shape": "string",
+            "sourceId": "ContainerLinkId",
+            "sourceType": "Kubernetes Container"
+        },
+        {
+            "name": "ContainerLinkId",
+            "displayName": "Container ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "PodLink",
+            "displayName": "Pod",
+            "shape": "string",
+            "sourceId": "PodLinkId",
+            "sourceType": "Kubernetes Pod"
+        },
+        {
+            "name": "PodLinkId",
+            "displayName": "Pod ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "DeploymentLink",
+            "displayName": "Deployment",
+            "shape": "string",
+            "sourceId": "DeploymentLinkId",
+            "sourceType": "Kubernetes Deployment"
+        },
+        {
+            "name": "DeploymentLinkId",
+            "displayName": "Deployment ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "StatefulSetLink",
+            "displayName": "StatefulSet",
+            "shape": "string",
+            "sourceId": "StatefulSetLinkId",
+            "sourceType": "Kubernetes StatefulSet"
+        },
+        {
+            "name": "StatefulSetLinkId",
+            "displayName": "StatefulSet ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "DaemonSetLink",
+            "displayName": "DaemonSet",
+            "shape": "string",
+            "sourceId": "DaemonSetLinkId",
+            "sourceType": "Kubernetes DaemonSet"
+        },
+        {
+            "name": "DaemonSetLinkId",
+            "displayName": "DaemonSet ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "ReplicaSetLink",
+            "displayName": "ReplicaSet",
+            "shape": "string",
+            "sourceId": "ReplicaSetLinkId",
+            "sourceType": "Kubernetes ReplicaSet"
+        },
+        {
+            "name": "ReplicaSetLinkId",
+            "displayName": "ReplicaSet ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "KubeJobLink",
+            "displayName": "Job",
+            "shape": "string",
+            "sourceId": "KubeJobLinkId",
+            "sourceType": "Kubernetes Job"
+        },
+        {
+            "name": "KubeJobLinkId",
+            "displayName": "Job ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "KubeCronJobLink",
+            "displayName": "CronJob",
+            "shape": "string",
+            "sourceId": "KubeCronJobLinkId",
+            "sourceType": "Kubernetes CronJob"
+        },
+        {
+            "name": "KubeCronJobLinkId",
+            "displayName": "CronJob ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "NamespaceLink",
+            "displayName": "Namespace",
+            "shape": "string",
+            "sourceId": "NamespaceLinkId",
+            "sourceType": "Kubernetes Namespace"
+        },
+        {
+            "name": "NamespaceLinkId",
+            "displayName": "Namespace ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "NodeLink",
+            "displayName": "Node",
+            "shape": "string",
+            "sourceId": "NodeLinkId",
+            "sourceType": "Kubernetes Node"
+        },
+        {
+            "name": "NodeLinkId",
+            "displayName": "Node ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "ClusterLink",
+            "displayName": "Cluster",
+            "shape": "string",
+            "sourceId": "ClusterLinkId",
+            "sourceType": "Kubernetes Cluster"
+        },
+        {
+            "name": "ClusterLinkId",
+            "displayName": "Cluster ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "ServiceLink",
+            "displayName": "Service",
+            "shape": "string",
+            "sourceId": "ServiceLinkId",
+            "sourceType": "Service"
+        },
+        {
+            "name": "ServiceLinkId",
+            "displayName": "Service ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "HostLink",
+            "displayName": "Host",
+            "shape": "string",
+            "sourceId": "HostLinkId",
+            "sourceType": "Host"
+        },
+        {
+            "name": "HostLinkId",
+            "displayName": "Host ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "pattern": ".*"
+        }
+    ],
+    "timeframes": true
+}

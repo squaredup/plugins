@@ -1,0 +1,60 @@
+{
+    "name": "metricNames",
+    "displayName": "Metric Names",
+    "description": "Metric names seen in the last hour, optionally for selected objects, with histogram series combined",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "visibility": {
+        "type": "hidden"
+    },
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "api/v1/label/__name__/values",
+        "getArgs": [
+            {
+                "key": "start",
+                "value": "{{typeof timeframe !== 'undefined' && timeframe && timeframe.unixStart ? timeframe.unixStart : Math.floor(Date.now() / 1000) - 3600}}"
+            },
+            {
+                "key": "end",
+                "value": "{{typeof timeframe !== 'undefined' && timeframe && timeframe.unixEnd ? Math.min(timeframe.unixEnd, Math.floor(Date.now() / 1000)) : Math.floor(Date.now() / 1000)}}"
+            },
+            {
+                "key": "limit",
+                "value": "10000"
+            },
+            {
+                "key": "extra_filters[]",
+                "value": "{{(function () { var sels = typeof objectNodes !== 'undefined' && Array.isArray(objectNodes) ? objectNodes.flatMap(function (o) { return [].concat((o && o.selector) || []); }).filter(function (s) { return typeof s === 'string' && s && s.indexOf(String.fromCharCode(34) + ':=') < 0 && s.indexOf(String.fromCharCode(34) + ':in(') < 0; }) : []; return sels.length ? String.fromCharCode(123) + sels.join(' or ') + String.fromCharCode(125) : null; })()}}"
+            }
+        ],
+        "postRequestScript": "metricNames.js",
+        "paging": {
+            "mode": "none"
+        }
+    },
+    "ui": [],
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "label",
+            "displayName": "Metric",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "value",
+            "displayName": "Metric (raw)",
+            "shape": "string",
+            "role": "value",
+            "visible": false
+        },
+        {
+            "name": "type",
+            "displayName": "Type",
+            "shape": "string"
+        }
+    ]
+}

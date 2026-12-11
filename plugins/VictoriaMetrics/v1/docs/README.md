@@ -33,7 +33,7 @@ On save, the plugin requests one label name from `/api/v1/labels`. A failure mea
 
 ## What this plugin monitors
 
-- **Any metric, any query** — run MetricsQL or PromQL against VictoriaMetrics and chart the results, account-wide or scoped to the objects you pick.
+- **Any metric, any query** — pick a metric and a calculation, or write MetricsQL or PromQL, and chart the results, account-wide or scoped to the objects you pick.
 - **Kubernetes** — cluster, namespace, workload, pod and node utilisation and saturation, with CPU and memory shown against requests, limits and allocatable capacity, plus restarts, OOM kills, throttling and pod phases. Works with kube-state-metrics, cAdvisor and node-exporter, and with the OpenTelemetry Collector's Kubernetes receivers.
 - **Services** — request rate, error rate and p50/p95/p99 latency for OpenTelemetry-instrumented services (HTTP and gRPC, old and new semantic conventions), plus host CPU, memory, disk and network.
 - **Alerting** — firing and pending vmalert alerts, and the health of alerting and recording rules.
@@ -43,14 +43,16 @@ The out-of-the-box dashboards are **Alerts**; a **Kubernetes** folder with **Clu
 
 ## Data streams
 
+- **Metric** — one metric without writing a query: pick the metric, a **Calculation** (Auto, Latest, Average, Minimum, Maximum, Rate per second, Increase or Percentile), optionally one label filter and an aggregation with **Group by** labels, and whether to return values **Over time** or a **Single value** for the timeframe. **Auto** uses the rate for counters (names ending `_total`, `_count` or `_sum`), the 95th percentile for histograms and the average for everything else. Histograms (Prometheus `le` or VictoriaMetrics `vmrange` buckets) are listed once and support Percentile, Average (sum ÷ count), Rate and Increase (of observations). Rows, links and scoping are the same as **MetricsQL Query**; for anything more, use **MetricsQL Query**.
 - **MetricsQL Query** — the result of any MetricsQL or PromQL expression, as a time series (range) or latest values (instant), one row per sample with every label as a column. Account-wide, or restricted to selected objects: the objects' label selectors are applied to every series selector in the query, so one query works for any pod, service or host. An optional **Pivot label** turns the values of one label into columns — e.g. combine several queries with `label_set(..., "kpi", "cpu") or label_set(..., "kpi", "memory")` and pivot on `kpi` to get one table row per object with a `cpu` and a `memory` column.
 - **Alerts** — firing and pending alerts from vmalert, with severity, value, summary and labels. Account-wide.
 - **Rules** — alerting and recording rules from vmalert with their state, health, active alert count and last error. Account-wide.
 
 The following streams are hidden from the tile editor's stream list but available to advanced users, dashboard variables and other plugins' tiles:
 
-- **Label Names** — label names, optionally filtered by a series selector.
-- **Label Values** — values of one label, optionally filtered by a series selector.
+- **Metric Names** — metric names seen in the last hour, with histogram series combined. Used by **Metric**'s metric picker.
+- **Label Names** — label names, optionally filtered by a series selector or metric.
+- **Label Values** — values of one label, optionally filtered by a series selector or metric.
 - **Series** — label sets of the series matching a selector.
 - **Series Count** — total number of series in the database.
 - **Metric Metadata** — type, unit and help text per metric.
@@ -105,4 +107,5 @@ Query results link back to these objects: each row of **MetricsQL Query** carrie
 - **Dashboards expect the common metric sources** — the Kubernetes dashboards read kube-state-metrics, cAdvisor and node-exporter, falling back to the OpenTelemetry Kubernetes receivers per object, and the service dashboards read OpenTelemetry HTTP and gRPC duration histograms. Requests, limits and restarts come from kube-state-metrics. Underscored OpenTelemetry labels (`k8s_pod_name`) are indexed, but most dashboard tiles group by the dotted form (`k8s.pod.name`) that VictoriaMetrics' OpenTelemetry ingestion produces.
 - **Alerts and rules need vmalert** — **Alerts** and **Rules** only return data when `-vmalert.proxyURL` is configured on VictoriaMetrics single-node or `vmselect`.
 - **Version-dependent endpoints** — **Metric Metadata** and **Metric Name Usage** need a recent VictoriaMetrics release with the corresponding features enabled; on older versions they return no rows or an error.
+- **Metric stream** — metric types are inferred from names, not metadata, so a counter without a `_total`, `_count` or `_sum` suffix is averaged under **Auto**; choose **Rate** for it. One label filter is supported (its values are regular expressions); for more filters, `topk`, `without` or arithmetic, use **MetricsQL Query**. The pickers list metrics and labels seen in the last hour (up to 10,000 metric names); type a name to use one that isn't listed.
 - **Series Count** reports the total for the whole database; VictoriaMetrics ignores selectors on this endpoint.
