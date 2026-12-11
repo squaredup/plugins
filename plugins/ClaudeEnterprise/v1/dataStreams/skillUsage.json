@@ -1,0 +1,288 @@
+{
+    "name": "skillUsage",
+    "displayName": "Skill Usage",
+    "description": "Skill usage over the timeframe: users, invocations, enables and conversations or sessions per product, optionally per member, group or product (one-day lag)",
+    "tags": [
+        "Adoption"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "v1/organizations/analytics/skills",
+        "getArgs": [
+            {
+                "key": "starting_date",
+                "value": "{{timeframe.start.slice(0, 10)}}"
+            },
+            {
+                "key": "ending_date",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString().slice(0, 10) }}"
+            },
+            {
+                "key": "group_by[]",
+                "value": "{{ ((g) => g.length ? g : null)([].concat(breakdown || []).map((v) => v?.value ?? v).filter(Boolean)) }}"
+            },
+            {
+                "key": "filter[]",
+                "value": "{{ ((f) => f.length ? f : null)([...[].concat(member || []).map((o) => [].concat(o?.rawId ?? [])[0]).filter(Boolean).map((id) => 'user_id:' + id), ...[].concat(rbacGroup || []).map((o) => [].concat(o?.rawId ?? [])[0]).filter(Boolean).map((id) => 'rbac_group_id:' + id)]) }}"
+            }
+        ],
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "1000"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "next_page"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        },
+        "postRequestScript": "skillUsage.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "breakdown",
+            "label": "Break down by",
+            "isMulti": true,
+            "options": [
+                {
+                    "value": "user_id",
+                    "label": "Member"
+                },
+                {
+                    "value": "rbac_group_id",
+                    "label": "Group"
+                },
+                {
+                    "value": "product",
+                    "label": "Product"
+                }
+            ],
+            "help": "Leave empty for one total per item over the timeframe."
+        },
+        {
+            "type": "objects",
+            "name": "member",
+            "label": "Member(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Member"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "rbacGroup",
+            "label": "Group(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Group"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "skillName",
+            "displayName": "Skill",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "memberId",
+            "displayName": "Member ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "memberId",
+            "sourceType": "Member"
+        },
+        {
+            "name": "memberName",
+            "displayName": "Member",
+            "sourceId": "memberId",
+            "objectPropertyPath": "name",
+            "drilldown": {
+                "pluginDashboardPath": "member"
+            }
+        },
+        {
+            "name": "rbacGroupId",
+            "displayName": "Group ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "rbacGroupId",
+            "sourceType": "Group"
+        },
+        {
+            "name": "groupName",
+            "displayName": "Group",
+            "sourceId": "rbacGroupId",
+            "objectPropertyPath": "name",
+            "drilldown": {
+                "pluginDashboardPath": "group"
+            }
+        },
+        {
+            "name": "product",
+            "displayName": "Product",
+            "shape": "string"
+        },
+        {
+            "name": "shareStatus",
+            "displayName": "Shared with",
+            "shape": "string"
+        },
+        {
+            "name": "pluginId",
+            "displayName": "Plugin ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "distinctUsers",
+            "displayName": "Users",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "invocations",
+            "displayName": "Invocations",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "enables",
+            "displayName": "Enables",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "chatConversations",
+            "displayName": "Chat conversations",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "claudeCodeSessions",
+            "displayName": "Claude Code sessions",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "coworkSessions",
+            "displayName": "Cowork sessions",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "officeSessions",
+            "displayName": "Claude in Office sessions",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "listPrice",
+            "displayName": "Cost at list price",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "overageSpend",
+            "displayName": "Estimated overage spend",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "currency",
+            "displayName": "Currency",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "distinctUsers",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "timeframes": [
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth",
+        "thisQuarter",
+        "lastQuarter",
+        "thisYear"
+    ]
+}
