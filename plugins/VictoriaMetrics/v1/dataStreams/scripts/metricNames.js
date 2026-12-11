@@ -5,7 +5,7 @@ const names = new Set(Array.isArray(data?.data) ? data.data : []);
 const histograms = new Set([...names].filter((n) => n.endsWith('_bucket')).map((n) => n.slice(0, -'_bucket'.length)));
 const typeOf = (n) => (/_(total|count|sum)$/.test(n) ? 'counter' : 'gauge');
 result = [...names]
-    .filter((n) => !histograms.has(n.replace(/_(sum|count)$/, '')) || n.endsWith('_bucket'))
+    .filter((n) => !(/_(sum|count)$/.test(n) && histograms.has(n.replace(/_(sum|count)$/, ''))))
     .map((n) => {
         if (n.endsWith('_bucket') && histograms.has(n.slice(0, -'_bucket'.length))) {
             return { label: `${n.slice(0, -'_bucket'.length)} (histogram)`, value: n, type: 'histogram' };

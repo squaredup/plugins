@@ -40,8 +40,29 @@ const defaultCluster = typeof dataSource.defaultCluster === 'string' ? dataSourc
 const escapeValue = (v) => String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 const escapeRegex = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const matcher = (label, i, value) => {
+// A series can carry its cluster under any of the label names listed for it (e.g. the id came
+// from `k8s_cluster_name` but namespace and pod are standard labels), so each form is also
+// matched with each other cluster label name. Those extra forms require the label exactly.
+const clusterIndex = keys.indexOf('cluster');
+const formVariants = forms.flatMap((form) => {
+    const variants = [{ form, exact: false }];
+    if (clusterIndex >= 0) {
+        alternatives(form[clusterIndex])
+            .slice(1)
+            .forEach((alt) => {
+                const variant = form.slice();
+                variant[clusterIndex] = alt;
+                variants.push({ form: variant, exact: true });
+            });
+    }
+    return variants;
+});
+
+const matcher = (label, i, value, exact) => {
     const name = alternatives(label)[0];
+    if (exact && keys[i] === 'cluster') {
+        return value ? `${name}="${escapeValue(value)}"` : undefined;
+    }
     if (!name || name === '-') {
         return null;
     }
@@ -84,15 +105,16 @@ for (const series of results) {
         }
     });
 
-    const selector = forms
-        .map((form) =>
-            form
-                .map((label, i) => matcher(label, i, props[keys[i]]))
-                .filter((m) => m !== null)
-                .join(',')
+    const selector = [
+        ...new Set(
+            formVariants
+                .map(({ form, exact }) => form.map((label, i) => matcher(label, i, props[keys[i]], exact)))
+                // An exact cluster form doesn't apply when the object has no cluster.
+                .filter((matchers) => !matchers.includes(undefined))
+                .map((matchers) => matchers.filter((m) => m !== null).join(','))
+                .filter((s) => s.length > 0)
         )
-        .filter((s) => s.length > 0)
-        .join(' or ');
+    ].join(' or ');
 
     const name = nameKeys.map((k) => props[k]).filter((v) => v).join(' / ');
     rows.push(Object.assign({ id, name: name || id, selector }, props));
