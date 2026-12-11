@@ -60,19 +60,27 @@ const formVariants = forms.flatMap((form) => {
     return variants;
 });
 
+// A cluster match also requires the other cluster label names to be empty or the same value,
+// so a series whose cluster labels disagree (e.g. `cluster="dev",k8s_cluster_name="prod"`)
+// doesn't match an object in either cluster.
+const clusterMatch = (name, value, emptyToo) => {
+    const same = `=~"${escapeValue(escapeRegex(value))}|"`;
+    return [emptyToo ? `${name}${same}` : `${name}="${escapeValue(value)}"`]
+        .concat(clusterLabelNames.filter((l) => l !== name).map((l) => `${l}${same}`))
+        .join(',');
+};
+
 const matcher = (label, i, value, exact) => {
     const name = alternatives(label)[0];
     if (exact && keys[i] === 'cluster') {
-        return value ? `${name}="${escapeValue(value)}"` : undefined;
+        return value ? clusterMatch(name, value, false) : undefined;
     }
     if (!name || name === '-') {
         return null;
     }
-    if (keys[i] === 'cluster' && value && value === defaultCluster) {
-        // Unlabelled series belong to the default cluster, but a series labelled with another
-        // cluster under any of the cluster label names must not match.
-        const pattern = `"${escapeValue(escapeRegex(value))}|"`;
-        return [...new Set([name].concat(clusterLabelNames))].map((l) => `${l}=~${pattern}`).join(',');
+    if (keys[i] === 'cluster' && value) {
+        // Unlabelled series belong to the default cluster, so only its objects match them.
+        return clusterMatch(name, value, value === defaultCluster);
     }
     if (!value) {
         return optional[i] ? `${name}=""` : null;
