@@ -38,8 +38,17 @@ const quote = (v) => JSON.stringify(String(v));
 // Logs without a cluster belong to the default cluster, so only an object in the default
 // cluster also matches clusterless logs; a form with no cluster field at all (`-`, e.g. Vector)
 // can't match an object in any other cluster, so it's dropped (`undefined`).
+// An object in the default cluster matches logs whose cluster fields are all empty or the
+// default, so a log labelled with another cluster under either field name doesn't match.
+const CLUSTER_FIELDS = ['k8s.cluster.name', 'cluster'];
 const matcher = (label, i, value) => {
-    const otherCluster = keys[i] === 'cluster' && value && value !== defaultCluster;
+    const isCluster = keys[i] === 'cluster';
+    const otherCluster = isCluster && value && value !== defaultCluster;
+    if (isCluster && value && !otherCluster) {
+        return [...new Set((label === '-' ? [] : [label]).concat(CLUSTER_FIELDS))]
+            .map((f) => `${quote(f)}:in(${quote(value)}, "")`)
+            .join(' ');
+    }
     if (label === '-') {
         return otherCluster ? undefined : null;
     }
