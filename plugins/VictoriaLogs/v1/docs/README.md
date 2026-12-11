@@ -39,7 +39,7 @@ On save, the plugin lists the stream fields seen in the last hour. A failure mea
 - **Errors** — error and warning counts and error rate, the most common error and warning message patterns, and the most recent errors and warnings.
 - **Log analytics** — any LogsQL `stats` query as a chart or table, linked back to the objects the results belong to.
 
-The out-of-the-box dashboards are **Logs Overview** plus **Service Logs**, **Namespace Logs** and **Pod Logs** perspectives.
+The out-of-the-box dashboards are **Logs Overview** plus **Service Logs**, **Namespace Logs** and **Pod Logs** perspectives. Each shows the latest errors and warnings and the latest logs, for everything or for the selected service, namespace or pod.
 
 ## Data streams
 
