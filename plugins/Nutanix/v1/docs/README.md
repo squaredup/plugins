@@ -6,7 +6,9 @@ Monitor the health, capacity and performance of your [Nutanix](https://www.nutan
 
 Prism Central usually runs on a private network, which SquaredUp's cloud can't reach. Add the data source through a **relay agent** that can reach Prism Central on port 9440.
 
-You will need either an **API key** for a Prism Central service account (recommended), or a Prism Central **username and password**.
+You will need either an **API key** for a Prism Central service account, or a Prism Central **username and password**.
+
+> ⚠️ Signing in with an API key hasn't yet been tested against a live Prism Central; signing in with a username and password has. If API key sign-in fails, or the **Storage Container Usage** data stream returns errors with an API key, use a username and password instead.
 
 1. Sign in to Prism Central as an administrator.
 2. Go to **Admin Center → IAM → Service Accounts** and create a service account for SquaredUp.
