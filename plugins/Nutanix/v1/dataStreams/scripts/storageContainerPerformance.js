@@ -69,6 +69,14 @@ if (summary !== 'timeline' && rows.length > 1) {
             reduced[column] = values.reduce((sum, v) => sum + v, 0) / values.length;
         }
     }
+    // Used and capacity are divided into a percentage, so the latest values come from one sample, or
+    // are left blank when no sample has both.
+    if (summary === 'latest') {
+        const lastStorage = [...rows].reverse().find((row) => typeof row.usedTiB === 'number' && typeof row.capacityTiB === 'number') || {};
+        for (const column of ['usedTiB', 'capacityTiB', 'freeTiB']) {
+            reduced[column] = typeof lastStorage[column] === 'number' ? lastStorage[column] : null;
+        }
+    }
     rows = [reduced];
 }
 
