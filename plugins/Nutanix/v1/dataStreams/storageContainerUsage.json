@@ -9,7 +9,6 @@
         "endpointPath": "/nutanix/v3/groups",
         "postBody": {
             "entity_type": "storage_container",
-            "group_member_count": 500,
             "group_member_sort_attribute": "container_name",
             "group_member_sort_order": "ASCENDING",
             "group_member_attributes": [
@@ -27,7 +26,12 @@
             "interval_start_ms": "{{ (Number(daysAgo) > 0) ? Date.now() - (Number(daysAgo) + 1) * 86400000 : undefined }}",
             "downsampling_interval": "{{ (Number(daysAgo) > 0) ? 86400 : undefined }}"
         },
-        "paging": { "mode": "none" },
+        "paging": {
+            "mode": "offset",
+            "pageSize": { "realm": "body", "path": "group_member_count", "value": 500 },
+            "offset": { "mode": "row", "base": 0, "rowCountIn": { "realm": "payloadArraySize", "path": "group_results.0.entity_results" } },
+            "out": { "realm": "body", "path": "group_member_offset" }
+        },
         "postRequestScript": "storageContainerUsage.js"
     },
     "matches": "none",
