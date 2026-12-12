@@ -31,19 +31,21 @@ const metrics = {
 };
 
 // Metrics that rarely change, such as memoryCapacityBytes, come back as a single point stamped
-// with when they last changed, which can be months before the timeframe. Those apply to every
-// row instead of becoming a row of their own.
+// with when they last changed, which can be months before the timeframe. A single point older than
+// the newest sample applies to every row instead of becoming a row of its own, even when every
+// metric has only one point (a short timeframe).
 const series = Object.entries(metrics).map(([column, [metric, convert]]) => [
     column,
     (stats[metric] || [])
         .filter((point) => point && typeof point.value === 'number')
         .map((point) => ({ timestamp: point.timestamp, value: convert(point.value) }))
 ]);
-const longest = Math.max(0, ...series.map(([, points]) => points.length));
+const timeOf = (point) => new Date(point.timestamp).getTime();
+const newest = Math.max(0, ...series.flatMap(([, points]) => points.map(timeOf)));
 const constants = {};
 const rowsByTime = new Map();
 for (const [column, points] of series) {
-    if (points.length === 1 && longest > 1) {
+    if (points.length === 1 && timeOf(points[0]) < newest) {
         constants[column] = points[0].value;
         continue;
     }
