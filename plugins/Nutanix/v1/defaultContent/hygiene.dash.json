@@ -28,7 +28,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) AS \"total\", 100.0 * COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV'",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) AS \"total\", 100.0 * COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV'",
                             "tables": [
                                 {
                                     "tableName": "vmsEven",
@@ -137,7 +137,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') AS \"healthy\", COUNT(*) AS \"on\", 100.0 * COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON'",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') AS \"healthy\", COUNT(*) AS \"on\", 100.0 * COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON'",
                             "tables": [
                                 {
                                     "tableName": "vmsEven",
@@ -246,7 +246,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) AS \"vms\", SUM(\"diskCapacityGiB\") AS \"disk\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF'",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) AS \"vms\", SUM(\"diskCapacityGiB\") AS \"disk\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF'",
                             "tables": [
                                 {
                                     "tableName": "vmsEven",
@@ -431,7 +431,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL) SELECT \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) FILTER (WHERE NOT (COALESCE(\"protectionType[Expanded].rawState\", '') IN ('RULE_PROTECTED', 'PD_PROTECTED')) OR \"protectionType\" IS NULL) AS \"unprotected\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' GROUP BY 1, 2 ORDER BY 1",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) FILTER (WHERE NOT (COALESCE(\"protectionType[Expanded].rawState\", '') IN ('RULE_PROTECTED', 'PD_PROTECTED')) OR \"protectionType\" IS NULL) AS \"unprotected\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' GROUP BY 1, 2 ORDER BY 1",
                             "tables": [
                                 {
                                     "tableName": "vmsEven",
@@ -550,7 +550,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL) SELECT \"guestTools\" AS \"status\", COUNT(*) AS \"vms\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"guestTools\" AS \"status\", COUNT(*) AS \"vms\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1",
                             "tables": [
                                 {
                                     "tableName": "vmsEven",
@@ -870,7 +870,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL) SELECT \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' AND \"powerState[Expanded].rawState\" = 'ON' AND NOT (COALESCE(\"protectionType[Expanded].rawState\", '') IN ('RULE_PROTECTED', 'PD_PROTECTED')) ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' AND \"powerState[Expanded].rawState\" = 'ON' AND NOT (COALESCE(\"protectionType[Expanded].rawState\", '') IN ('RULE_PROTECTED', 'PD_PROTECTED')) ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
                             "tables": [
                                 {
                                     "tableName": "vmsEven",
@@ -1027,7 +1027,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL) SELECT \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"diskCapacityGiB\", \"memoryGiB\", \"guestOs\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF' ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"diskCapacityGiB\", \"memoryGiB\", \"guestOs\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF' ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
                             "tables": [
                                 {
                                     "tableName": "vmsEven",
@@ -1182,7 +1182,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL) SELECT CASE WHEN \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED') THEN 'Protected' ELSE 'Unprotected' END AS \"status\", \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", CASE \"protectionType[Expanded].rawState\" WHEN 'RULE_PROTECTED' THEN 'Protection policy' WHEN 'PD_PROTECTED' THEN 'Protection domain' ELSE 'None' END AS \"protection\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' ORDER BY \"status\" DESC, \"diskCapacityGiB\" DESC NULLS LAST, \"name\"",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT CASE WHEN \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED') THEN 'Protected' ELSE 'Unprotected' END AS \"status\", \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", CASE \"protectionType[Expanded].rawState\" WHEN 'RULE_PROTECTED' THEN 'Protection policy' WHEN 'PD_PROTECTED' THEN 'Protection domain' ELSE 'None' END AS \"protection\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' ORDER BY \"status\" DESC, \"diskCapacityGiB\" DESC NULLS LAST, \"name\"",
                             "tables": [
                                 {
                                     "tableName": "vmsEven",
@@ -1340,7 +1340,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH \"vms\" AS (SELECT * FROM \"vmsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"vmsOdd\" WHERE \"extId\" IS NOT NULL) SELECT \"guestTools\" AS \"tools\", \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"guestOs\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' AND \"guestTools\" IS DISTINCT FROM 'Installed' ORDER BY \"tools\", \"name\"",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"guestTools\" AS \"tools\", \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"guestOs\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' AND \"guestTools\" IS DISTINCT FROM 'Installed' ORDER BY \"tools\", \"name\"",
                             "tables": [
                                 {
                                     "tableName": "vmsEven",
