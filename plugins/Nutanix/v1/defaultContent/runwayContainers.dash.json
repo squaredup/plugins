@@ -1,0 +1,236 @@
+{
+    "name": "Storage Container Runway",
+    "schemaVersion": "1.5",
+    "timeframe": "last30days",
+    "variables": [],
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 12,
+        "version": 1,
+        "contents": [
+            {
+                "i": "1e8c0f5d-8dc4-539f-b7df-f8107936d146",
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 8,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Storage Container Runway",
+                    "description": "Days until each storage container is full, at the rate it grew over the past 30 days. Blank means not growing, or not enough history yet",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"perf\" AS (SELECT * FROM \"d0\" UNION ALL SELECT * FROM \"d6\" UNION ALL SELECT * FROM \"d12\" UNION ALL SELECT * FROM \"d18\" UNION ALL SELECT * FROM \"d24\" UNION ALL SELECT * FROM \"d30\"), s AS (SELECT p.\"containerExtId\" AS \"containerId\", CASE WHEN regr_count(\"usedTiB\", epoch(\"timestamp\")) > 1 THEN regr_slope(\"usedTiB\", epoch(\"timestamp\") / 86400.0) END AS \"perDay\" FROM \"perf\" p JOIN \"containers\" c ON c.\"extId\" = p.\"containerExtId\" GROUP BY 1), n AS (SELECT \"containerExtId\", MAX(\"containerName\") AS \"container\", MAX(\"usedTiB\") AS \"used\", MAX(\"capacityTiB\") AS \"capacity\" FROM \"d0\" WHERE \"usedTiB\" IS NOT NULL GROUP BY 1) SELECT \"container\", \"containerId\", ROUND(100.0 * \"used\" / NULLIF(\"capacity\", 0), 1) AS \"usedPercent\", \"perDay\" * 30.4375 AS \"growthPerMonth\", CASE WHEN \"used\" IS NULL OR \"capacity\" IS NULL OR \"capacity\" <= 0 THEN NULL WHEN \"used\" >= \"capacity\" THEN 0 WHEN \"perDay\" > 0 THEN CAST(LEAST((\"capacity\" - \"used\") / \"perDay\", 36500) AS INTEGER) END AS \"daysToFull\" FROM s JOIN n ON n.\"containerExtId\" = s.\"containerId\" ORDER BY COALESCE(\"daysToFull\", 1e9), \"usedPercent\" DESC",
+                            "tables": [
+                                {
+                                    "tableName": "d0",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[storageContainerUsage]}}",
+                                            "name": "storageContainerUsage",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "d6",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[storageContainerUsage]}}",
+                                            "name": "storageContainerUsage",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "daysAgo": 6
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "d12",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[storageContainerUsage]}}",
+                                            "name": "storageContainerUsage",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "daysAgo": 12
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "d18",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[storageContainerUsage]}}",
+                                            "name": "storageContainerUsage",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "daysAgo": 18
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "d24",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[storageContainerUsage]}}",
+                                            "name": "storageContainerUsage",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "daysAgo": 24
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "d30",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[storageContainerUsage]}}",
+                                            "name": "storageContainerUsage",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "daysAgo": 30
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "containers",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[storageContainers]}}",
+                                            "name": "storageContainers",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "container",
+                                "sourceType": "Storage Container",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "containerId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "storage-container"
+                                }
+                            },
+                            {
+                                "name": "containerId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "container",
+                                        "title": "Container",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "usedPercent",
+                                        "title": "Used",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 75,
+                                                    "color": "#22c55e"
+                                                },
+                                                {
+                                                    "to": 90,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 1000,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "growthPerMonth",
+                                        "title": "Growth / Month",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 2,
+                                            "suffix": " TiB"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "daysToFull",
+                                        "title": "Days to Full",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

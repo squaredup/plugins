@@ -1,0 +1,51 @@
+{
+    "name": "vmAnomalies",
+    "displayName": "VM Anomalies",
+    "description": "Behavioral anomalies Prism Central raised for a VM in the timeframe: a metric outside its learned band. Every anomaly in the timeframe is read, so keep the timeframe short",
+    "tags": ["Events"],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/monitoring/v4.0/serviceability/events",
+        "getArgs": [
+            {
+                "key": "$filter",
+                "value": "eventType eq 'VMAnomalyAudit' and creationTime gt {{timeframe.start}} and creationTime lt {{timeframe.end}}"
+            },
+            { "key": "$orderby", "value": "creationTime desc" },
+            {
+                "key": "$select",
+                "value": "extId,creationTime,eventType,message,classifications,clusterUUID,metricDetails,parameters,sourceEntity/extId,sourceEntity/name,sourceEntity/type"
+            }
+        ],
+        "paging": {
+            "mode": "offset",
+            "pageSize": { "realm": "queryArg", "path": "$limit", "value": "100" },
+            "offset": {
+                "mode": "page",
+                "base": 0,
+                "rowCountIn": { "realm": "payloadArraySize", "path": "data" }
+            },
+            "out": { "realm": "queryArg", "path": "$page" }
+        },
+        "postRequestScript": "events.js"
+    },
+    "matches": { "sourceType": { "type": "oneOf", "values": ["VM"] } },
+    "metadata": [
+        { "name": "extId", "displayName": "ID", "shape": "string", "role": "id", "visible": false },
+        { "name": "title", "displayName": "Anomaly", "shape": "string", "role": "label" },
+        { "name": "message", "displayName": "Details", "shape": "string" },
+        { "name": "eventType", "displayName": "Event type", "shape": "string", "visible": false },
+        { "name": "classifications", "displayName": "Classification", "shape": ["array", { "itemShape": "string" }], "visible": false },
+        { "name": "sourceEntityType", "displayName": "Entity type", "shape": "string", "visible": false },
+        { "name": "sourceEntityName", "displayName": "Entity", "shape": "string", "visible": false },
+        { "name": "sourceEntityExtId", "displayName": "Entity ID", "shape": "string", "visible": false },
+        { "name": "affected", "displayName": "Affected", "shape": "string", "visible": false },
+        { "name": "clusterExtId", "displayName": "Cluster ID", "shape": "string", "visible": false },
+        { "name": "clusterName", "displayName": "Cluster", "shape": "string", "visible": false },
+        { "name": "metric", "displayName": "Metric", "shape": "string" },
+        { "name": "creationTime", "displayName": "Raised", "shape": "date", "role": "timestamp" },
+        { "name": "day", "displayName": "Day", "shape": "string", "visible": false }
+    ],
+    "timeframes": ["last1hour", "last12hours", "last24hours"]
+}

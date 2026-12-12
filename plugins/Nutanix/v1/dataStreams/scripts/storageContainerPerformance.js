@@ -1,0 +1,88 @@
+// Storage container stats come back as one { timestamp, value } array per metric, with names
+// cased differently from cluster and host stats (kBps, uSecs). This pivots them into one row
+// per timestamp, and reduces them to one row when a summary is selected.
+const stats = (data && data.data) || {};
+const object = context.objects[0] || {};
+const summary = (context.config && context.config.summary) || 'timeline';
+
+const same = (v) => v;
+const toGiB = (v) => v / 1073741824;
+const toTiB = (v) => v / 1099511627776;
+
+const metrics = {
+    usedTiB: ['storageUsageBytes', toTiB],
+    freeTiB: ['storageFreeBytes', toTiB],
+    capacityTiB: ['storageCapacityBytes', toTiB],
+    // A saving ratio in parts per million: 1,500,000 means 1.5:1.
+    dataReductionRatio: ['dataReductionSavingRatioPpm', (v) => v / 1e6],
+    dataReductionSavedTiB: ['dataReductionSavedBytes', toTiB],
+    snapshotReclaimableGiB: ['storageSnapshotReclaimable', toGiB],
+    iops: ['controllerNumIops', same],
+    readIops: ['controllerNumReadIops', same],
+    writeIops: ['controllerNumWriteIops', same],
+    latencyMs: ['controllerAvgIoLatencyuSecs', (v) => v / 1000],
+    bandwidthKBps: ['controllerIoBandwidthkBps', same]
+};
+
+// Metrics that rarely change, such as memoryCapacityBytes, come back as a single point stamped
+// with when they last changed, which can be months before the timeframe. A single point older than
+// the newest sample applies to every row instead of becoming a row of its own, even when every
+// metric has only one point (a short timeframe).
+const series = Object.entries(metrics).map(([column, [metric, convert]]) => [
+    column,
+    (stats[metric] || [])
+        .filter((point) => point && typeof point.value === 'number')
+        .map((point) => ({ timestamp: point.timestamp, value: convert(point.value) }))
+]);
+const timeOf = (point) => new Date(point.timestamp).getTime();
+const newest = Math.max(0, ...series.flatMap(([, points]) => points.map(timeOf)));
+const constants = {};
+const rowsByTime = new Map();
+for (const [column, points] of series) {
+    if (points.length === 1 && timeOf(points[0]) < newest) {
+        constants[column] = points[0].value;
+        continue;
+    }
+    for (const point of points) {
+        const row = rowsByTime.get(point.timestamp) || { timestamp: point.timestamp };
+        row[column] = point.value;
+        rowsByTime.set(point.timestamp, row);
+    }
+}
+
+let rows = [...rowsByTime.values()]
+    .map((row) => ({ ...constants, ...row }))
+    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+if (summary !== 'timeline' && rows.length > 1) {
+    const reduced = { timestamp: rows[rows.length - 1].timestamp };
+    for (const column of Object.keys(metrics)) {
+        const values = rows.map((row) => row[column]).filter((v) => typeof v === 'number');
+        if (values.length === 0) {
+            continue;
+        }
+        if (summary === 'peak') {
+            reduced[column] = Math.max(...values);
+        } else if (summary === 'latest') {
+            reduced[column] = values[values.length - 1];
+        } else {
+            reduced[column] = values.reduce((sum, v) => sum + v, 0) / values.length;
+        }
+    }
+    // Used and capacity are divided into a percentage, so the latest values come from one sample, or
+    // are left blank when no sample has both.
+    if (summary === 'latest') {
+        const lastStorage = [...rows].reverse().find((row) => typeof row.usedTiB === 'number' && typeof row.capacityTiB === 'number') || {};
+        for (const column of ['usedTiB', 'capacityTiB', 'freeTiB']) {
+            reduced[column] = typeof lastStorage[column] === 'number' ? lastStorage[column] : null;
+        }
+    }
+    rows = [reduced];
+}
+
+result = rows.map((row) => ({
+    ...row,
+    containerExtId: object.rawId,
+    containerName: object.name,
+    usagePercent: typeof row.usedTiB === 'number' && row.capacityTiB ? (row.usedTiB / row.capacityTiB) * 100 : null
+}));

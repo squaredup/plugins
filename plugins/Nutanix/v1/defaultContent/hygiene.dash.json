@@ -1,0 +1,1475 @@
+{
+    "name": "Hygiene and Risk",
+    "schemaVersion": "1.5",
+    "timeframe": "last24hours",
+    "variables": [],
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 12,
+        "version": 1,
+        "contents": [
+            {
+                "i": "a0043093-d7ee-5a79-bf67-690840bbe41d",
+                "x": 0,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Protected VMs",
+                    "description": "VMs covered by a protection policy or protection domain, out of every AHV VM. Prism Central doesn't report protection for ESXi VMs",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) AS \"total\", 100.0 * COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV'",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "percent",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "protected",
+                                        "type": "quantitative",
+                                        "title": "Protected",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "total",
+                                        "type": "quantitative",
+                                        "title": "VMs",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "percent",
+                                        "type": "quantitative",
+                                        "title": "Coverage",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 3
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "20aeda4e-f77a-55fe-a09d-2f8c7474b2d5",
+                "x": 3,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Guest Tools",
+                    "description": "Powered-on VMs with Nutanix Guest Tools installed and reachable. Without them, snapshots aren't application-consistent and guest details are missing",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') AS \"healthy\", COUNT(*) AS \"on\", 100.0 * COUNT(*) FILTER (WHERE \"guestTools\" = 'Installed') / NULLIF(COUNT(*), 0) AS \"percent\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON'",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "percent",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "healthy",
+                                        "type": "quantitative",
+                                        "title": "With tools",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "on",
+                                        "type": "quantitative",
+                                        "title": "Powered on",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "percent",
+                                        "type": "quantitative",
+                                        "title": "Coverage",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 3
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "27a2039e-a734-5b92-9d4d-414920261234",
+                "x": 6,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Powered-Off VMs",
+                    "description": "VMs that are switched off, and the disk space they still hold",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) AS \"vms\", SUM(\"diskCapacityGiB\") AS \"disk\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF'",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "disk",
+                                "shape": "gigabytes"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "vms",
+                                        "type": "quantitative",
+                                        "title": "VMs",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "disk",
+                                        "type": "quantitative",
+                                        "title": "Disk held",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 2
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "f2878998-48ee-5b14-8c5a-f755f76a9c6a",
+                "x": 9,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Inefficient VMs",
+                    "description": "VMs Prism flags as over-provisioned, under-provisioned, inactive or constrained, out of every VM in the clusters",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT SUM(\"inefficientVmCount\") AS \"inefficient\", SUM(\"vmCount\") AS \"vms\", 100.0 * SUM(\"inefficientVmCount\") / NULLIF(SUM(\"vmCount\"), 0) AS \"percent\" FROM \"clusters\"",
+                            "tables": [
+                                {
+                                    "tableName": "clusters",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[clusters]}}",
+                                            "name": "clusters",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "percent",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "inefficient",
+                                        "type": "quantitative",
+                                        "title": "Inefficient",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "vms",
+                                        "type": "quantitative",
+                                        "title": "VMs",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "percent",
+                                        "type": "quantitative",
+                                        "title": "Share",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 3
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "b019eefa-e2d1-5084-ae0e-e236d3a63f89",
+                "x": 0,
+                "y": 2,
+                "w": 6,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Protection by Cluster",
+                    "description": "Protected and unprotected VMs in each AHV cluster",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", COUNT(*) FILTER (WHERE \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED')) AS \"protected\", COUNT(*) FILTER (WHERE NOT (COALESCE(\"protectionType[Expanded].rawState\", '') IN ('RULE_PROTECTED', 'PD_PROTECTED')) OR \"protectionType\" IS NULL) AS \"unprotected\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' GROUP BY 1, 2 ORDER BY 1",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "cluster",
+                                    "type": "nominal",
+                                    "title": "Cluster"
+                                },
+                                "y": [
+                                    {
+                                        "field": "protected",
+                                        "type": "quantitative",
+                                        "title": "Protected"
+                                    },
+                                    {
+                                        "field": "unprotected",
+                                        "type": "quantitative",
+                                        "title": "Unprotected"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "cartesianBarBorderRadius": 4,
+                                "legendPosition": "bottom",
+                                "colors": [
+                                    "#22c55e",
+                                    "#f59e0b"
+                                ],
+                                "cartesianShowVerticalGridLines": false
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "47e40c65-030d-560f-a62c-fe823bff7a9c",
+                "x": 6,
+                "y": 2,
+                "w": 6,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Guest Tools on Powered-On VMs",
+                    "description": "Whether Nutanix Guest Tools are installed and reachable on each powered-on VM",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"guestTools\" AS \"status\", COUNT(*) AS \"vms\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' GROUP BY 1",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "pie",
+                            "encoding": {
+                                "label": {
+                                    "field": "status",
+                                    "type": "nominal"
+                                },
+                                "value": {
+                                    "field": "vms",
+                                    "type": "quantitative"
+                                }
+                            },
+                            "style": {
+                                "pieInnerRadius": 60,
+                                "pieDonutCenterValue": "total",
+                                "labelFontSize": 14,
+                                "mappedColors": {
+                                    "Installed": "#22c55e",
+                                    "Not reachable": "#f59e0b",
+                                    "Not installed": "#ef4444"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "4178d000-b341-5554-bd97-37a12bdc4fc3",
+                "x": 0,
+                "y": 6,
+                "w": 6,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Version Drift",
+                    "description": "AOS, NCC and hypervisor versions in each cluster. Drift means a cluster differs from the versions most of the estate runs, or its hosts run more than one hypervisor version. Unknown means a cluster didn't report its AOS or NCC version",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH h AS (SELECT \"clusterExtId\" AS \"clusterId\", COUNT(*) AS \"hosts\", COUNT(DISTINCT \"hypervisorVersion\") AS \"hypervisorVersions\", STRING_AGG(DISTINCT \"hypervisorVersion\", ', ' ORDER BY \"hypervisorVersion\") AS \"hypervisor\" FROM \"hosts\" GROUP BY 1), m AS (SELECT MODE(\"aosVersion\") AS \"aos\", MODE(\"nccVersion\") AS \"ncc\" FROM \"clusters\") SELECT CASE WHEN c.\"aosVersion\" <> m.\"aos\" OR c.\"nccVersion\" <> m.\"ncc\" OR h.\"hypervisorVersions\" > 1 THEN 'Drift' WHEN c.\"aosVersion\" IS NULL OR c.\"nccVersion\" IS NULL OR m.\"aos\" IS NULL OR m.\"ncc\" IS NULL THEN 'Unknown' ELSE 'Consistent' END AS \"drift\", c.\"name\" AS \"cluster\", c.\"extId\" AS \"clusterId\", c.\"aosVersion\" AS \"aos\", c.\"nccVersion\" AS \"ncc\", h.\"hypervisor\", h.\"hosts\", c.\"upgradeStatus\" AS \"upgrade\" FROM \"clusters\" c CROSS JOIN m LEFT JOIN h ON h.\"clusterId\" = c.\"extId\" ORDER BY CASE \"drift\" WHEN 'Drift' THEN 0 WHEN 'Unknown' THEN 1 ELSE 2 END, c.\"name\"",
+                            "tables": [
+                                {
+                                    "tableName": "clusters",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[clusters]}}",
+                                            "name": "clusters",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "hosts",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[hosts]}}",
+                                            "name": "hosts",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "name": "drift",
+                                "shape": [
+                                    "state",
+                                    {
+                                        "map": {
+                                            "warning": [
+                                                "Drift"
+                                            ],
+                                            "success": [
+                                                "Consistent"
+                                            ],
+                                            "unknown": [
+                                                "Unknown"
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "drift",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "status"
+                                        },
+                                        "width": 120
+                                    },
+                                    {
+                                        "field": "cluster",
+                                        "title": "Cluster",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "aos",
+                                        "title": "AOS",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "ncc",
+                                        "title": "NCC",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "hypervisor",
+                                        "title": "Hypervisor",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "hosts",
+                                        "title": "Hosts",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "upgrade",
+                                        "title": "Last Upgrade",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "262fe95a-bb78-5c99-857c-59c6e6a60100",
+                "x": 6,
+                "y": 6,
+                "w": 6,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Open Alerts by Classification",
+                    "description": "Unresolved critical and warning alerts grouped by what Prism says they concern. An alert with several classifications counts under each",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT COALESCE(NULLIF(TRIM(\"c\"), ''), 'Unclassified') AS \"classification\", COUNT(*) AS \"alerts\" FROM (SELECT UNNEST(STRING_SPLIT(COALESCE(\"classifications\", ''), ',')) AS \"c\" FROM \"alerts\") GROUP BY 1 ORDER BY 2 DESC LIMIT 10",
+                            "tables": [
+                                {
+                                    "tableName": "alerts",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[alerts]}}",
+                                            "name": "alerts",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "status": "open",
+                                                "severity": "important"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "classification",
+                                    "type": "nominal",
+                                    "title": "Classification"
+                                },
+                                "y": {
+                                    "field": "alerts",
+                                    "type": "quantitative",
+                                    "title": "Open alerts"
+                                }
+                            },
+                            "style": {
+                                "cartesianBarBorderRadius": 4,
+                                "showLabels": true,
+                                "colors": [
+                                    "#f59e0b"
+                                ],
+                                "cartesianShowVerticalGridLines": false
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "ac67fb40-eb4f-52b7-8519-1d1e950b2d39",
+                "x": 0,
+                "y": 10,
+                "w": 6,
+                "h": 5,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Largest Unprotected VMs",
+                    "description": "Powered-on AHV VMs with no protection policy or protection domain, largest disk first",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"vCpus\", \"memoryGiB\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' AND \"powerState[Expanded].rawState\" = 'ON' AND NOT (COALESCE(\"protectionType[Expanded].rawState\", '') IN ('RULE_PROTECTED', 'PD_PROTECTED')) ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "vm",
+                                "sourceType": "VM",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "vmId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "vm"
+                                }
+                            },
+                            {
+                                "name": "vmId",
+                                "visible": false
+                            },
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "vm",
+                                        "title": "VM",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "cluster",
+                                        "title": "Cluster",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "vCpus",
+                                        "title": "vCPUs",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "memoryGiB",
+                                        "title": "Memory",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " GiB"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "diskCapacityGiB",
+                                        "title": "Disk",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " GiB"
+                                        },
+                                        "align": "right"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "d83263a7-222b-573a-90a0-f8be47dcdae8",
+                "x": 6,
+                "y": 10,
+                "w": 6,
+                "h": 5,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Largest Powered-Off VMs",
+                    "description": "Switched-off VMs still holding disk space, largest first. Candidates to archive or remove",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"diskCapacityGiB\", \"memoryGiB\", \"guestOs\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'OFF' ORDER BY \"diskCapacityGiB\" DESC NULLS LAST LIMIT 15",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "vm",
+                                "sourceType": "VM",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "vmId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "vm"
+                                }
+                            },
+                            {
+                                "name": "vmId",
+                                "visible": false
+                            },
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "vm",
+                                        "title": "VM",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "cluster",
+                                        "title": "Cluster",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "diskCapacityGiB",
+                                        "title": "Disk",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " GiB"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "memoryGiB",
+                                        "title": "Memory",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " GiB"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "guestOs",
+                                        "title": "Guest OS",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "7d3f2a61-4b8e-4c55-9a0e-2f6c1d8b5e14",
+                "x": 0,
+                "y": 15,
+                "w": 6,
+                "h": 6,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "VM Protection",
+                    "description": "Every AHV VM and whether a protection policy or protection domain covers it, unprotected first, then largest disk. Prism Central doesn't report protection for ESXi VMs",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT CASE WHEN \"protectionType[Expanded].rawState\" IN ('RULE_PROTECTED', 'PD_PROTECTED') THEN 'Protected' ELSE 'Unprotected' END AS \"status\", \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", CASE \"protectionType[Expanded].rawState\" WHEN 'RULE_PROTECTED' THEN 'Protection policy' WHEN 'PD_PROTECTED' THEN 'Protection domain' ELSE 'None' END AS \"protection\", \"diskCapacityGiB\" FROM \"vms\" WHERE \"hypervisorType\" = 'AHV' ORDER BY \"status\" DESC, \"diskCapacityGiB\" DESC NULLS LAST, \"name\"",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "vm",
+                                "sourceType": "VM",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "vmId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "vm"
+                                }
+                            },
+                            {
+                                "name": "vmId",
+                                "visible": false
+                            },
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Protected": "#22c55e",
+                                                "Unprotected": "#f59e0b"
+                                            }
+                                        },
+                                        "width": 120
+                                    },
+                                    {
+                                        "field": "vm",
+                                        "title": "VM",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "cluster",
+                                        "title": "Cluster",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "protection",
+                                        "title": "Protected By",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "diskCapacityGiB",
+                                        "title": "Disk",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " GiB"
+                                        },
+                                        "align": "right",
+                                        "width": 100
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "c2e84b07-91d6-4f3a-8b5c-6a1f0e9d7c23",
+                "x": 6,
+                "y": 15,
+                "w": 6,
+                "h": 6,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "VMs Without Working Guest Tools",
+                    "description": "Powered-on VMs where Nutanix Guest Tools are missing or Prism Central can't reach them",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL) SELECT \"guestTools\" AS \"tools\", \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"guestOs\" FROM \"vms\" WHERE \"powerState[Expanded].rawState\" = 'ON' AND \"guestTools\" IS DISTINCT FROM 'Installed' ORDER BY \"tools\", \"name\"",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "vm",
+                                "sourceType": "VM",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "vmId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "vm"
+                                }
+                            },
+                            {
+                                "name": "vmId",
+                                "visible": false
+                            },
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "tools",
+                                        "title": "Guest Tools",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Not reachable": "#f59e0b",
+                                                "Not installed": "#ef4444"
+                                            }
+                                        },
+                                        "width": 130
+                                    },
+                                    {
+                                        "field": "vm",
+                                        "title": "VM",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "cluster",
+                                        "title": "Cluster",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "guestOs",
+                                        "title": "Guest OS",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}
