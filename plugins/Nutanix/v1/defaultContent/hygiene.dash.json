@@ -632,7 +632,7 @@
                 "config": {
                     "_type": "tile/data-stream",
                     "title": "Version Drift",
-                    "description": "AOS, NCC and hypervisor versions in each cluster. Drift means a cluster differs from the versions most of the estate runs, or its hosts run more than one hypervisor version",
+                    "description": "AOS, NCC and hypervisor versions in each cluster. Drift means a cluster differs from the versions most of the estate runs, or its hosts run more than one hypervisor version. Unknown means a cluster didn't report its AOS or NCC version",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -640,7 +640,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH h AS (SELECT \"clusterExtId\" AS \"clusterId\", COUNT(*) AS \"hosts\", COUNT(DISTINCT \"hypervisorVersion\") AS \"hypervisorVersions\", STRING_AGG(DISTINCT \"hypervisorVersion\", ', ' ORDER BY \"hypervisorVersion\") AS \"hypervisor\" FROM \"hosts\" GROUP BY 1), m AS (SELECT MODE(\"aosVersion\") AS \"aos\", MODE(\"nccVersion\") AS \"ncc\" FROM \"clusters\") SELECT CASE WHEN c.\"aosVersion\" IS DISTINCT FROM m.\"aos\" OR c.\"nccVersion\" IS DISTINCT FROM m.\"ncc\" OR h.\"hypervisorVersions\" > 1 THEN 'Drift' ELSE 'Consistent' END AS \"drift\", c.\"name\" AS \"cluster\", c.\"extId\" AS \"clusterId\", c.\"aosVersion\" AS \"aos\", c.\"nccVersion\" AS \"ncc\", h.\"hypervisor\", h.\"hosts\", c.\"upgradeStatus\" AS \"upgrade\" FROM \"clusters\" c CROSS JOIN m LEFT JOIN h ON h.\"clusterId\" = c.\"extId\" ORDER BY \"drift\" DESC, c.\"name\"",
+                            "sql": "WITH h AS (SELECT \"clusterExtId\" AS \"clusterId\", COUNT(*) AS \"hosts\", COUNT(DISTINCT \"hypervisorVersion\") AS \"hypervisorVersions\", STRING_AGG(DISTINCT \"hypervisorVersion\", ', ' ORDER BY \"hypervisorVersion\") AS \"hypervisor\" FROM \"hosts\" GROUP BY 1), m AS (SELECT MODE(\"aosVersion\") AS \"aos\", MODE(\"nccVersion\") AS \"ncc\" FROM \"clusters\") SELECT CASE WHEN c.\"aosVersion\" <> m.\"aos\" OR c.\"nccVersion\" <> m.\"ncc\" OR h.\"hypervisorVersions\" > 1 THEN 'Drift' WHEN c.\"aosVersion\" IS NULL OR c.\"nccVersion\" IS NULL OR m.\"aos\" IS NULL OR m.\"ncc\" IS NULL THEN 'Unknown' ELSE 'Consistent' END AS \"drift\", c.\"name\" AS \"cluster\", c.\"extId\" AS \"clusterId\", c.\"aosVersion\" AS \"aos\", c.\"nccVersion\" AS \"ncc\", h.\"hypervisor\", h.\"hosts\", c.\"upgradeStatus\" AS \"upgrade\" FROM \"clusters\" c CROSS JOIN m LEFT JOIN h ON h.\"clusterId\" = c.\"extId\" ORDER BY CASE \"drift\" WHEN 'Drift' THEN 0 WHEN 'Unknown' THEN 1 ELSE 2 END, c.\"name\"",
                             "tables": [
                                 {
                                     "tableName": "clusters",
@@ -700,6 +700,9 @@
                                             ],
                                             "success": [
                                                 "Consistent"
+                                            ],
+                                            "unknown": [
+                                                "Unknown"
                                             ]
                                         }
                                     }
