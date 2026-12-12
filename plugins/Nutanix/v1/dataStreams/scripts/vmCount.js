@@ -10,7 +10,10 @@ const ESXI_PATH = '/vmm/v4.0/esxi/config/vms';
 const config = context.config || {};
 const labels = { ON: 'On', OFF: 'Off' };
 const metadata = (data && data.metadata) || {};
-const total = typeof metadata.totalAvailableResults === 'number' ? metadata.totalAvailableResults : ((data && data.data) || []).length;
+// The request asks for one row, so the rows can't stand in for a missing total: an empty page means
+// none, and anything else leaves the count unknown (null) rather than short.
+const rows = (data && data.data) || [];
+const total = typeof metadata.totalAvailableResults === 'number' ? metadata.totalAvailableResults : rows.length === 0 ? 0 : null;
 
 if (url.pathname.endsWith(AHV_PATH)) {
     const next = new URL(url.toString());
@@ -19,11 +22,12 @@ if (url.pathname.endsWith(AHV_PATH)) {
     if (filter) {
         next.searchParams.set('$filter', filter.split('Vmm.Ahv.Config.PowerState').join('Vmm.Esxi.Config.PowerState'));
     }
-    next.hash = 'ahvTotal=' + total;
+    next.hash = 'ahvTotal=' + (total === null ? 'unknown' : total);
     result = [];
     pagingContext = next.toString();
 } else {
-    const ahvTotal = Number((/ahvTotal=(\d+)/.exec(url.hash) || [])[1] || 0);
-    result = [{ powerState: labels[config.powerState] || 'All', vms: ahvTotal + total }];
+    const ahvTotal = (/ahvTotal=(\w+)/.exec(url.hash) || [])[1];
+    const known = ahvTotal !== undefined && ahvTotal !== 'unknown' && total !== null;
+    result = [{ powerState: labels[config.powerState] || 'All', vms: known ? Number(ahvTotal) + total : null }];
     pagingContext = undefined;
 }
