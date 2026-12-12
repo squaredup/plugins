@@ -1,0 +1,231 @@
+{
+    "name": "ipAddresses",
+    "displayName": "IP Addresses",
+    "description": "All IP addresses with status, role, DNS name, parent prefix and the device or virtual machine interface they are assigned to",
+    "tags": [
+        "IPAM",
+        "Network"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "query IPAddresses($offset: Int = 0) { ip_addresses(limit: 500, offset: $offset{{ (typeof device !== 'undefined' && device && device.length) ? ', device_id: ' + JSON.stringify(device.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof virtualMachine !== 'undefined' && virtualMachine && virtualMachine.length) ? ', virtual_machine_id: ' + JSON.stringify(virtualMachine.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof prefix !== 'undefined' && prefix && prefix.length) ? ', prefix: ' + JSON.stringify(prefix.map(o => String([].concat(o.prefix || o.name)[0]).split(' ')[0])) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id address host type ip_version dns_name description status { name } role { name } tenant { name } parent { prefix namespace { name } } interfaces { name device { id name } } vm_interfaces { name virtual_machine { id name } } nat_inside { address } created last_updated url tags { name } _custom_field_data } }"
+        },
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "none"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data.ip_addresses"
+                }
+            },
+            "out": {
+                "realm": "body",
+                "path": "variables.offset"
+            }
+        },
+        "postRequestScript": "graphqlList.js",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Device"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "virtualMachine",
+            "label": "Virtual machine(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Virtual Machine"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "prefix",
+            "label": "Prefix(es) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Prefix"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "tag",
+            "label": "Tag(s) (optional)",
+            "help": "Returns only objects that have all the selected tags",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "tags",
+                "dataSourceConfig": {}
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "address",
+            "displayName": "Address",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "host",
+            "displayName": "Host",
+            "shape": "string"
+        },
+        {
+            "name": "ip_version",
+            "displayName": "IP Version",
+            "shape": "number"
+        },
+        {
+            "name": "type",
+            "visible": false
+        },
+        {
+            "name": "status.name",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "role.name",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "dns_name",
+            "displayName": "DNS Name",
+            "shape": "string"
+        },
+        {
+            "name": "tenant.name",
+            "displayName": "Tenant",
+            "shape": "string"
+        },
+        {
+            "name": "parent.prefix",
+            "displayName": "Parent Prefix",
+            "shape": "string"
+        },
+        {
+            "name": "parent.namespace.name",
+            "displayName": "Namespace",
+            "shape": "string"
+        },
+        {
+            "pattern": "^interfaces[.].*",
+            "visible": false
+        },
+        {
+            "pattern": "^vm_interfaces[.].*",
+            "visible": false
+        },
+        {
+            "name": "assignedTo",
+            "displayName": "Assigned To",
+            "shape": "string",
+            "computed": true,
+            "valueExpression": "{{ typeof $['interfaces.0.device.name'] === 'string' ? $['interfaces.0.device.name'] : (typeof $['vm_interfaces.0.virtual_machine.name'] === 'string' ? $['vm_interfaces.0.virtual_machine.name'] : null) }}"
+        },
+        {
+            "name": "assignedInterface",
+            "displayName": "Interface",
+            "shape": "string",
+            "computed": true,
+            "valueExpression": "{{ typeof $['interfaces.0.name'] === 'string' ? $['interfaces.0.name'] : (typeof $['vm_interfaces.0.name'] === 'string' ? $['vm_interfaces.0.name'] : null) }}"
+        },
+        {
+            "name": "unassigned",
+            "displayName": "Unassigned",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ !(typeof $['interfaces.0.name'] === 'string' || typeof $['vm_interfaces.0.name'] === 'string') }}"
+        },
+        {
+            "name": "nat_inside.address",
+            "displayName": "NAT Inside",
+            "shape": "string"
+        },
+        {
+            "name": "description",
+            "displayName": "Description",
+            "shape": "string"
+        },
+        {
+            "name": "created",
+            "displayName": "Created",
+            "shape": "date"
+        },
+        {
+            "name": "last_updated",
+            "displayName": "Last Updated",
+            "shape": "date"
+        },
+        {
+            "pattern": "^tagNames[.].*",
+            "visible": false
+        },
+        {
+            "name": "tagNames",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "nautobotUrl",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        },
+        {
+            "pattern": "^_custom_field_data[.].*"
+        }
+    ],
+    "timeframes": false
+}

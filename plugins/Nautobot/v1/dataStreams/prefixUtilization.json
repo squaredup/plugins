@@ -1,0 +1,193 @@
+{
+    "name": "prefixUtilization",
+    "displayName": "Prefix Utilization",
+    "description": "IP prefixes with size, addresses or child prefixes used, and utilization (calculated the same way as Nautobot)",
+    "tags": [
+        "IPAM",
+        "Capacity"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "query PrefixUtilization($offset: Int = 0) { prefixes(limit: 100, offset: $offset{{ (typeof prefix !== 'undefined' && prefix && prefix.length) ? ', id: ' + JSON.stringify(prefix.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof location !== 'undefined' && location && location.length) ? ', location: ' + JSON.stringify(location.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id name: prefix prefix type ip_version prefix_length status { name } role { name } namespace { name } locations { name } children { prefix_length } ip_addresses { id } url tags { name } } }"
+        },
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "none"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data.prefixes"
+                }
+            },
+            "out": {
+                "realm": "body",
+                "path": "variables.offset"
+            }
+        },
+        "postRequestScript": "prefixUtilization.js",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "prefix",
+            "label": "Prefix(es) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Prefix"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "location",
+            "label": "Location(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Location"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "tag",
+            "label": "Tag(s) (optional)",
+            "help": "Returns only objects that have all the selected tags",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "tags",
+                "dataSourceConfig": {}
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "name",
+            "displayName": "Prefix",
+            "shape": "string",
+            "role": "label",
+            "valueExpression": "{{ (typeof $['namespace.name'] === 'string' && $['namespace.name'] && $['namespace.name'] !== 'Global') ? $['prefix'] + ' (' + $['namespace.name'] + ')' : $['prefix'] }}"
+        },
+        {
+            "name": "prefix",
+            "visible": false
+        },
+        {
+            "name": "typeLabel",
+            "displayName": "Type",
+            "shape": "string"
+        },
+        {
+            "name": "namespace.name",
+            "displayName": "Namespace",
+            "shape": "string"
+        },
+        {
+            "name": "status.name",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "role.name",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "locations",
+            "displayName": "Locations",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "size",
+            "displayName": "Size",
+            "shape": "number"
+        },
+        {
+            "name": "used",
+            "displayName": "Used",
+            "shape": "number"
+        },
+        {
+            "name": "available",
+            "displayName": "Available",
+            "shape": "number"
+        },
+        {
+            "name": "utilization",
+            "displayName": "Utilization",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "pattern": "^tagNames[.].*",
+            "visible": false
+        },
+        {
+            "name": "tagNames",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "nautobotUrl",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        },
+        {
+            "sourceId": "id",
+            "sourceType": "Prefix",
+            "name": "name",
+            "drilldown": {
+                "pluginDashboardPath": "perspectives/prefix"
+            }
+        },
+        {
+            "pattern": "^_custom_field_data[.].*"
+        }
+    ],
+    "timeframes": false
+}

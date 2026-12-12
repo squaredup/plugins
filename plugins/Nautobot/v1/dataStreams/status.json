@@ -1,0 +1,63 @@
+{
+    "name": "status",
+    "displayName": "Instance Status",
+    "description": "Nautobot version, installed apps and background worker count for the connected instance",
+    "tags": [
+        "Status"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "api/status/",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "nautobot-version",
+            "displayName": "Nautobot Version",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "django-version",
+            "displayName": "Django Version",
+            "shape": "string"
+        },
+        {
+            "name": "python-version",
+            "displayName": "Python Version",
+            "shape": "string"
+        },
+        {
+            "name": "celery-workers-running",
+            "displayName": "Workers Running",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "pattern": "^(nautobot-apps|installed-apps|plugins)[.].*",
+            "visible": false
+        },
+        {
+            "name": "appCount",
+            "displayName": "Apps Installed",
+            "computed": true,
+            "shape": "number",
+            "valueExpression": "{{ Object.keys($).filter(k => k.indexOf('nautobot-apps.') === 0).length }}"
+        },
+        {
+            "name": "appList",
+            "displayName": "Apps",
+            "computed": true,
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ],
+            "valueExpression": "{{ JSON.stringify(Object.keys($).filter(k => k.indexOf('nautobot-apps.') === 0).map(k => k.slice(14) + (typeof $[k] === 'string' && $[k] ? ' ' + $[k] : ''))) }}"
+        }
+    ],
+    "timeframes": false
+}

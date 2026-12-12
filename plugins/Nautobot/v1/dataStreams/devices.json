@@ -1,0 +1,329 @@
+{
+    "name": "devices",
+    "displayName": "Devices",
+    "description": "All devices with status, role, hardware, location, rack, software version, primary IP and data quality flags",
+    "tags": [
+        "Inventory",
+        "Network"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "query Devices($offset: Int = 0) { devices(limit: 500, offset: $offset{{ (typeof device !== 'undefined' && device && device.length) ? ', id: ' + JSON.stringify(device.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof location !== 'undefined' && location && location.length) ? ', location: ' + JSON.stringify(location.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof rack !== 'undefined' && rack && rack.length) ? ', rack: ' + JSON.stringify(rack.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof role !== 'undefined' && role && role.length) ? ', role: ' + JSON.stringify([].concat(role).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id name serial asset_tag face position status { name } role { name } tenant { name } platform { name } device_type { model u_height manufacturer { name } } location { id name location_type { name } } rack { id name } primary_ip4 { address host } primary_ip6 { address host } software_version { version end_of_support_date } created last_updated url tags { name } _custom_field_data } }"
+        },
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "none"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data.devices"
+                }
+            },
+            "out": {
+                "realm": "body",
+                "path": "variables.offset"
+            }
+        },
+        "postRequestScript": "graphqlList.js",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Device"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "location",
+            "label": "Location(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Location"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "rack",
+            "label": "Rack(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Rack"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "role",
+            "label": "Role(s) (optional)",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "roles",
+                "dataSourceConfig": {}
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "tag",
+            "label": "Tag(s) (optional)",
+            "help": "Returns only objects that have all the selected tags",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "tags",
+                "dataSourceConfig": {}
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "name",
+            "displayName": "Name",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "status.name",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "role.name",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "device_type.manufacturer.name",
+            "displayName": "Manufacturer",
+            "shape": "string"
+        },
+        {
+            "name": "device_type.model",
+            "displayName": "Device Type",
+            "shape": "string"
+        },
+        {
+            "name": "device_type.u_height",
+            "displayName": "Height (U)",
+            "shape": "number"
+        },
+        {
+            "name": "platform.name",
+            "displayName": "Platform",
+            "shape": "string"
+        },
+        {
+            "name": "location.name",
+            "displayName": "Location",
+            "shape": "string"
+        },
+        {
+            "name": "location.location_type.name",
+            "displayName": "Location Type",
+            "shape": "string"
+        },
+        {
+            "name": "location.id",
+            "visible": false
+        },
+        {
+            "name": "rack.name",
+            "displayName": "Rack",
+            "shape": "string"
+        },
+        {
+            "name": "rack.id",
+            "visible": false
+        },
+        {
+            "name": "position",
+            "displayName": "Position (U)",
+            "shape": "number"
+        },
+        {
+            "name": "face",
+            "displayName": "Face",
+            "shape": "string"
+        },
+        {
+            "name": "tenant.name",
+            "displayName": "Tenant",
+            "shape": "string"
+        },
+        {
+            "name": "serial",
+            "displayName": "Serial Number",
+            "shape": "string"
+        },
+        {
+            "name": "asset_tag",
+            "displayName": "Asset Tag",
+            "shape": "string"
+        },
+        {
+            "name": "primary_ip4.address",
+            "visible": false
+        },
+        {
+            "name": "primary_ip4.host",
+            "displayName": "Primary IPv4",
+            "shape": "string"
+        },
+        {
+            "name": "primary_ip6.host",
+            "displayName": "Primary IPv6",
+            "shape": "string"
+        },
+        {
+            "name": "primary_ip6.address",
+            "visible": false
+        },
+        {
+            "name": "software_version.version",
+            "displayName": "Software Version",
+            "shape": "string"
+        },
+        {
+            "name": "software_version.end_of_support_date",
+            "displayName": "Software End of Support",
+            "shape": [
+                "date",
+                {
+                    "format": "yyyy-MM-dd",
+                    "timeZone": "Etc/UTC"
+                }
+            ]
+        },
+        {
+            "name": "created",
+            "displayName": "Created",
+            "shape": "date"
+        },
+        {
+            "name": "last_updated",
+            "displayName": "Last Updated",
+            "shape": "date"
+        },
+        {
+            "name": "missingSerial",
+            "displayName": "Missing Serial",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ !(typeof $['serial'] === 'string' && $['serial']) }}"
+        },
+        {
+            "name": "missingPrimaryIp",
+            "displayName": "Missing Primary IP",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ !((typeof $['primary_ip4.host'] === 'string' && $['primary_ip4.host']) || (typeof $['primary_ip6.host'] === 'string' && $['primary_ip6.host'])) }}"
+        },
+        {
+            "name": "missingTenant",
+            "displayName": "Missing Tenant",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ !(typeof $['tenant.name'] === 'string' && $['tenant.name']) }}"
+        },
+        {
+            "name": "missingPlatform",
+            "displayName": "Missing Platform",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ !(typeof $['platform.name'] === 'string' && $['platform.name']) }}"
+        },
+        {
+            "name": "missingRack",
+            "displayName": "Missing Rack",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ !(typeof $['rack.name'] === 'string' && $['rack.name']) }}"
+        },
+        {
+            "name": "softwareEndOfSupport",
+            "displayName": "Software Past End of Support",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ (typeof $['software_version.end_of_support_date'] === 'string' && $['software_version.end_of_support_date']) ? new Date($['software_version.end_of_support_date']).getTime() < Date.now() : false }}"
+        },
+        {
+            "name": "daysSinceUpdate",
+            "displayName": "Days Since Update",
+            "shape": "number",
+            "computed": true,
+            "valueExpression": "{{ (typeof $['last_updated'] === 'string' && $['last_updated']) ? Math.floor((Date.now() - new Date($['last_updated']).getTime()) / 86400000) : null }}"
+        },
+        {
+            "pattern": "^tagNames[.].*",
+            "visible": false
+        },
+        {
+            "name": "tagNames",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "nautobotUrl",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        },
+        {
+            "sourceId": "id",
+            "sourceType": "Device",
+            "name": "name",
+            "drilldown": {
+                "pluginDashboardPath": "perspectives/device"
+            }
+        },
+        {
+            "pattern": "^_custom_field_data[.].*"
+        }
+    ],
+    "timeframes": false
+}

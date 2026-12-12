@@ -1,0 +1,242 @@
+{
+    "name": "virtualMachines",
+    "displayName": "Virtual Machines",
+    "description": "All virtual machines with status, cluster, location, role, platform, resources and primary IP",
+    "tags": [
+        "Inventory",
+        "Virtualization"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "query VirtualMachines($offset: Int = 0) { virtual_machines(limit: 500, offset: $offset{{ (typeof virtualMachine !== 'undefined' && virtualMachine && virtualMachine.length) ? ', id: ' + JSON.stringify(virtualMachine.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof location !== 'undefined' && location && location.length) ? ', location: ' + JSON.stringify(location.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof role !== 'undefined' && role && role.length) ? ', role: ' + JSON.stringify([].concat(role).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id name status { name } role { name } tenant { name } platform { name } cluster { name cluster_type { name } location { id name } } vcpus memory disk primary_ip4 { host } primary_ip6 { host } software_version { version end_of_support_date } created last_updated url tags { name } _custom_field_data } }"
+        },
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "none"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data.virtual_machines"
+                }
+            },
+            "out": {
+                "realm": "body",
+                "path": "variables.offset"
+            }
+        },
+        "postRequestScript": "graphqlList.js",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "virtualMachine",
+            "label": "Virtual machine(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Virtual Machine"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "location",
+            "label": "Location(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Location"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "role",
+            "label": "Role(s) (optional)",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "roles",
+                "dataSourceConfig": {}
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "tag",
+            "label": "Tag(s) (optional)",
+            "help": "Returns only objects that have all the selected tags",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "tags",
+                "dataSourceConfig": {}
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "name",
+            "displayName": "Name",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "status.name",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "role.name",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "cluster.name",
+            "displayName": "Cluster",
+            "shape": "string"
+        },
+        {
+            "name": "cluster.cluster_type.name",
+            "displayName": "Cluster Type",
+            "shape": "string"
+        },
+        {
+            "name": "cluster.location.name",
+            "displayName": "Location",
+            "shape": "string"
+        },
+        {
+            "name": "cluster.location.id",
+            "visible": false
+        },
+        {
+            "name": "platform.name",
+            "displayName": "Platform",
+            "shape": "string"
+        },
+        {
+            "name": "tenant.name",
+            "displayName": "Tenant",
+            "shape": "string"
+        },
+        {
+            "name": "vcpus",
+            "displayName": "vCPUs",
+            "shape": "number"
+        },
+        {
+            "name": "memory",
+            "displayName": "Memory",
+            "shape": "megabytes"
+        },
+        {
+            "name": "disk",
+            "displayName": "Disk",
+            "shape": "gigabytes"
+        },
+        {
+            "name": "primary_ip4.host",
+            "displayName": "Primary IPv4",
+            "shape": "string"
+        },
+        {
+            "name": "primary_ip6.host",
+            "displayName": "Primary IPv6",
+            "shape": "string"
+        },
+        {
+            "name": "software_version.version",
+            "displayName": "Software Version",
+            "shape": "string"
+        },
+        {
+            "name": "software_version.end_of_support_date",
+            "displayName": "Software End of Support",
+            "shape": [
+                "date",
+                {
+                    "format": "yyyy-MM-dd",
+                    "timeZone": "Etc/UTC"
+                }
+            ]
+        },
+        {
+            "name": "missingPrimaryIp",
+            "displayName": "Missing Primary IP",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ !((typeof $['primary_ip4.host'] === 'string' && $['primary_ip4.host']) || (typeof $['primary_ip6.host'] === 'string' && $['primary_ip6.host'])) }}"
+        },
+        {
+            "name": "created",
+            "displayName": "Created",
+            "shape": "date"
+        },
+        {
+            "name": "last_updated",
+            "displayName": "Last Updated",
+            "shape": "date"
+        },
+        {
+            "pattern": "^tagNames[.].*",
+            "visible": false
+        },
+        {
+            "name": "tagNames",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "nautobotUrl",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        },
+        {
+            "sourceId": "id",
+            "sourceType": "Virtual Machine",
+            "name": "name",
+            "drilldown": {
+                "pluginDashboardPath": "perspectives/virtual-machine"
+            }
+        },
+        {
+            "pattern": "^_custom_field_data[.].*"
+        }
+    ],
+    "timeframes": false
+}

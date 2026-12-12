@@ -1,0 +1,229 @@
+{
+    "name": "prefixes",
+    "displayName": "Prefixes",
+    "description": "All IP prefixes with type, namespace, status, role, VLAN, locations and parent",
+    "tags": [
+        "IPAM",
+        "Network"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "query Prefixes($offset: Int = 0) { prefixes(limit: 500, offset: $offset{{ (typeof prefix !== 'undefined' && prefix && prefix.length) ? ', id: ' + JSON.stringify(prefix.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof location !== 'undefined' && location && location.length) ? ', location: ' + JSON.stringify(location.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id name: prefix prefix type typeLabel: type ip_version prefix_length status { name } role { name } tenant { name } namespace { name } vlan { vid name } locations { name } parent { prefix } date_allocated description created last_updated url tags { name } _custom_field_data } }"
+        },
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "none"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data.prefixes"
+                }
+            },
+            "out": {
+                "realm": "body",
+                "path": "variables.offset"
+            }
+        },
+        "postRequestScript": "graphqlList.js",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "prefix",
+            "label": "Prefix(es) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Prefix"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "location",
+            "label": "Location(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Location"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "tag",
+            "label": "Tag(s) (optional)",
+            "help": "Returns only objects that have all the selected tags",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "tags",
+                "dataSourceConfig": {}
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "name",
+            "displayName": "Prefix",
+            "shape": "string",
+            "role": "label",
+            "valueExpression": "{{ (typeof $['namespace.name'] === 'string' && $['namespace.name'] && $['namespace.name'] !== 'Global') ? $['prefix'] + ' (' + $['namespace.name'] + ')' : $['prefix'] }}"
+        },
+        {
+            "name": "prefix",
+            "visible": false
+        },
+        {
+            "name": "type",
+            "visible": false
+        },
+        {
+            "name": "typeLabel",
+            "displayName": "Type",
+            "shape": "string",
+            "valueExpression": "{{ typeof $['type'] === 'string' ? $['type'].charAt(0) + $['type'].slice(1).toLowerCase() : null }}"
+        },
+        {
+            "name": "namespace.name",
+            "displayName": "Namespace",
+            "shape": "string"
+        },
+        {
+            "name": "status.name",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "role.name",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "tenant.name",
+            "displayName": "Tenant",
+            "shape": "string"
+        },
+        {
+            "name": "ip_version",
+            "displayName": "IP Version",
+            "shape": "number"
+        },
+        {
+            "name": "prefix_length",
+            "displayName": "Prefix Length",
+            "shape": "number"
+        },
+        {
+            "name": "vlan.vid",
+            "displayName": "VLAN ID",
+            "shape": "number"
+        },
+        {
+            "name": "vlan.name",
+            "displayName": "VLAN",
+            "shape": "string"
+        },
+        {
+            "name": "locations",
+            "displayName": "Locations",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "parent.prefix",
+            "displayName": "Parent",
+            "shape": "string"
+        },
+        {
+            "name": "date_allocated",
+            "displayName": "Date Allocated",
+            "shape": [
+                "date",
+                {
+                    "format": "yyyy-MM-dd",
+                    "timeZone": "Etc/UTC"
+                }
+            ]
+        },
+        {
+            "name": "description",
+            "displayName": "Description",
+            "shape": "string"
+        },
+        {
+            "name": "created",
+            "displayName": "Created",
+            "shape": "date"
+        },
+        {
+            "name": "last_updated",
+            "displayName": "Last Updated",
+            "shape": "date"
+        },
+        {
+            "pattern": "^tagNames[.].*",
+            "visible": false
+        },
+        {
+            "name": "tagNames",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "nautobotUrl",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        },
+        {
+            "sourceId": "id",
+            "sourceType": "Prefix",
+            "name": "name",
+            "drilldown": {
+                "pluginDashboardPath": "perspectives/prefix"
+            }
+        },
+        {
+            "pattern": "^_custom_field_data[.].*"
+        }
+    ],
+    "timeframes": false
+}

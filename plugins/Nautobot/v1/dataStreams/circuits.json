@@ -1,0 +1,212 @@
+{
+    "name": "circuits",
+    "displayName": "Circuits",
+    "description": "All circuits with provider, type, status, commit rate and A and Z termination locations",
+    "tags": [
+        "Inventory",
+        "Network"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "query Circuits($offset: Int = 0) { circuits(limit: 500, offset: $offset{{ (typeof circuit !== 'undefined' && circuit && circuit.length) ? ', id: ' + JSON.stringify(circuit.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof location !== 'undefined' && location && location.length) ? ', location: ' + JSON.stringify(location.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id cid status { name } provider { name } circuit_type { name } tenant { name } commit_rate install_date description circuit_termination_a { location { id name } provider_network { name } } circuit_termination_z { location { id name } provider_network { name } } created last_updated url tags { name } _custom_field_data } }"
+        },
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "none"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data.circuits"
+                }
+            },
+            "out": {
+                "realm": "body",
+                "path": "variables.offset"
+            }
+        },
+        "postRequestScript": "graphqlList.js",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "circuit",
+            "label": "Circuit(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Circuit"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "location",
+            "label": "Location(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Location"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "tag",
+            "label": "Tag(s) (optional)",
+            "help": "Returns only objects that have all the selected tags",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "tags",
+                "dataSourceConfig": {}
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "cid",
+            "displayName": "Circuit ID",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "provider.name",
+            "displayName": "Provider",
+            "shape": "string"
+        },
+        {
+            "name": "circuit_type.name",
+            "displayName": "Circuit Type",
+            "shape": "string"
+        },
+        {
+            "name": "status.name",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "tenant.name",
+            "displayName": "Tenant",
+            "shape": "string"
+        },
+        {
+            "name": "commit_rate",
+            "displayName": "Commit Rate (Kbps)",
+            "shape": "number"
+        },
+        {
+            "name": "install_date",
+            "displayName": "Install Date",
+            "shape": [
+                "date",
+                {
+                    "format": "yyyy-MM-dd",
+                    "timeZone": "Etc/UTC"
+                }
+            ]
+        },
+        {
+            "name": "circuit_termination_a.location.name",
+            "displayName": "A Side Location",
+            "shape": "string"
+        },
+        {
+            "name": "circuit_termination_a.location.id",
+            "visible": false
+        },
+        {
+            "name": "circuit_termination_a.provider_network.name",
+            "displayName": "A Side Provider Network",
+            "shape": "string"
+        },
+        {
+            "name": "circuit_termination_z.location.name",
+            "displayName": "Z Side Location",
+            "shape": "string"
+        },
+        {
+            "name": "circuit_termination_z.location.id",
+            "visible": false
+        },
+        {
+            "name": "circuit_termination_z.provider_network.name",
+            "displayName": "Z Side Provider Network",
+            "shape": "string"
+        },
+        {
+            "name": "description",
+            "displayName": "Description",
+            "shape": "string"
+        },
+        {
+            "name": "created",
+            "displayName": "Created",
+            "shape": "date"
+        },
+        {
+            "name": "last_updated",
+            "displayName": "Last Updated",
+            "shape": "date"
+        },
+        {
+            "pattern": "^tagNames[.].*",
+            "visible": false
+        },
+        {
+            "name": "tagNames",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "nautobotUrl",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        },
+        {
+            "sourceId": "id",
+            "sourceType": "Circuit",
+            "name": "cid",
+            "drilldown": {
+                "pluginDashboardPath": "perspectives/circuit"
+            }
+        },
+        {
+            "pattern": "^_custom_field_data[.].*"
+        }
+    ],
+    "timeframes": false
+}

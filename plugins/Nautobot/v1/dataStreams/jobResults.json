@@ -1,0 +1,190 @@
+{
+    "name": "jobResults",
+    "displayName": "Job Results",
+    "description": "Nautobot job runs with status, timing, worker and log counts",
+    "tags": [
+        "Activity"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "api/extras/job-results/",
+        "getArgs": [
+            {
+                "key": "depth",
+                "value": "0"
+            },
+            {
+                "key": "date_created__gte",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "date_created__lte",
+                "value": "{{timeframe.end}}"
+            },
+            {
+                "key": "status",
+                "value": "{{typeof status !== 'undefined' && status ? status : null}}"
+            }
+        ],
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "250"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "results"
+                }
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "offset"
+            }
+        },
+        "pathToData": "results",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "status",
+            "label": "Status",
+            "options": [
+                {
+                    "value": "SUCCESS",
+                    "label": "Succeeded"
+                },
+                {
+                    "value": "FAILURE",
+                    "label": "Failed"
+                },
+                {
+                    "value": "STARTED",
+                    "label": "Running"
+                },
+                {
+                    "value": "PENDING",
+                    "label": "Pending"
+                },
+                {
+                    "value": "REVOKED",
+                    "label": "Cancelled"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "name",
+            "displayName": "Job",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "task_name",
+            "visible": false
+        },
+        {
+            "name": "status.label",
+            "visible": false
+        },
+        {
+            "name": "status.value",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "SUCCESS"
+                        ],
+                        "error": [
+                            "FAILURE",
+                            "REJECTED"
+                        ],
+                        "warning": [
+                            "REVOKED",
+                            "RETRY"
+                        ],
+                        "unknown": [
+                            "PENDING",
+                            "RECEIVED",
+                            "STARTED",
+                            "IGNORED"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "date_created",
+            "displayName": "Created",
+            "shape": "date"
+        },
+        {
+            "name": "date_started",
+            "displayName": "Started",
+            "shape": "date"
+        },
+        {
+            "name": "date_done",
+            "displayName": "Finished",
+            "shape": "date"
+        },
+        {
+            "name": "duration",
+            "displayName": "Duration",
+            "shape": "seconds",
+            "computed": true,
+            "valueExpression": "{{ (typeof $['date_started'] === 'string' && $['date_started'] && typeof $['date_done'] === 'string' && $['date_done']) ? Math.round((new Date($['date_done']).getTime() - new Date($['date_started']).getTime()) / 1000) : null }}"
+        },
+        {
+            "name": "worker",
+            "displayName": "Worker",
+            "shape": "string"
+        },
+        {
+            "name": "error_log_count",
+            "displayName": "Errors",
+            "shape": "number"
+        },
+        {
+            "name": "warning_log_count",
+            "displayName": "Warnings",
+            "shape": "number"
+        },
+        {
+            "name": "canceled_by_user_name",
+            "displayName": "Cancelled By",
+            "shape": "string"
+        },
+        {
+            "name": "url",
+            "visible": false
+        },
+        {
+            "name": "link",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ],
+            "computed": true,
+            "valueExpression": "{{ typeof $['url'] === 'string' ? $['url'].replace('/api/', '/') : null }}"
+        }
+    ],
+    "timeframes": true
+}

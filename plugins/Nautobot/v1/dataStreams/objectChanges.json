@@ -1,0 +1,200 @@
+{
+    "name": "objectChanges",
+    "displayName": "Object Changes",
+    "description": "The Nautobot change log: who created, updated or deleted which object, and when",
+    "tags": [
+        "Activity"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "api/extras/object-changes/",
+        "getArgs": [
+            {
+                "key": "depth",
+                "value": "0"
+            },
+            {
+                "key": "time__gte",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "time__lte",
+                "value": "{{timeframe.end}}"
+            },
+            {
+                "key": "action",
+                "value": "{{typeof action !== 'undefined' && action ? action : null}}"
+            },
+            {
+                "key": "changed_object_type",
+                "value": "{{(typeof object !== 'undefined' && object && object[0]) ? ({ 'Location': 'dcim.location', 'Rack': 'dcim.rack', 'Device': 'dcim.device', 'Virtual Machine': 'virtualization.virtualmachine', 'Prefix': 'ipam.prefix', 'Circuit': 'circuits.circuit' })[[].concat(object[0].sourceType)[0]] || null : (typeof objectType !== 'undefined' && objectType ? objectType : null)}}"
+            },
+            {
+                "key": "changed_object_id",
+                "value": "{{(typeof object !== 'undefined' && object && object[0]) ? [].concat(object[0].rawId)[0] : null}}"
+            }
+        ],
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "1000"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "results"
+                }
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "offset"
+            }
+        },
+        "pathToData": "results",
+        "postRequestScript": "objectChanges.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "object",
+            "label": "Object (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Location",
+                        "Rack",
+                        "Device",
+                        "Virtual Machine",
+                        "Prefix",
+                        "Circuit"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "choiceChips",
+            "name": "action",
+            "label": "Action",
+            "options": [
+                {
+                    "value": "create",
+                    "label": "Created"
+                },
+                {
+                    "value": "update",
+                    "label": "Updated"
+                },
+                {
+                    "value": "delete",
+                    "label": "Deleted"
+                }
+            ]
+        },
+        {
+            "type": "choiceChips",
+            "name": "objectType",
+            "label": "Object type",
+            "options": [
+                {
+                    "value": "dcim.location",
+                    "label": "Location"
+                },
+                {
+                    "value": "dcim.rack",
+                    "label": "Rack"
+                },
+                {
+                    "value": "dcim.device",
+                    "label": "Device"
+                },
+                {
+                    "value": "virtualization.virtualmachine",
+                    "label": "Virtual Machine"
+                },
+                {
+                    "value": "ipam.prefix",
+                    "label": "Prefix"
+                },
+                {
+                    "value": "circuits.circuit",
+                    "label": "Circuit"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "time",
+            "displayName": "Time",
+            "shape": "date"
+        },
+        {
+            "name": "user_name",
+            "displayName": "User",
+            "shape": "string"
+        },
+        {
+            "name": "action",
+            "displayName": "Action",
+            "shape": "string"
+        },
+        {
+            "name": "changed_object_type",
+            "displayName": "Object Type",
+            "shape": "string"
+        },
+        {
+            "name": "object_repr",
+            "displayName": "Object",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "changed_object_id",
+            "visible": false
+        },
+        {
+            "name": "change_context",
+            "displayName": "Context",
+            "shape": "string"
+        },
+        {
+            "name": "change_context_detail",
+            "displayName": "Context Detail",
+            "shape": "string"
+        },
+        {
+            "name": "request_id",
+            "displayName": "Request ID",
+            "shape": "string"
+        },
+        {
+            "name": "link",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days"
+    ]
+}

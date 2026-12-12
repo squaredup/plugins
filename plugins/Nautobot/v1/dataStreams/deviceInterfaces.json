@@ -1,0 +1,215 @@
+{
+    "name": "deviceInterfaces",
+    "displayName": "Device Interfaces",
+    "description": "Interfaces of the selected devices with status, type, mode, VLANs, IP addresses and what each is connected to",
+    "tags": [
+        "Network",
+        "Inventory"
+    ],
+    "baseDataSourceName": "httpRequestScoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "query DeviceInterfaces($offset: Int = 0) { interfaces(limit: 1000, offset: $offset, device_id: {{ JSON.stringify(objects.map(o => String([].concat(o.rawId)[0]))) }}) { id name type typeLabel: type enabled mgmt_only mtu mac_address speed duplex mode modeLabel: mode description status { name } role { name } device { id name } lag { name } untagged_vlan { vid } tagged_vlans { vid } ip_addresses { address } cable { id } connected_endpoint { __typename ... on InterfaceType { name device { name } } ... on CircuitTerminationType { circuit { cid } } } url tags { name } } }"
+        },
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "none"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data.interfaces"
+                }
+            },
+            "out": {
+                "realm": "body",
+                "path": "variables.offset"
+            }
+        },
+        "postRequestScript": "graphqlList.js",
+        "expandInnerObjects": true
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Device"
+            ]
+        }
+    },
+    "objectLimit": 100,
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "device.name",
+            "displayName": "Device",
+            "shape": "string"
+        },
+        {
+            "name": "device.id",
+            "visible": false
+        },
+        {
+            "name": "name",
+            "displayName": "Interface",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "type",
+            "visible": false
+        },
+        {
+            "name": "typeLabel",
+            "displayName": "Type",
+            "shape": "string",
+            "valueExpression": "{{ typeof $['type'] === 'string' ? $['type'].replace(/^A_/, '').split('_').join('-') : null }}"
+        },
+        {
+            "name": "status.name",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "enabled",
+            "displayName": "Enabled",
+            "shape": "boolean"
+        },
+        {
+            "name": "mgmt_only",
+            "displayName": "Management Only",
+            "shape": "boolean"
+        },
+        {
+            "name": "mode",
+            "visible": false
+        },
+        {
+            "name": "modeLabel",
+            "displayName": "Mode",
+            "shape": "string",
+            "valueExpression": "{{ typeof $['mode'] === 'string' ? $['mode'].split('_').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ') : null }}"
+        },
+        {
+            "name": "role.name",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "lag.name",
+            "displayName": "LAG",
+            "shape": "string"
+        },
+        {
+            "name": "untagged_vlan.vid",
+            "displayName": "Untagged VLAN",
+            "shape": "number"
+        },
+        {
+            "name": "tagged_vlans",
+            "displayName": "Tagged VLANs",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "number"
+                }
+            ]
+        },
+        {
+            "name": "ip_addresses",
+            "displayName": "IP Addresses",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "mtu",
+            "displayName": "MTU",
+            "shape": "number"
+        },
+        {
+            "name": "speed",
+            "displayName": "Speed (Kbps)",
+            "shape": "number"
+        },
+        {
+            "name": "duplex",
+            "displayName": "Duplex",
+            "shape": "string"
+        },
+        {
+            "name": "mac_address",
+            "displayName": "MAC Address",
+            "shape": "string"
+        },
+        {
+            "name": "cable.id",
+            "visible": false
+        },
+        {
+            "name": "cabled",
+            "displayName": "Cabled",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ typeof $['cable.id'] === 'string' && $['cable.id'] !== '' }}"
+        },
+        {
+            "pattern": "^connected_endpoint[.].*",
+            "visible": false
+        },
+        {
+            "name": "connectedTo",
+            "displayName": "Connected To",
+            "shape": "string",
+            "computed": true,
+            "valueExpression": "{{ typeof $['connected_endpoint.device.name'] === 'string' ? $['connected_endpoint.device.name'] + ' ' + $['connected_endpoint.name'] : (typeof $['connected_endpoint.circuit.cid'] === 'string' ? 'Circuit ' + $['connected_endpoint.circuit.cid'] : null) }}"
+        },
+        {
+            "name": "description",
+            "displayName": "Description",
+            "shape": "string"
+        },
+        {
+            "pattern": "^tagNames[.].*",
+            "visible": false
+        },
+        {
+            "name": "tagNames",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "nautobotUrl",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        }
+    ],
+    "timeframes": false
+}

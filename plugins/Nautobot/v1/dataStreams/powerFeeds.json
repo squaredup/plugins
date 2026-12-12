@@ -1,0 +1,241 @@
+{
+    "name": "powerFeeds",
+    "displayName": "Power Feeds",
+    "description": "Power feeds with panel, location, rack, electrical rating, available power and connection state",
+    "tags": [
+        "Capacity",
+        "Inventory"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "query PowerFeeds($offset: Int = 0) { power_feeds(limit: 500, offset: $offset{{ (typeof location !== 'undefined' && location && location.length) ? ', location: ' + JSON.stringify(location.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof rack !== 'undefined' && rack && rack.length) ? ', rack: ' + JSON.stringify(rack.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id name status { name } type typeLabel: type supply supplyLabel: supply phase phaseLabel: phase voltage amperage max_utilization available_power power_panel { name location { id name } } rack { id name } cable { id } comments created last_updated url tags { name } _custom_field_data } }"
+        },
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "none"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data.power_feeds"
+                }
+            },
+            "out": {
+                "realm": "body",
+                "path": "variables.offset"
+            }
+        },
+        "postRequestScript": "graphqlList.js",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "location",
+            "label": "Location(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Location"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "rack",
+            "label": "Rack(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Rack"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "tag",
+            "label": "Tag(s) (optional)",
+            "help": "Returns only objects that have all the selected tags",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "tags",
+                "dataSourceConfig": {}
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "name",
+            "displayName": "Name",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "power_panel.location.name",
+            "displayName": "Location",
+            "shape": "string"
+        },
+        {
+            "name": "power_panel.location.id",
+            "visible": false
+        },
+        {
+            "name": "power_panel.name",
+            "displayName": "Power Panel",
+            "shape": "string"
+        },
+        {
+            "name": "rack.name",
+            "displayName": "Rack",
+            "shape": "string"
+        },
+        {
+            "name": "rack.id",
+            "visible": false
+        },
+        {
+            "name": "status.name",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "type",
+            "visible": false
+        },
+        {
+            "name": "typeLabel",
+            "displayName": "Type",
+            "shape": "string",
+            "valueExpression": "{{ typeof $['type'] === 'string' ? $['type'].split('_').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ') : null }}"
+        },
+        {
+            "name": "supply",
+            "visible": false
+        },
+        {
+            "name": "supplyLabel",
+            "displayName": "Supply",
+            "shape": "string",
+            "valueExpression": "{{ typeof $['supply'] === 'string' ? $['supply'] : null }}"
+        },
+        {
+            "name": "phase",
+            "visible": false
+        },
+        {
+            "name": "phaseLabel",
+            "displayName": "Phase",
+            "shape": "string",
+            "valueExpression": "{{ typeof $['phase'] === 'string' ? $['phase'].split('_').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ') : null }}"
+        },
+        {
+            "name": "voltage",
+            "displayName": "Voltage (V)",
+            "shape": "number"
+        },
+        {
+            "name": "amperage",
+            "displayName": "Amperage (A)",
+            "shape": "number"
+        },
+        {
+            "name": "max_utilization",
+            "displayName": "Max Utilization",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 0
+                }
+            ]
+        },
+        {
+            "name": "available_power",
+            "displayName": "Available Power (VA)",
+            "shape": "number"
+        },
+        {
+            "name": "availableKva",
+            "displayName": "Available Power (kVA)",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 1
+                }
+            ],
+            "computed": true,
+            "valueExpression": "{{ typeof $['available_power'] === 'number' ? $['available_power'] / 1000 : null }}"
+        },
+        {
+            "name": "cable.id",
+            "visible": false
+        },
+        {
+            "name": "connected",
+            "displayName": "Connected",
+            "shape": "boolean",
+            "computed": true,
+            "valueExpression": "{{ typeof $['cable.id'] === 'string' && $['cable.id'] !== '' }}"
+        },
+        {
+            "name": "created",
+            "displayName": "Created",
+            "shape": "date"
+        },
+        {
+            "name": "last_updated",
+            "displayName": "Last Updated",
+            "shape": "date"
+        },
+        {
+            "pattern": "^tagNames[.].*",
+            "visible": false
+        },
+        {
+            "name": "tagNames",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "nautobotUrl",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        },
+        {
+            "pattern": "^_custom_field_data[.].*"
+        }
+    ],
+    "timeframes": false
+}

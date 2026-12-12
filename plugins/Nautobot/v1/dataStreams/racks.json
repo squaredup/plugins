@@ -1,0 +1,222 @@
+{
+    "name": "racks",
+    "displayName": "Racks",
+    "description": "All racks with location, status, role, height, device count and space utilization",
+    "tags": [
+        "Inventory",
+        "Capacity"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "query Racks($offset: Int = 0) { racks(limit: 500, offset: $offset{{ (typeof rack !== 'undefined' && rack && rack.length) ? ', id: ' + JSON.stringify(rack.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof location !== 'undefined' && location && location.length) ? ', location: ' + JSON.stringify(location.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id name status { name } role { name } location { id name location_type { name } } rack_group { name } tenant { name } facility_id serial asset_tag u_height devices { position device_type { u_height } } created last_updated url tags { name } _custom_field_data } }"
+        },
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "none"
+            },
+            "offset": {
+                "mode": "row",
+                "base": 0,
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "data.racks"
+                }
+            },
+            "out": {
+                "realm": "body",
+                "path": "variables.offset"
+            }
+        },
+        "postRequestScript": "racks.js",
+        "expandInnerObjects": true
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "rack",
+            "label": "Rack(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Rack"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "location",
+            "label": "Location(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Location"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "tag",
+            "label": "Tag(s) (optional)",
+            "help": "Returns only objects that have all the selected tags",
+            "isMulti": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "tags",
+                "dataSourceConfig": {}
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "visible": false
+        },
+        {
+            "name": "name",
+            "displayName": "Name",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "location.name",
+            "displayName": "Location",
+            "shape": "string"
+        },
+        {
+            "name": "location.location_type.name",
+            "displayName": "Location Type",
+            "shape": "string"
+        },
+        {
+            "name": "location.id",
+            "visible": false
+        },
+        {
+            "name": "rack_group.name",
+            "displayName": "Rack Group",
+            "shape": "string"
+        },
+        {
+            "name": "status.name",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "role.name",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "tenant.name",
+            "displayName": "Tenant",
+            "shape": "string"
+        },
+        {
+            "name": "facility_id",
+            "displayName": "Facility ID",
+            "shape": "string"
+        },
+        {
+            "name": "serial",
+            "displayName": "Serial Number",
+            "shape": "string"
+        },
+        {
+            "name": "asset_tag",
+            "displayName": "Asset Tag",
+            "shape": "string"
+        },
+        {
+            "name": "u_height",
+            "displayName": "Height (U)",
+            "shape": "number"
+        },
+        {
+            "name": "deviceCount",
+            "displayName": "Devices",
+            "shape": "number"
+        },
+        {
+            "name": "usedU",
+            "displayName": "Used (U)",
+            "shape": "number"
+        },
+        {
+            "name": "freeU",
+            "displayName": "Free (U)",
+            "shape": "number"
+        },
+        {
+            "name": "utilization",
+            "displayName": "Utilization",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "created",
+            "displayName": "Created",
+            "shape": "date"
+        },
+        {
+            "name": "last_updated",
+            "displayName": "Last Updated",
+            "shape": "date"
+        },
+        {
+            "pattern": "^tagNames[.].*",
+            "visible": false
+        },
+        {
+            "name": "tagNames",
+            "displayName": "Tags",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "nautobotUrl",
+            "displayName": "Link",
+            "shape": [
+                "url",
+                {
+                    "label": "Open in Nautobot"
+                }
+            ]
+        },
+        {
+            "sourceId": "id",
+            "sourceType": "Rack",
+            "name": "name",
+            "drilldown": {
+                "pluginDashboardPath": "perspectives/rack"
+            }
+        },
+        {
+            "pattern": "^_custom_field_data[.].*"
+        }
+    ],
+    "timeframes": false
+}
