@@ -1,0 +1,89 @@
+{
+    "name": "devicePorts",
+    "displayName": "Device Ports",
+    "description": "Each port on a device with its status, speed, current traffic rates, utilization and error rates",
+    "tags": ["Device", "Port"],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/devices/{{object.rawId}}/ports",
+        "getArgs": [
+            {
+                "key": "columns",
+                "value": "port_id,ifName,ifDescr,ifAlias,ifType,ifOperStatus,ifAdminStatus,ifSpeed,ifInOctets_rate,ifOutOctets_rate,ifInErrors_rate,ifOutErrors_rate"
+            }
+        ],
+        "pathToData": "ports",
+        "errorHandling": { "type": "script", "script": "errorHandling/librenmsError.js" }
+    },
+    "matches": { "sourceType": { "type": "oneOf", "values": ["Device"] } },
+    "metadata": [
+        {
+            "name": "ifName",
+            "displayName": "Port",
+            "shape": "string",
+            "role": "label",
+            "valueExpression": "{{ $['ifName'] || $['ifDescr'] }}"
+        },
+        { "name": "ifAlias", "displayName": "Description", "shape": "string" },
+        {
+            "name": "ifOperStatus",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": ["up"],
+                        "error": ["down", "lowerLayerDown"],
+                        "warning": ["dormant", "testing"],
+                        "unknown": ["unknown", "notPresent"]
+                    }
+                }
+            ]
+        },
+        { "name": "ifAdminStatus", "displayName": "Admin status", "shape": "string" },
+        {
+            "name": "ifSpeed",
+            "displayName": "Speed",
+            "shape": "bitspersecondmetric",
+            "valueExpression": "{{ Number($['ifSpeed']) > 0 ? Number($['ifSpeed']) : null }}"
+        },
+        {
+            "name": "inRate",
+            "displayName": "In",
+            "computed": true,
+            "shape": "bitspersecondmetric",
+            "role": "value",
+            "valueExpression": "{{ $['ifInOctets_rate'] === null || $['ifInOctets_rate'] === undefined ? null : Number($['ifInOctets_rate']) * 8 }}"
+        },
+        {
+            "name": "outRate",
+            "displayName": "Out",
+            "computed": true,
+            "shape": "bitspersecondmetric",
+            "valueExpression": "{{ $['ifOutOctets_rate'] === null || $['ifOutOctets_rate'] === undefined ? null : Number($['ifOutOctets_rate']) * 8 }}"
+        },
+        {
+            "name": "inUtilization",
+            "displayName": "In utilization",
+            "computed": true,
+            "shape": ["percent", { "decimalPlaces": 1 }],
+            "valueExpression": "{{ Number($['ifSpeed']) > 0 && $['ifInOctets_rate'] !== null && $['ifInOctets_rate'] !== undefined ? Number($['ifInOctets_rate']) * 800 / Number($['ifSpeed']) : null }}"
+        },
+        {
+            "name": "outUtilization",
+            "displayName": "Out utilization",
+            "computed": true,
+            "shape": ["percent", { "decimalPlaces": 1 }],
+            "valueExpression": "{{ Number($['ifSpeed']) > 0 && $['ifOutOctets_rate'] !== null && $['ifOutOctets_rate'] !== undefined ? Number($['ifOutOctets_rate']) * 800 / Number($['ifSpeed']) : null }}"
+        },
+        { "name": "ifInErrors_rate", "displayName": "In errors/s", "shape": ["number", { "decimalPlaces": 2 }] },
+        { "name": "ifOutErrors_rate", "displayName": "Out errors/s", "shape": ["number", { "decimalPlaces": 2 }] },
+        { "name": "ifType", "displayName": "Type", "shape": "string" },
+        { "name": "ifDescr", "displayName": "Interface", "shape": "string", "visible": false },
+        { "name": "ifInOctets_rate", "displayName": "In bytes/s", "shape": "number", "visible": false },
+        { "name": "ifOutOctets_rate", "displayName": "Out bytes/s", "shape": "number", "visible": false },
+        { "name": "port_id", "displayName": "Port ID", "shape": "string", "visible": false }
+    ],
+    "timeframes": false
+}

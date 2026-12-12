@@ -1,0 +1,56 @@
+{
+    "name": "alerts",
+    "displayName": "Alerts",
+    "description": "Alerts raised by LibreNMS alert rules, with the device, rule, severity and when the state last changed",
+    "tags": ["Alert", "Status"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/alerts",
+        "getArgs": [
+            { "key": "state", "value": "{{ typeof state === 'undefined' || state === null || state === '' ? '1' : state }}" }
+        ],
+        "postRequestScript": "alerts.js",
+        "errorHandling": { "type": "script", "script": "errorHandling/librenmsError.js" }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "state",
+            "label": "State",
+            "defaultValue": "1",
+            "options": [
+                { "value": "1", "label": "Alerting" },
+                { "value": "2", "label": "Acknowledged" }
+            ]
+        },
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device(s) (optional)",
+            "matches": { "sourceType": { "type": "oneOf", "values": ["Device"] } }
+        }
+    ],
+    "metadata": [
+        { "name": "rule", "displayName": "Rule", "shape": "string", "role": "label" },
+        { "name": "device", "displayName": "Device", "shape": "string" },
+        {
+            "name": "device",
+            "sourceId": "deviceId",
+            "sourceType": "Device",
+            "drilldown": { "pluginDashboardPath": "device" }
+        },
+        { "name": "deviceId", "displayName": "Device ID", "shape": "string", "visible": false },
+        {
+            "name": "severity",
+            "displayName": "Severity",
+            "shape": ["state", { "map": { "error": ["critical"], "warning": ["warning"], "success": ["ok"] } }]
+        },
+        { "name": "status", "displayName": "State", "shape": "string" },
+        { "name": "since", "displayName": "Since", "shape": "date" },
+        { "name": "notes", "displayName": "Notes", "shape": "string" },
+        { "name": "alertId", "displayName": "Alert ID", "shape": "string", "visible": false }
+    ],
+    "timeframes": false
+}

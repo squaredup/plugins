@@ -1,0 +1,61 @@
+{
+    "name": "eventLog",
+    "displayName": "Event Log",
+    "description": "LibreNMS event log entries in the timeframe, newest first (at most 1,000 per request)",
+    "tags": ["Device", "Event"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/logs/eventlog{{ typeof device !== 'undefined' && device && device.length ? '/' + encodeURIComponent(String([].concat(device[0].rawId)[0])) : '' }}",
+        "getArgs": [
+            { "key": "from", "value": "{{ timeframe.start.slice(0, 19).replace('T', ' ') }}" },
+            { "key": "to", "value": "{{ timeframe.end.slice(0, 19).replace('T', ' ') }}" },
+            { "key": "limit", "value": "1000" },
+            { "key": "sortorder", "value": "DESC" }
+        ],
+        "pathToData": "logs",
+        "errorHandling": { "type": "script", "script": "errorHandling/librenmsError.js" }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device (optional)",
+            "objectLimit": 1,
+            "matches": { "sourceType": { "type": "oneOf", "values": ["Device"] } }
+        }
+    ],
+    "metadata": [
+        { "name": "datetime", "displayName": "Time", "shape": "date", "role": "timestamp" },
+        { "name": "message", "displayName": "Message", "shape": "string", "role": "label" },
+        {
+            "name": "severity",
+            "displayName": "Severity",
+            "valueExpression": "{{ ['Unknown', 'OK', 'Info', 'Notice', 'Warning', 'Error'][Number($['severity'])] || $['severity'] }}",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": ["OK", "Info", "Notice"],
+                        "warning": ["Warning"],
+                        "error": ["Error"],
+                        "unknown": ["Unknown"]
+                    }
+                }
+            ]
+        },
+        { "name": "type", "displayName": "Type", "shape": "string" },
+        { "name": "hostname", "displayName": "Device", "shape": "string" },
+        {
+            "name": "hostname",
+            "sourceId": "device_id",
+            "sourceType": "Device",
+            "drilldown": { "pluginDashboardPath": "device" }
+        },
+        { "name": "username", "displayName": "User", "shape": "string" },
+        { "name": "device_id", "displayName": "Device ID", "shape": "string", "visible": false },
+        { "name": "event_id", "displayName": "Event ID", "shape": "string", "visible": false }
+    ],
+    "timeframes": true
+}
