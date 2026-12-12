@@ -1,0 +1,266 @@
+{
+    "name": "networkDevices",
+    "displayName": "Network Devices",
+    "description": "Network devices in the Catalyst Center inventory with reachability, model and software (filter by family or reachability to keep large inventories fast)",
+    "tags": [
+        "Inventory"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/dna/intent/api/v1/network-device",
+        "getArgs": [
+            {
+                "key": "family",
+                "value": "{{ family && family !== 'all' ? family : undefined }}"
+            },
+            {
+                "key": "reachabilityStatus",
+                "value": "{{ reachability && reachability !== 'all' ? reachability : undefined }}"
+            },
+            {
+                "key": "hostname",
+                "value": "{{ hostname && hostname.trim() ? hostname.trim() : undefined }}"
+            }
+        ],
+        "pathToData": "response",
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "500"
+            },
+            "offset": {
+                "mode": "row",
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "response"
+                },
+                "base": 1
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "offset"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "response.message"
+        }
+    },
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "family",
+            "label": "Family",
+            "defaultValue": "all",
+            "options": [
+                {
+                    "value": "all",
+                    "label": "All"
+                },
+                {
+                    "value": "Unified AP",
+                    "label": "Access points"
+                },
+                {
+                    "value": "Wireless Controller",
+                    "label": "Wireless controllers"
+                },
+                {
+                    "value": "Switches and Hubs",
+                    "label": "Switches"
+                },
+                {
+                    "value": "Routers",
+                    "label": "Routers"
+                }
+            ]
+        },
+        {
+            "type": "choiceChips",
+            "name": "reachability",
+            "label": "Reachability",
+            "defaultValue": "all",
+            "options": [
+                {
+                    "value": "all",
+                    "label": "All"
+                },
+                {
+                    "value": "Reachable",
+                    "label": "Reachable"
+                },
+                {
+                    "value": "Unreachable",
+                    "label": "Unreachable"
+                },
+                {
+                    "value": "Ping Reachable",
+                    "label": "Ping reachable"
+                }
+            ]
+        },
+        {
+            "type": "text",
+            "name": "hostname",
+            "label": "Host name",
+            "help": "Supports `.*` wildcards, for example `bldg-.*`",
+            "placeholder": "All host names"
+        }
+    ],
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "hostname",
+            "displayName": "Host Name",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "id",
+            "sourceType": "Network Device",
+            "valueExpression": "{{ $['hostname'] || $['managementIpAddress'] || $['id'] }}"
+        },
+        {
+            "name": "id",
+            "displayName": "Device ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        },
+        {
+            "name": "reachabilityStatus",
+            "displayName": "Reachability",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "Reachable"
+                        ],
+                        "warning": [
+                            "Ping Reachable"
+                        ],
+                        "error": [
+                            "Unreachable",
+                            "Authentication Failed"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "family",
+            "displayName": "Family",
+            "shape": "string"
+        },
+        {
+            "name": "role",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "platformId",
+            "displayName": "Model",
+            "shape": "string"
+        },
+        {
+            "name": "series",
+            "displayName": "Series",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "softwareType",
+            "displayName": "Software Type",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "softwareVersion",
+            "displayName": "Software Version",
+            "shape": "string"
+        },
+        {
+            "name": "managementIpAddress",
+            "displayName": "Management IP",
+            "shape": "string"
+        },
+        {
+            "name": "macAddress",
+            "displayName": "MAC Address",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "serialNumber",
+            "displayName": "Serial Number",
+            "shape": "string"
+        },
+        {
+            "name": "associatedWlcIp",
+            "displayName": "Associated WLC",
+            "shape": "string",
+            "valueExpression": "{{ $['associatedWlcIp'] || null }}"
+        },
+        {
+            "name": "uptimeSeconds",
+            "displayName": "Uptime",
+            "shape": [
+                "seconds",
+                {
+                    "formatDuration": true
+                }
+            ]
+        },
+        {
+            "name": "bootDateTime",
+            "displayName": "Boot Time",
+            "shape": "date",
+            "visible": false
+        },
+        {
+            "name": "lastUpdated",
+            "displayName": "Last Updated",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "collectionStatus",
+            "displayName": "Collection Status",
+            "shape": "string"
+        },
+        {
+            "name": "managementState",
+            "displayName": "Management State",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "reachabilityFailureReason",
+            "displayName": "Reachability Failure Reason",
+            "shape": "string",
+            "valueExpression": "{{ ['NA', 'null', ''].includes($['reachabilityFailureReason']) ? null : $['reachabilityFailureReason'] }}"
+        },
+        {
+            "name": "errorDescription",
+            "displayName": "Error Description",
+            "shape": "string",
+            "valueExpression": "{{ ['NA', 'null', ''].includes($['errorDescription']) ? null : $['errorDescription'] }}"
+        },
+        {
+            "name": "snmpLocation",
+            "displayName": "SNMP Location",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "type",
+            "displayName": "Device Type",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}

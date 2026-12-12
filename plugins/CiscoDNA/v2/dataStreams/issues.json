@@ -1,0 +1,214 @@
+{
+    "name": "issues",
+    "displayName": "Issues",
+    "description": "Assurance issues raised in the timeframe with priority, status, device and site",
+    "tags": [
+        "Issues"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/dna/intent/api/v1/issues",
+        "getArgs": [
+            {
+                "key": "startTime",
+                "value": "{{ timeframe.unixStart * 1000 }}"
+            },
+            {
+                "key": "endTime",
+                "value": "{{ timeframe.unixEnd * 1000 }}"
+            },
+            {
+                "key": "priority",
+                "value": "{{ priority && priority !== 'all' ? priority : undefined }}"
+            },
+            {
+                "key": "issueStatus",
+                "value": "{{ status && status !== 'all' ? status : undefined }}"
+            }
+        ],
+        "pathToData": "response",
+        "paging": {
+            "mode": "none"
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "response.message"
+        }
+    },
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "priority",
+            "label": "Priority",
+            "defaultValue": "all",
+            "options": [
+                {
+                    "value": "all",
+                    "label": "All"
+                },
+                {
+                    "value": "P1",
+                    "label": "P1"
+                },
+                {
+                    "value": "P2",
+                    "label": "P2"
+                },
+                {
+                    "value": "P3",
+                    "label": "P3"
+                },
+                {
+                    "value": "P4",
+                    "label": "P4"
+                }
+            ]
+        },
+        {
+            "type": "choiceChips",
+            "name": "status",
+            "label": "Status",
+            "defaultValue": "ACTIVE",
+            "options": [
+                {
+                    "value": "all",
+                    "label": "All"
+                },
+                {
+                    "value": "ACTIVE",
+                    "label": "Active"
+                },
+                {
+                    "value": "RESOLVED",
+                    "label": "Resolved"
+                },
+                {
+                    "value": "IGNORED",
+                    "label": "Ignored"
+                }
+            ]
+        }
+    ],
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "name",
+            "displayName": "Issue",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "issueId",
+            "displayName": "Issue ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        },
+        {
+            "name": "priority",
+            "displayName": "Priority",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "error": [
+                            "P1",
+                            "P2"
+                        ],
+                        "warning": [
+                            "P3"
+                        ],
+                        "unknown": [
+                            "P4"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "category",
+            "displayName": "Category",
+            "shape": "string"
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "device",
+            "displayName": "Device",
+            "shape": "string",
+            "sourceId": "deviceId",
+            "sourceType": "Network Device",
+            "objectPropertyPath": "name"
+        },
+        {
+            "name": "deviceRole",
+            "displayName": "Device Role",
+            "shape": "string"
+        },
+        {
+            "name": "siteId",
+            "displayName": "Site ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "site",
+            "displayName": "Site",
+            "shape": "string",
+            "sourceId": "siteId",
+            "sourceType": "Site",
+            "objectPropertyPath": "name"
+        },
+        {
+            "name": "clientMac",
+            "displayName": "Client MAC",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "issue_occurence_count",
+            "displayName": "Occurrences",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0
+                }
+            ]
+        },
+        {
+            "name": "last_occurence_time",
+            "displayName": "Last Occurred",
+            "shape": [
+                "date",
+                {
+                    "inputPattern": "T"
+                }
+            ],
+            "role": "timestamp"
+        },
+        {
+            "name": "aiDriven",
+            "displayName": "AI Driven",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days"
+    ]
+}

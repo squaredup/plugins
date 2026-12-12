@@ -1,0 +1,228 @@
+{
+    "name": "deviceHealth",
+    "displayName": "Device Health",
+    "description": "Current Assurance health score, CPU, memory, clients and site for each network device (Catalyst Center 2.3.7.6 or later)",
+    "tags": [
+        "Health",
+        "Inventory"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/dna/data/api/v1/networkDevices",
+        "getArgs": [
+            {
+                "key": "family",
+                "value": "{{ family && family !== 'all' ? family : undefined }}"
+            },
+            {
+                "key": "healthScore",
+                "value": "{{ health && health !== 'all' ? health : undefined }}"
+            },
+            {
+                "key": "siteHierarchy",
+                "value": "{{ siteHierarchy && siteHierarchy.trim() ? siteHierarchy.trim() : undefined }}"
+            }
+        ],
+        "pathToData": "response",
+        "expandInnerObjects": true,
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "500"
+            },
+            "offset": {
+                "mode": "row",
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "response"
+                },
+                "base": 1
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "offset"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "response.message"
+        }
+    },
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "family",
+            "label": "Family",
+            "defaultValue": "all",
+            "options": [
+                {
+                    "value": "all",
+                    "label": "All"
+                },
+                {
+                    "value": "Unified AP",
+                    "label": "Access points"
+                },
+                {
+                    "value": "Wireless Controller",
+                    "label": "Wireless controllers"
+                },
+                {
+                    "value": "Switches and Hubs",
+                    "label": "Switches"
+                },
+                {
+                    "value": "Routers",
+                    "label": "Routers"
+                }
+            ]
+        },
+        {
+            "type": "choiceChips",
+            "name": "health",
+            "label": "Health",
+            "defaultValue": "all",
+            "options": [
+                {
+                    "value": "all",
+                    "label": "All"
+                },
+                {
+                    "value": "poor",
+                    "label": "Poor"
+                },
+                {
+                    "value": "fair",
+                    "label": "Fair"
+                },
+                {
+                    "value": "good",
+                    "label": "Good"
+                }
+            ]
+        },
+        {
+            "type": "text",
+            "name": "siteHierarchy",
+            "label": "Site hierarchy",
+            "help": "Supports `*` wildcards, for example `Global/Campus/Building 1*`",
+            "placeholder": "All sites"
+        }
+    ],
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "name",
+            "displayName": "Device",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "id",
+            "sourceType": "Network Device"
+        },
+        {
+            "name": "id",
+            "displayName": "Device ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        },
+        {
+            "name": "metricsDetails.overallHealthScore",
+            "displayName": "Health Score",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "deviceFamily",
+            "displayName": "Family",
+            "shape": "string"
+        },
+        {
+            "name": "deviceRole",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "siteHierarchy",
+            "displayName": "Site",
+            "shape": "string",
+            "sourceId": "siteId",
+            "sourceType": "Site"
+        },
+        {
+            "name": "siteId",
+            "displayName": "Site ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "communicationState",
+            "displayName": "Communication State",
+            "shape": "string"
+        },
+        {
+            "name": "metricsDetails.cpuUtilization",
+            "displayName": "CPU",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 0
+                }
+            ]
+        },
+        {
+            "name": "metricsDetails.memoryUtilization",
+            "displayName": "Memory",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 0
+                }
+            ]
+        },
+        {
+            "name": "clientCount",
+            "displayName": "Clients",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0
+                }
+            ]
+        },
+        {
+            "name": "platformId",
+            "displayName": "Model",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "softwareVersion",
+            "displayName": "Software Version",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "managementIpAddress",
+            "displayName": "Management IP",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "maintenanceModeEnabled",
+            "displayName": "Maintenance Mode",
+            "shape": "boolean",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}
