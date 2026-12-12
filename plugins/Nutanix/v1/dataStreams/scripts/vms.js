@@ -58,7 +58,13 @@ const toRow = (vm) => {
     const coresPerSocket = vm.numCoresPerSocket || 1;
     // ESXi gives the total vCPU count; AHV gives sockets.
     const vCpus = isEsxi ? value(vm.numCpus) : (vm.numSockets || 1) * coresPerSocket;
-    const numSockets = isEsxi ? (typeof vm.numCpus === 'number' ? vm.numCpus / coresPerSocket : null) : value(vm.numSockets);
+    // An ESXi socket count can't be worked out without cores per socket, and a partly used last socket
+    // still counts.
+    const numSockets = isEsxi
+        ? typeof vm.numCpus === 'number' && vm.numCoresPerSocket
+            ? Math.ceil(vm.numCpus / vm.numCoresPerSocket)
+            : null
+        : value(vm.numSockets);
 
     return {
         extId: vm.extId,
