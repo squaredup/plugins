@@ -18,3 +18,9 @@ result = ((data && data.data) || [])
         type: category.type || null,
         description: category.description || null
     }));
+
+// A SQL tile returns nothing, without an error, when one of its tables has no rows, so a tile can ask for
+// one row with every column and no ID instead. The import reads this stream too, so it's opt-in.
+if (config.whenEmpty === 'emptyRow' && result.length === 0) {
+    result = [{ extId: null, label: null, key: null, value: null, vmCount: null, type: null, description: null }];
+}
