@@ -25,16 +25,20 @@
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "{{dataStreams.[builds]}}",
-                        "name": "builds",
+                        "id": "{{dataStreams.[buildCounts]}}",
+                        "name": "buildCounts",
                         "pluginConfigId": "{{configId}}",
-                        "filter": {
-                            "multiOperation": "and",
-                            "filters": [
+                        "dataSourceConfig": {
+                            "excludeComposite": true
+                        },
+                        "group": {
+                            "by": [],
+                            "aggregate": [
                                 {
-                                    "column": "composite",
-                                    "operation": "equals",
-                                    "value": "false"
+                                    "type": "sum",
+                                    "names": [
+                                        "builds"
+                                    ]
                                 }
                             ]
                         }
@@ -44,11 +48,17 @@
                         "visualization": {
                             "chartType": "scalar",
                             "encoding": {
-                                "values": []
+                                "values": [
+                                    {
+                                        "field": "builds_sum",
+                                        "type": "quantitative",
+                                        "title": "Builds"
+                                    }
+                                ]
                             },
                             "style": {
-                                "scalarRowCount": true,
-                                "scalarLabelPosition": "none"
+                                "scalarLabelPosition": "bottom",
+                                "scalarLabelText": "builds"
                             }
                         }
                     }
@@ -71,10 +81,13 @@
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "{{dataStreams.[builds]}}",
-                        "name": "builds",
+                        "id": "{{dataStreams.[buildCounts]}}",
+                        "name": "buildCounts",
                         "pluginConfigId": "{{configId}}",
-                        "sql": "SELECT ROUND(CAST(COUNT(*) FILTER (WHERE \"status[Expanded].rawState\" = 'SUCCESS') AS DOUBLE) * 100 / NULLIF(COUNT(*), 0), 1) AS \"successRate\" FROM \"dataset\" WHERE COALESCE(CAST(\"composite\" AS VARCHAR), 'false') <> 'true'"
+                        "dataSourceConfig": {
+                            "excludeComposite": true
+                        },
+                        "sql": "SELECT ROUND(CAST(COALESCE(SUM(\"builds\") FILTER (WHERE \"status[Expanded].rawState\" = 'SUCCESS'), 0) AS DOUBLE) * 100 / NULLIF(SUM(\"builds\"), 0), 1) AS \"successRate\" FROM \"dataset\""
                     },
                     "vizSpec": {
                         "version": "1.0",
@@ -90,7 +103,7 @@
                             "style": {
                                 "gaugeMin": 0,
                                 "gaugeMax": 100,
-                                "gaugeShowLabelText": false,
+                                "gaugeShowLabelText": true,
                                 "labelFormat": "{{{{raw}}}}{{value}}%{{{{/raw}}}}",
                                 "gaugeBands": [
                                     {
@@ -105,7 +118,8 @@
                                         "to": 1,
                                         "color": "#259A51"
                                     }
-                                ]
+                                ],
+                                "gaugeLabelText": "succeeded"
                             }
                         }
                     }
@@ -142,7 +156,8 @@
                             },
                             "style": {
                                 "scalarRowCount": true,
-                                "scalarLabelPosition": "none"
+                                "scalarLabelPosition": "bottom",
+                                "scalarLabelText": "running"
                             }
                         }
                     }
@@ -179,7 +194,216 @@
                             },
                             "style": {
                                 "scalarRowCount": true,
-                                "scalarLabelPosition": "none"
+                                "scalarLabelPosition": "bottom",
+                                "scalarLabelText": "queued"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "1df60031-a9ef-47d2-8694-3e9b9353f478",
+                "x": 0,
+                "y": 2,
+                "w": 1,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Failed Builds",
+                    "description": "Builds that failed in the timeframe, excluding composite (pipeline head) builds",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[buildCounts]}}",
+                        "name": "buildCounts",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "excludeComposite": true
+                        },
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "status",
+                                    "operation": "equals",
+                                    "value": "error"
+                                }
+                            ]
+                        },
+                        "group": {
+                            "by": [],
+                            "aggregate": [
+                                {
+                                    "type": "sum",
+                                    "names": [
+                                        "builds"
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "builds_sum",
+                                        "type": "quantitative",
+                                        "title": "Failed Builds"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarLabelPosition": "bottom",
+                                "scalarLabelText": "failed"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "1c6a04c5-ce8d-4adf-b07e-d6fab5b5ee0c",
+                "x": 1,
+                "y": 2,
+                "w": 1,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Hanging Builds",
+                    "description": "Running builds TeamCity reports as probably hanging",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[runningBuilds]}}",
+                        "name": "runningBuilds",
+                        "pluginConfigId": "{{configId}}",
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "running-info.probablyHanging",
+                                    "operation": "equals",
+                                    "value": "true"
+                                }
+                            ]
+                        }
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": []
+                            },
+                            "style": {
+                                "scalarRowCount": true,
+                                "scalarLabelPosition": "bottom",
+                                "scalarLabelText": "probably hanging"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "631b8802-6960-4c90-b276-b860a44811ad",
+                "x": 2,
+                "y": 2,
+                "w": 1,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Connected Agents",
+                    "description": "Authorized agents connected to the server now",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[agents]}}",
+                        "name": "agents",
+                        "pluginConfigId": "{{configId}}",
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "connected",
+                                    "operation": "equals",
+                                    "value": "true"
+                                }
+                            ]
+                        }
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": []
+                            },
+                            "style": {
+                                "scalarRowCount": true,
+                                "scalarLabelPosition": "bottom",
+                                "scalarLabelText": "connected"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "aadf74cc-8773-4502-97c3-ad291f8e6c45",
+                "x": 3,
+                "y": 2,
+                "w": 1,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Disconnected Agents",
+                    "description": "Authorized agents not connected to the server (red when any are disconnected)",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[agents]}}",
+                        "name": "agents",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT 'Disconnected agents' AS \"label\", COUNT(*) AS \"count\", CASE WHEN COUNT(*) > 0 THEN 'error' ELSE 'success' END AS \"state\" FROM \"dataset\" WHERE COALESCE(CAST(\"connected\" AS VARCHAR), 'true') = 'false'"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "statusGrid",
+                            "encoding": {
+                                "label": {
+                                    "field": "label",
+                                    "type": "nominal"
+                                },
+                                "status": {
+                                    "field": "state",
+                                    "type": "nominal"
+                                }
+                            },
+                            "style": {
+                                "statusGridColumnsPerRow": 1,
+                                "statusGridPrimaryTemplate": "{{{{raw}}}}{{count}}{{{{/raw}}}}",
+                                "statusGridSecondaryTemplate": "disconnected"
                             }
                         }
                     }
@@ -188,7 +412,7 @@
             {
                 "i": "85015657-bf66-4e84-bf61-c87290d987ff",
                 "x": 0,
-                "y": 2,
+                "y": 4,
                 "w": 4,
                 "h": 3,
                 "moved": false,
@@ -238,7 +462,7 @@
             {
                 "i": "48ebb84c-4551-44a0-8316-30d0e6a42241",
                 "x": 0,
-                "y": 5,
+                "y": 7,
                 "w": 2,
                 "h": 3,
                 "moved": false,
@@ -252,23 +476,16 @@
                         "{{configId}}"
                     ],
                     "dataStream": {
-                        "id": "{{dataStreams.[builds]}}",
-                        "name": "builds",
+                        "id": "{{dataStreams.[buildCounts]}}",
+                        "name": "buildCounts",
                         "pluginConfigId": "{{configId}}",
-                        "filter": {
-                            "multiOperation": "and",
-                            "filters": [
-                                {
-                                    "column": "composite",
-                                    "operation": "equals",
-                                    "value": "false"
-                                }
-                            ]
+                        "dataSourceConfig": {
+                            "excludeComposite": true
                         },
                         "group": {
                             "by": [
                                 [
-                                    "finishDate",
+                                    "finishHour",
                                     "byDay"
                                 ],
                                 [
@@ -278,14 +495,17 @@
                             ],
                             "aggregate": [
                                 {
-                                    "type": "count"
+                                    "type": "sum",
+                                    "names": [
+                                        "builds"
+                                    ]
                                 }
                             ]
                         },
                         "sort": {
                             "by": [
                                 [
-                                    "finishDate_byDay",
+                                    "finishHour_byDay",
                                     "asc"
                                 ]
                             ]
@@ -297,12 +517,12 @@
                             "chartType": "bar",
                             "encoding": {
                                 "x": {
-                                    "field": "finishDate_byDay",
+                                    "field": "finishHour_byDay",
                                     "type": "temporal",
                                     "title": "Day"
                                 },
                                 "y": {
-                                    "field": "count",
+                                    "field": "builds_sum",
                                     "type": "quantitative",
                                     "title": "Builds"
                                 },
@@ -328,7 +548,7 @@
             {
                 "i": "8ca2e192-ee5f-4258-9228-dac6993fc01e",
                 "x": 2,
-                "y": 5,
+                "y": 7,
                 "w": 2,
                 "h": 3,
                 "moved": false,
@@ -419,7 +639,7 @@
             {
                 "i": "3166f5a6-54d1-4a9d-9fc2-5ee862df778a",
                 "x": 0,
-                "y": 8,
+                "y": 10,
                 "w": 4,
                 "h": 3,
                 "moved": false,
@@ -466,7 +686,7 @@
             {
                 "i": "aac5d0b2-f2a0-4731-bf83-64cb6df65f5b",
                 "x": 0,
-                "y": 11,
+                "y": 13,
                 "w": 4,
                 "h": 3,
                 "moved": false,
@@ -595,7 +815,7 @@
             {
                 "i": "f39b0e3a-2640-4f93-97d7-d2dc4aff4a1b",
                 "x": 0,
-                "y": 14,
+                "y": 16,
                 "w": 2,
                 "h": 3,
                 "moved": false,
@@ -702,7 +922,7 @@
             {
                 "i": "29739f69-fee4-488a-bc5c-f89ef4cafe63",
                 "x": 2,
-                "y": 14,
+                "y": 16,
                 "w": 2,
                 "h": 3,
                 "moved": false,
@@ -791,104 +1011,10 @@
                 }
             },
             {
-                "i": "631b8802-6960-4c90-b276-b860a44811ad",
-                "x": 0,
-                "y": 17,
-                "w": 1,
-                "h": 2,
-                "moved": false,
-                "static": false,
-                "z": 0,
-                "config": {
-                    "_type": "tile/data-stream",
-                    "title": "Connected Agents",
-                    "description": "Authorized agents connected to the server now",
-                    "activePluginConfigIds": [
-                        "{{configId}}"
-                    ],
-                    "dataStream": {
-                        "id": "{{dataStreams.[agents]}}",
-                        "name": "agents",
-                        "pluginConfigId": "{{configId}}",
-                        "filter": {
-                            "multiOperation": "and",
-                            "filters": [
-                                {
-                                    "column": "connected",
-                                    "operation": "equals",
-                                    "value": "true"
-                                }
-                            ]
-                        }
-                    },
-                    "timeframe": "none",
-                    "vizSpec": {
-                        "version": "1.0",
-                        "visualization": {
-                            "chartType": "scalar",
-                            "encoding": {
-                                "values": []
-                            },
-                            "style": {
-                                "scalarRowCount": true,
-                                "scalarLabelPosition": "none"
-                            }
-                        }
-                    }
-                }
-            },
-            {
-                "i": "aadf74cc-8773-4502-97c3-ad291f8e6c45",
-                "x": 1,
-                "y": 17,
-                "w": 1,
-                "h": 2,
-                "moved": false,
-                "static": false,
-                "z": 0,
-                "config": {
-                    "_type": "tile/data-stream",
-                    "title": "Disconnected Agents",
-                    "description": "Authorized agents not connected to the server",
-                    "activePluginConfigIds": [
-                        "{{configId}}"
-                    ],
-                    "dataStream": {
-                        "id": "{{dataStreams.[agents]}}",
-                        "name": "agents",
-                        "pluginConfigId": "{{configId}}",
-                        "filter": {
-                            "multiOperation": "and",
-                            "filters": [
-                                {
-                                    "column": "connected",
-                                    "operation": "equals",
-                                    "value": "false"
-                                }
-                            ]
-                        }
-                    },
-                    "timeframe": "none",
-                    "vizSpec": {
-                        "version": "1.0",
-                        "visualization": {
-                            "chartType": "scalar",
-                            "encoding": {
-                                "values": []
-                            },
-                            "style": {
-                                "scalarRowCount": true,
-                                "scalarLabelPosition": "none"
-                            }
-                        }
-                    }
-                }
-            },
-            {
                 "i": "d81ad5d4-4e4e-4a59-aff5-ff33c5123032",
-                "x": 2,
-                "y": 17,
-                "w": 2,
+                "x": 0,
+                "y": 19,
+                "w": 4,
                 "h": 2,
                 "moved": false,
                 "static": false,
@@ -960,7 +1086,7 @@
             {
                 "i": "2bdc2750-00bb-4750-ba72-8f898abd88a3",
                 "x": 0,
-                "y": 19,
+                "y": 21,
                 "w": 4,
                 "h": 3,
                 "moved": false,
