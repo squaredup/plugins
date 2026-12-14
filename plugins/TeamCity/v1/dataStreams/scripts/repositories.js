@@ -8,9 +8,16 @@ pagingContext = data && data.nextHref ? new URL(data.nextHref, response.url).hre
 const toRepositoryUrl = (raw) => {
     const value = String(raw || '').trim();
     // A URL built from parameters, such as https://github.com/%repo.owner%/%repo.name%.git, names no
-    // repository until a build resolves it, so leave it out. Two percent signs that both start
-    // hex escapes are part of the URL encoding, as in %E2%80%99.
-    if (/%(?![0-9a-f]{2}[^%\s]*%[0-9a-f]{2})[^%\s]+%/i.test(value)) {
+    // repository until a build resolves it, so leave it out. A URL's own percent escapes, as in
+    // %E2%80%99 or %20, are two hex digits each and decode to text. A parameter reference breaks
+    // one of those rules: %repo.owner% has no hex after its %, and %base% or %ab% starts an escape
+    // that does not decode, so both count as parameters.
+    if (/%(?![0-9a-f]{2})/i.test(value)) {
+        return null;
+    }
+    try {
+        decodeURIComponent(value);
+    } catch {
         return null;
     }
     const scp = /^[^@/\s]+@([^:/\s]+):(?!\/)(\S+)$/.exec(value);
