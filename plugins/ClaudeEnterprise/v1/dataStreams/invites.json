@@ -1,0 +1,127 @@
+{
+    "name": "invites",
+    "displayName": "Invites",
+    "description": "Invitations to join the organization, with role, status and expiry",
+    "tags": [
+        "Members"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "v1/organizations/invites",
+        "getArgs": [
+            {
+                "key": "statuses[]",
+                "value": "{{ ((s) => s.length ? s : null)([].concat(statuses || []).map((v) => v?.value ?? v).filter(Boolean)) }}"
+            }
+        ],
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "1000"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "last_id"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "after_id"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        },
+        "postRequestScript": "invites.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "statuses",
+            "label": "Status",
+            "isMulti": true,
+            "defaultValue": [
+                "pending"
+            ],
+            "options": [
+                {
+                    "value": "pending",
+                    "label": "Pending"
+                },
+                {
+                    "value": "accepted",
+                    "label": "Accepted"
+                },
+                {
+                    "value": "expired",
+                    "label": "Expired"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "id",
+            "displayName": "Invite ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "email",
+            "displayName": "Email",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "role",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "invited_at",
+            "displayName": "Invited",
+            "shape": "date"
+        },
+        {
+            "name": "expires_at",
+            "displayName": "Expires",
+            "shape": "date"
+        },
+        {
+            "name": "accepted_at",
+            "displayName": "Accepted",
+            "shape": "date"
+        },
+        {
+            "name": "groupCount",
+            "displayName": "Groups",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0
+                }
+            ]
+        }
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "invited_at",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "timeframes": false
+}

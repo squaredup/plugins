@@ -1,0 +1,140 @@
+{
+    "name": "traces",
+    "displayName": "Traces",
+    "description": "Spans reported by a service within the selected timeframe",
+    "tags": [
+        "Traces"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "matches": {
+        "sourceType": {
+            "type": "equals",
+            "value": "Service"
+        }
+    },
+    "timeframes": true,
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/api/v3/traces",
+        "getArgs": [
+            {
+                "key": "query.service_name",
+                "value": "{{object.rawId}}"
+            },
+            {
+                "key": "query.start_time_min",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "query.start_time_max",
+                "value": "{{timeframe.end}}"
+            },
+            {
+                "key": "query.num_traces",
+                "value": "{{limit}}"
+            },
+            {
+                "key": "query.operation_name",
+                "value": "{{operation || null}}"
+            },
+            {
+                "key": "query.duration_min",
+                "value": "{{minDurationMs ? minDurationMs + 'ms' : null}}"
+            }
+        ],
+        "headers": [],
+        "postRequestScript": "traces.js",
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        }
+    },
+    "ui": [
+        {
+            "name": "limit",
+            "label": "Number of Traces",
+            "type": "number",
+            "defaultValue": 20,
+            "min": 1
+        },
+        {
+            "name": "operation",
+            "label": "Operation",
+            "type": "text",
+            "placeholder": "Leave empty for all operations",
+            "help": "Selects the traces that contain this operation, then returns every span in them — so the results still include spans named differently."
+        },
+        {
+            "name": "minDurationMs",
+            "label": "Minimum duration (ms)",
+            "type": "number",
+            "min": 0,
+            "help": "Returns only traces whose root span ran at least this long."
+        }
+    ],
+    "metadata": [
+        {
+            "name": "traceId",
+            "displayName": "Trace ID",
+            "shape": "string"
+        },
+        {
+            "name": "spanId",
+            "displayName": "Span ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "parentSpanId",
+            "displayName": "Parent Span ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "operationName",
+            "displayName": "Operation",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "serviceName",
+            "displayName": "Service",
+            "shape": "string"
+        },
+        {
+            "name": "kind",
+            "displayName": "Kind",
+            "shape": "string"
+        },
+        {
+            "name": "startTime",
+            "displayName": "Start Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "durationMs",
+            "displayName": "Duration (ms)",
+            "shape": "milliseconds",
+            "role": "value"
+        },
+        {
+            "name": "statusCode",
+            "displayName": "Status Code",
+            "shape": "string"
+        },
+        {
+            "name": "statusMessage",
+            "displayName": "Status Message",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "attributes",
+            "displayName": "Attributes",
+            "shape": "json",
+            "visible": false
+        }
+    ]
+}

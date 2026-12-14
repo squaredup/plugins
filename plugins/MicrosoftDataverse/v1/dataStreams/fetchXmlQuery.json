@@ -1,0 +1,94 @@
+{
+    "name": "fetchXmlQuery",
+    "displayName": "FetchXML Query",
+    "description": "Rows or aggregates from a FetchXML query against a Dataverse table (@timeframeStart and @timeframeEnd insert the tile timeframe)",
+    "tags": [
+        "Tables"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "baseUrl": "{{object.dataverseUrl}}",
+        "endpointPath": "api/data/v9.2/{{table.trim()}}",
+        "headers": [
+            {
+                "key": "Accept",
+                "value": "application/json"
+            },
+            {
+                "key": "OData-MaxVersion",
+                "value": "4.0"
+            },
+            {
+                "key": "OData-Version",
+                "value": "4.0"
+            },
+            {
+                "key": "Prefer",
+                "value": "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\""
+            }
+        ],
+        "getArgs": [
+            {
+                "key": "fetchXml",
+                "value": "{{ fetchXml.split('@timeframeStart').join(timeframe.start).split('@timeframeEnd').join(timeframe.end) }}"
+            }
+        ],
+        "postRequestScript": "dataverseRows.js",
+        "paging": {
+            "mode": "none"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "equals",
+            "value": "Environment"
+        },
+        "dataverseUrl": {
+            "type": "contains",
+            "value": ".dynamics.com"
+        }
+    },
+    "ui": [
+        {
+            "type": "text",
+            "name": "table",
+            "label": "Table",
+            "placeholder": "incidents",
+            "help": "Use the entity set name of the query's table, the plural name the **Tables** data stream lists.",
+            "validation": {
+                "required": true
+            }
+        },
+        {
+            "type": "code",
+            "name": "fetchXml",
+            "label": "FetchXML",
+            "language": "xml",
+            "help": "Supports [FetchXML](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/fetchxml/overview), including aggregates. Write `@timeframeStart` and `@timeframeEnd` as condition values to apply the tile's timeframe.",
+            "validation": {
+                "required": true
+            }
+        }
+    ],
+    "timeframes": true,
+    "manualConfigApply": true,
+    "metadata": [
+        {
+            "name": "environment",
+            "displayName": "Environment",
+            "shape": "string",
+            "sourceId": "environmentId",
+            "sourceType": "Environment"
+        },
+        {
+            "name": "environmentId",
+            "displayName": "Environment ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "pattern": ".*"
+        }
+    ]
+}

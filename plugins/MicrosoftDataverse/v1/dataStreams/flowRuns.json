@@ -1,0 +1,191 @@
+{
+    "name": "flowRuns",
+    "displayName": "Flow Runs",
+    "description": "Cloud flow runs stored in Dataverse, with status, duration and errors (solution-aware flows only)",
+    "tags": [
+        "Automation"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "baseUrl": "{{object.dataverseUrl}}",
+        "endpointPath": "api/data/v9.2/flowruns",
+        "headers": [
+            {
+                "key": "Accept",
+                "value": "application/json"
+            },
+            {
+                "key": "OData-MaxVersion",
+                "value": "4.0"
+            },
+            {
+                "key": "OData-Version",
+                "value": "4.0"
+            },
+            {
+                "key": "Prefer",
+                "value": "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\",odata.maxpagesize=500"
+            }
+        ],
+        "getArgs": [
+            {
+                "key": "$filter",
+                "value": "{{ ['starttime ge ' + timeframe.start + ' and starttime le ' + timeframe.end, ((s) => s.length ? '(' + s.map((v) => \"status eq '\" + v + \"'\").join(' or ') + ')' : null)([].concat(status || []).map((m) => (m && typeof m === 'object') ? m.value : m).filter((v) => v !== '' && v !== null && v !== undefined))].filter(Boolean).join(' and ') }}"
+            },
+            {
+                "key": "$orderby",
+                "value": "starttime desc"
+            }
+        ],
+        "postRequestScript": "dataverseRows.js",
+        "paging": {
+            "mode": "nextUrl",
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "equals",
+            "value": "Environment"
+        },
+        "dataverseUrl": {
+            "type": "contains",
+            "value": ".dynamics.com"
+        }
+    },
+    "ui": [
+        {
+            "type": "autocomplete",
+            "name": "status",
+            "label": "Status(es)",
+            "isMulti": true,
+            "isClearable": true,
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "Failed",
+                        "label": "Failed"
+                    },
+                    {
+                        "value": "Succeeded",
+                        "label": "Succeeded"
+                    },
+                    {
+                        "value": "Cancelled",
+                        "label": "Cancelled"
+                    },
+                    {
+                        "value": "Running",
+                        "label": "Running"
+                    }
+                ]
+            },
+            "help": "Leave empty for every status."
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth"
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "starttime",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "environment",
+            "displayName": "Environment",
+            "shape": "string",
+            "sourceId": "environmentId",
+            "sourceType": "Environment"
+        },
+        {
+            "name": "environmentId",
+            "displayName": "Environment ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "_workflow_value_label",
+            "displayName": "Flow",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "Succeeded"
+                        ],
+                        "error": [
+                            "Failed"
+                        ],
+                        "warning": [
+                            "Cancelled"
+                        ],
+                        "unknown": [
+                            "Running"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "starttime",
+            "displayName": "Started",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "endtime",
+            "displayName": "Ended",
+            "shape": "date"
+        },
+        {
+            "name": "duration",
+            "displayName": "Duration",
+            "shape": "milliseconds"
+        },
+        {
+            "name": "errorcode",
+            "displayName": "Error code",
+            "shape": "string"
+        },
+        {
+            "name": "errormessage",
+            "displayName": "Error",
+            "shape": "string"
+        },
+        {
+            "name": "triggertype",
+            "displayName": "Trigger",
+            "shape": "string"
+        },
+        {
+            "name": "name",
+            "displayName": "Run ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        }
+    ]
+}

@@ -1,0 +1,345 @@
+{
+    "name": "cost",
+    "displayName": "Cost",
+    "description": "Spend in the organization's billing currency, broken down by model, product, member, group or cost type (usage-based plans, or usage credits on seat-based plans)",
+    "tags": [
+        "Cost",
+        "Usage"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "v1/organizations/analytics/cost",
+        "headers": [
+            {
+                "key": "anthropic-beta",
+                "value": "analytics-usage-cost-2026-08-24"
+            }
+        ],
+        "getArgs": [
+            {
+                "key": "starting_at",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "ending_at",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.start) + 31 * 86400000, Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            },
+            {
+                "key": "time_bucket_width",
+                "value": "{{ timeBucket && timeBucket !== 'none' ? timeBucket : null }}"
+            },
+            {
+                "key": "order_by",
+                "value": "{{ timeBucket && timeBucket !== 'none' ? 'time' : null }}"
+            },
+            {
+                "key": "order",
+                "value": "{{ timeBucket && timeBucket !== 'none' ? 'asc' : null }}"
+            },
+            {
+                "key": "group_by[]",
+                "value": "{{ ((g) => g.length ? g : null)([].concat(groupBy || []).map((v) => v?.value ?? v).filter(Boolean)) }}"
+            },
+            {
+                "key": "products[]",
+                "value": "{{ ((p) => p.length ? p : null)([].concat(products || []).map((v) => v?.value ?? v).filter(Boolean)) }}"
+            },
+            {
+                "key": "actor_ids[]",
+                "value": "{{ ((m) => m.length ? m : null)([].concat(member || []).map((o) => [].concat(o?.rawId ?? [])[0]).filter(Boolean)) }}"
+            },
+            {
+                "key": "rbac_group_ids[]",
+                "value": "{{ ((g) => g.length ? g : null)([].concat(rbacGroup || []).map((o) => [].concat(o?.rawId ?? [])[0]).filter(Boolean)) }}"
+            },
+            {
+                "key": "limit",
+                "value": "1000"
+            }
+        ],
+        "paging": {
+            "mode": "nextUrl",
+            "pageSize": {
+                "realm": "none"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "next_page"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        },
+        "postRequestScript": "cost.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "groupBy",
+            "label": "Break down by",
+            "isMulti": true,
+            "defaultValue": [
+                "model",
+                "product"
+            ],
+            "options": [
+                {
+                    "value": "model",
+                    "label": "Model"
+                },
+                {
+                    "value": "product",
+                    "label": "Product"
+                },
+                {
+                    "value": "actor",
+                    "label": "Member"
+                },
+                {
+                    "value": "rbac_group_id",
+                    "label": "Group"
+                },
+                {
+                    "value": "context_window",
+                    "label": "Context window"
+                },
+                {
+                    "value": "speed",
+                    "label": "Speed"
+                },
+                {
+                    "value": "cost_type",
+                    "label": "Cost type"
+                },
+                {
+                    "value": "token_type",
+                    "label": "Token type"
+                }
+            ],
+            "help": "Up to five dimensions (cost type and token type don't count towards the five). Leave empty for one total per time bucket."
+        },
+        {
+            "type": "switch",
+            "name": "timeBucket",
+            "label": "Time bucket",
+            "defaultValue": "1d",
+            "options": [
+                {
+                    "value": "1d",
+                    "label": "Daily"
+                },
+                {
+                    "value": "1h",
+                    "label": "Hourly"
+                },
+                {
+                    "value": "none",
+                    "label": "Whole range"
+                }
+            ]
+        },
+        {
+            "type": "choiceChips",
+            "name": "products",
+            "label": "Product(s)",
+            "isMulti": true,
+            "options": [
+                {
+                    "value": "chat",
+                    "label": "Chat"
+                },
+                {
+                    "value": "chat_cowork_unified",
+                    "label": "Chat Cowork Unified"
+                },
+                {
+                    "value": "claude_code",
+                    "label": "Claude Code"
+                },
+                {
+                    "value": "cowork",
+                    "label": "Cowork"
+                },
+                {
+                    "value": "claude_design",
+                    "label": "Claude Design"
+                },
+                {
+                    "value": "claude_in_chrome",
+                    "label": "Claude in Chrome"
+                },
+                {
+                    "value": "office_agent",
+                    "label": "Office Agent"
+                },
+                {
+                    "value": "claude_tag",
+                    "label": "Claude Tag"
+                }
+            ]
+        },
+        {
+            "type": "objects",
+            "name": "member",
+            "label": "Member(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Member"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "rbacGroup",
+            "label": "Group(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Group"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "starting_at",
+            "displayName": "Start",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "ending_at",
+            "displayName": "End",
+            "shape": "date",
+            "visible": false
+        },
+        {
+            "name": "amount",
+            "displayName": "Cost",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "listAmount",
+            "displayName": "Cost at list price",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "currency",
+            "displayName": "Currency",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "model",
+            "displayName": "Model",
+            "shape": "string"
+        },
+        {
+            "name": "product",
+            "displayName": "Product",
+            "shape": "string"
+        },
+        {
+            "name": "memberId",
+            "displayName": "Member ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "memberId",
+            "sourceType": "Member"
+        },
+        {
+            "name": "memberName",
+            "displayName": "Member",
+            "shape": "string",
+            "sourceId": "memberId",
+            "sourceType": "Member",
+            "drilldown": {
+                "pluginDashboardPath": "member"
+            }
+        },
+        {
+            "name": "actorType",
+            "displayName": "Identity type",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "rbacGroupId",
+            "displayName": "Group ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "rbacGroupId",
+            "sourceType": "Group"
+        },
+        {
+            "name": "groupName",
+            "displayName": "Group",
+            "sourceId": "rbacGroupId",
+            "objectPropertyPath": "name",
+            "drilldown": {
+                "pluginDashboardPath": "group"
+            }
+        },
+        {
+            "name": "contextWindow",
+            "displayName": "Context window",
+            "shape": "string"
+        },
+        {
+            "name": "speed",
+            "displayName": "Speed",
+            "shape": "string"
+        },
+        {
+            "name": "costType",
+            "displayName": "Cost type",
+            "shape": "string"
+        },
+        {
+            "name": "tokenType",
+            "displayName": "Token type",
+            "shape": "string"
+        },
+        {
+            "name": "dataRefreshedAt",
+            "displayName": "Data complete to",
+            "shape": "date",
+            "visible": false
+        }
+    ],
+    "timeframes": [
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth",
+        "thisQuarter",
+        "lastQuarter",
+        "thisYear"
+    ]
+}

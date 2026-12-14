@@ -15,10 +15,10 @@
 - [Pagination (paging)](#pagination)
 - [errorHandling](#errorhandling)
 - [pathToData](#pathtodata)
-- [timeframes](#timeframes)
+- [timeframes](#timeframes) — [Response size limit](#response-size-limit-6mb), [Paging time budget](#paging-time-budget-12s)
 - [defaultShaping](#defaultshaping)
 - [metadata — column definitions](#metadata-column-definitions)
-- [Post-request scripts](#post-request-scripts) — [Wiring a script](#wiring-a-script-to-a-stream), [When to use](#default-no-script), [Globals](#available-globals), [Non-JSON responses](#parsing-non-json-responses)
+- [Post-request scripts](#post-request-scripts) — [Wiring a script](#wiring-a-script-to-a-stream), [When to use](#default-no-script), [Globals](#available-globals), [Setting the paging cursor](#setting-the-paging-cursor-from-a-script), [Non-JSON responses](#parsing-non-json-responses)
 
 ---
 
@@ -57,6 +57,11 @@ So the rule is **push it down**: if the API can group/filter/sort, let it; other
 **Make the API param optional — then you give up nothing.** Wire it to a stream `ui` field and leave it unset by default. Return `null`/`undefined` for the arg when the field is empty (`{{groupBy || null}}`) so the server drops it from the request (see [Expressions](#expressions)). Unset → the API returns fine-grained rows and the tile groups, exactly as "one stream per shape" intends. Set → the API groups and returns far less data. One stream covers both — and because a tile can carry **more than one dataset**, a user who wants two grains at once (cost by project _and_ by service) just adds the stream twice with different param values, so there's never a reason to hold the data fine "just in case".
 
 The `cost` example below does exactly this: its optional `groupBy` `choiceChips` param **is** layer-1 push-down.
+
+**Filter and count in the API when the API caps its results.** Check which kind of cap an endpoint has:
+
+- **A cap on the total result** (e.g. a search that never returns more than 2,000 rows) can't be paged past. A count of the rows that came back, or a filter applied in the tile or a script after the request, silently undercounts: one shipped plugin showed 303 of 601 SLA breaches this way. The filter or count has to be an API parameter.
+- **A cap per page** is recovered by [paging](#pagination), provided the endpoint honours its paging parameters.
 
 ### Anti-pattern: five "Cost by X" streams
 
@@ -254,7 +259,7 @@ result = scoped.map((r) => ({
 
     > ⚠️ Never mention dashboards, tiles, or import — every stream ends up in a dashboard somewhere, so saying so adds no information. This includes rephrasings like "used for import", "used by the X tile", "powers the X dashboard", "for monitoring X".
 
-- `tags` — required; title case (e.g. `"User"`, `"Security"`, `"Analytics"`). Keep to a small, meaningful set, reuse existing tags from other plugins/data streams. Do not use the plugin name as a tag.
+- `tags` — required on most streams; title case (e.g. `"User"`, `"Security"`, `"Analytics"`). Tags group related streams in the tile editor, so choose them across the whole plugin: not one tag shared by every stream, and not many tags that each cover a single stream. Reuse existing tags from other plugins/data streams where it makes sense. Do not use the plugin name as a tag.
 
 ---
 
@@ -362,6 +367,12 @@ In OOB dashboard tiles, set the stream parameter in the tile's `dataStream` conf
 
 > ⚠️ **`postBody` must be a JSON object, not a string, if [`paging`](#pagination) uses `realm: "body"`.** The server writes the page-size/cursor/offset value into the body with a path-based `set` that only runs against an object — against a string `postBody` it silently does nothing, and the request goes out without the paging value, with no error.
 
+> ⚠️ **`pageSize.value` is sent exactly as written.** The examples on this page write it as a string (`"value": "100"`), which suits a query argument or header. In the body, an API that checks types rejects `"100"`, so write a number:
+>
+> ```json
+> "pageSize": { "realm": "body", "path": "filters.pageSize", "value": 500 }
+> ```
+
 ---
 
 ## expandInnerObjects
@@ -387,6 +398,10 @@ Shows an **Apply** button instead of running on every config change. Use for exp
 ## Pagination
 
 The `paging` block in `config` controls how SquaredUp fetches multiple pages.
+
+Only declare paging an endpoint actually honours: check that its paging parameters change the response. If the endpoint ignores them, SquaredUp re-fetches the same page: a tile repeats rows until the [paging time budget](#paging-time-budget-12s) runs out, an object import fails when pages repeat, and a cache sync fails when the cursor repeats. `"mode": "none"` with the limit written in the README is the better choice there. Before adding paging to a stream with a post-request script, read the [per-page warning](#post-request-scripts).
+
+**Check what the last page returns.** Paging stops when the cursor `in` reads is missing, empty, `null`, `false` or `0`. An API that still returns a cursor on its last page and marks the end some other way (`"hasMore": false`) keeps paging, and the failures above follow. Set the cursor yourself in a post-request script to fix it (see [Setting the paging cursor from a script](#setting-the-paging-cursor-from-a-script)).
 
 **No paging:**
 
@@ -517,7 +532,7 @@ Works on primitives too — a string, number, or boolean at the path is returned
 "timeframes": ["last24hours", "last7days"]   // limit to specific options
 ```
 
-**Canonical enum values** — these are the only valid entries in a `timeframes` array (and the only values `defaultTimeframe` accepts). Anything else fails validation with an opaque `✖ Invalid input`.
+**Canonical enum values** — these are the only valid entries in a `timeframes` array. Anything else fails validation with an opaque `✖ Invalid input`.
 
 ```text
 last1hour    last12hours   last24hours   last7days   last30days
@@ -527,6 +542,8 @@ none
 ```
 
 `none` is only valid when `supportsNoneTimeframe` is set (see below).
+
+**Apply both ends of the range.** A stream that filters by timeframe must pass both the start and the end to the API (or clamp to both in its script). Filtering only on the start, or looping up to now instead of the end, looks right for "last 7 days" but over-returns for closed windows such as `lastMonth` or `lastQuarter`.
 
 JSON-only timeframe properties (not settable via the Save as data stream modal):
 
@@ -543,9 +560,29 @@ The Lambda that runs a stream caps its response at ~6MB. Exceeding it surfaces a
 Remediation:
 
 - **If the endpoint can group, filter, or bucket server-side, push that down** (see [Push grouping, filtering and sorting down to the cheapest layer](#push-grouping-filtering-and-sorting-down-to-the-cheapest-layer)) — pre-aggregated rows are far smaller than raw ones, and this is often the only fix when even a short timeframe overflows.
-- Reduce the `pageSize` so each page (and the accumulated result) stays smaller.
-- Restrict `timeframes` to the ranges the endpoint can actually return within the cap, and set a conservative `defaultTimeframe` so new tiles don't open on the largest range.
+- Remove a timeframe that fails whether the stream is read live or from a cache (see [Prove each timeframe](#prove-each-timeframe)). `defaultTimeframe` can't steer new tiles to a shorter range (it only takes `"none"` or `"dashboard"`, see [timeframes](#timeframes)), so any tile can select a range you keep.
 - **Apply the same restriction to every sibling stream on the same endpoint family.** If one stream on an endpoint overflows at `last30days`, its siblings hitting the same (or a heavier) endpoint will too — fixing only the one you happened to test leaves the rest broken.
+
+**A smaller `pageSize` is not a fix.** The cap applies to each page and to the combined result, so a smaller page only helps when a single page is over it. It also means more pages, and a tile has a time budget for paging (below). Below the cap, a smaller page can turn the 500 into incomplete data with no error.
+
+### Paging time budget (~12s)
+
+A tile reads all of a stream's pages within about 12 seconds. When the time runs out, SquaredUp returns the rows read so far with a warning on the tile ("The request timed out. The tile may not display all available data.") rather than an error, and caches that partial result. The number of rows a tile gets therefore depends on the page size and on how fast the API answers: one plugin returned 1,400 rows at a page size of 50 and 2,500 at 100, for a window holding about 10,000.
+
+A cache works differently. Users can cache a stream (Settings > Cache), and the cache syncs it by reading one page per step, so this time budget doesn't apply. The ~6MB cap still applies to each page. But a cache can only use a timeframe the stream's `timeframes` allows (an unsupported one is replaced with a supported one), so removing a timeframe because live tiles cut it short also stops users caching it. Keep it instead (below).
+
+#### Prove each timeframe
+
+For each timeframe you offer, test the stream at that timeframe on the largest account you have:
+
+1. Read the last page in the output's `requests` (see [testing.md](testing.md#requests--the-plugin-diagnostics-raw-api-exchange)). If it still says there's another page (a next-page cursor or URL, or the API's own marker such as `"hasMore": true`), paging was cut short. If a script works out the cursor from the rows instead (NinjaOne's `devices.js`), the response has no marker, so check whether the last page came back full.
+2. Test again at a second page size and compare `data.metadata.rawRowCount`. The counts must match. A count that changes with the page size means the result was cut short.
+
+Passing both checks isn't proof on its own. They can't see an API that caps its total result and stops returning a cursor (see [Filter and count in the API](#push-grouping-filtering-and-sorting-down-to-the-cheapest-layer)), so compare against a count from the API or its documented limit too.
+
+A timeframe that fails only because paging is cut short can stay: a live tile shows the rows it read with a warning, and a cache of the stream gets every row. List those timeframes in the README's limitations and say they are only complete when the stream is cached. Remove a timeframe only when it fails cached as well as live.
+
+Choose `pageSize` for the per-page cap, not to control the total.
 
 ---
 
@@ -578,7 +615,7 @@ Always use `displayName` — column names in scripts are often terse API field n
 - **Explicit set only**: list each column; unlisted columns are hidden.
 - **Mix**: list specific columns with shapes/roles, then add the pattern for the rest.
 
-**Type inference**: SquaredUp infers column types from the JS primitive returned. Return the correct primitive type from your script — don't coerce to string. Declared `shape` overrides inference.
+**Type inference**: SquaredUp infers column types from the JS primitive returned. Return the correct primitive type from your script — don't coerce to string. Declared `shape` overrides inference. A list is the exception — it is never inferred; an array is serialised to a JSON string unless the column declares the `array` shape (see [List columns](#list-columns-array-shape)).
 
 ### Shapes
 
@@ -626,7 +663,13 @@ _Special_
 | `"guid"`       | GUID                                                                                        |
 | `"customunit"` | Custom unit label. Options: `prefix`, `separator`                                           |
 
-**Array form** — use when you need formatting options:
+_List_
+
+| Shape     | Notes                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| `"array"` | A list of values. Options: `itemShape` (any shape above). See [List columns](#list-columns-array-shape) |
+
+**With options** — use the `[name, options]` form when you need formatting options:
 
 ```json
 { "name": "price", "shape": ["number", { "decimalPlaces": 2 }] }
@@ -635,6 +678,38 @@ _Special_
 { "name": "health", "shape": ["state", { "map": { "success": ["ok","active"], "error": ["failed","down"], "warning": ["degraded"] } }] }
 { "name": "cost", "shape": ["currency", { "code": "jpy" }] }
 ```
+
+### List columns (`array` shape)
+
+When a field holds several values — tags, topics, IP addresses, environments — and should stay a list, declare the `array` shape:
+
+```json
+{ "name": "topics", "displayName": "Topics", "shape": ["array", { "itemShape": "string" }] }
+{ "name": "ports", "displayName": "Ports", "shape": ["array", { "itemShape": ["number", { "thousandsSeparator": false }] }] }
+{ "name": "seenAt", "displayName": "Seen at", "shape": ["array", { "itemShape": "date" }] }
+```
+
+Without it the platform serialises the array to a JSON string (`"[\"devops\",\"cli\"]"`). Don't work around that by joining to a comma-separated string or adding a display twin of the column: one list column feeds table display, tile filtering, the import and `objectPropertyPath` read-back.
+
+**`itemShape`** takes any shape from the tables above, in either form: a name (`"string"`, `"number"`, `"boolean"`, `"date"`, `"url"`, `"state"`, `"bytes"`, `"seconds"`, `"percent"`, …) or `[name, options]`. Each member is converted to and formatted as that shape. `"shape": "array"` with no `itemShape` infers it from the first non-null member. Declare it anyway, so the column's type doesn't depend on whichever row came first.
+
+**The value** is a real JS array of primitives: the raw API array via `pathToData`, or an array your script builds (split a delimited string here, rather than in the tile). A serialised JSON array string, for example from a `valueExpression`, is parsed back into members too.
+
+| Member                                         | Result                                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `null`                                         | Dropped                                                                                                |
+| An object, alongside primitives                | Dropped                                                                                                |
+| Every member an object (`[{ "name": "a" }]`)   | The whole cell stays a JSON string. Map to primitives in the script first: `tags.map((t) => t.name)`   |
+| Not convertible (`"abc"` with a `number` item) | The whole cell becomes no data, not a shorter list                                                     |
+| Empty list                                     | An empty list, rendered blank                                                                          |
+
+**Downstream behaviour:**
+
+- **Display:** the members are joined with `, `.
+- **Tile filters** test each member. `contains` and `equals` keep a row if any member matches, and a negated filter drops a row if any member matches. Numeric and date comparisons need a `number` or `date` `itemShape`. They are refused on a list of strings, just as on a string column.
+- **Not a scalar:** a list column is never picked as a tile's value column, so scalar, gauge and bar tiles still need a separate numeric column.
+- **Import:** a list column mapped into `objectMapping.properties` is written as a multi-value graph property. See [index-defs.md](index-defs.md).
+- **Read-back:** an `objectPropertyPath` column that reads a list property must declare the `array` shape as well. Without it you get only the first value. See [Object property lookup](#object-property-lookup).
 
 ### Roles
 
@@ -714,17 +789,24 @@ Use it when the API returns a value in one unit but you want to display another,
 
 ### Drilldown metadata entry
 
-Links a column value to an object in the graph:
+Links a column's cells to an indexed object, opening one of the plugin's dashboards with its variable set to that object:
 
 ```json
 {
-    "sourceId": "deviceId", // column whose value is the sourceId
+    "name": "deviceName", // column whose cells link
+    "sourceId": "deviceId", // column whose value is the object's sourceId (can be this column)
     "sourceType": "My Device", // MUST be a fixed string — cannot be dynamic
-    "name": "deviceName" // column to use as the display name
+    "drilldown": { "pluginDashboardPath": "devices/device-health" } // the plugin dashboard to open
 }
 ```
 
 > ⚠️ `sourceType` must be a hardcoded string. Dynamic per-row sourceType is not supported.
+
+- **Without `drilldown`, the column only links in organizations with the Observability Graph**, where it opens the object's graph drilldown. Elsewhere it doesn't link at all. With `drilldown`, the Graph still opens the object's drilldown, on that dashboard.
+- **`pluginDashboardPath`** is the dashboard's path within the plugin: each folder under `defaultContent/`, then the dashboard's `name` (not its file name), each lowercased with spaces and punctuation turned into `-`. `defaultContent/Devices/device.dash.json` named `Device Health` is `devices/device-health`. A typo, a rename or a moved folder breaks the link silently: the platform ignores a `drilldown` it can't use rather than failing validation.
+- **Point it at a perspective for the type**: a dashboard whose variable's [scope](oob-content.md#scopesjson) holds the column's `sourceType`. Where the type has several, pick the one that fits what the stream shows. If the plugin has no dashboard for the type, leave `drilldown` out.
+- **Give every linking column its own `sourceType`**, even when its `sourceId` column has one: differently named columns are separate. Entries with the same `name` merge, so a second `{ "name", "sourceId", "sourceType", "drilldown" }` entry for an existing column works too.
+- **`"drilldown": false`** turns off a link the column would otherwise have, including the Graph's. Don't use it to mean "no dashboard".
 
 > ⚠️ **Blocks tiles** also require `linkColumn` in the viz config set to the same column as `name` in the drilldown entry. Without it, blocks render but don't navigate.
 
@@ -738,13 +820,23 @@ Replace a raw ID column with a human-readable property from a related indexed ob
 // Combine properties
 { "name": "AgentLabel", "sourceId": "AgentID", "sourceType": "my-agent",
   "objectPropertyPath": "name", "valueExpression": "{{ object.name }} ({{ object.company }})" }
+
+// Read back a multi-value property — the array shape returns every value, not just the first
+{ "name": "repoTopics", "displayName": "Repository topics", "sourceId": "repoId", "sourceType": "Repository",
+  "objectPropertyPath": "topics", "shape": ["array", { "itemShape": "string" }] }
 ```
+
+Appending a related object's list property this way lets tiles filter and group a stream's rows by it (e.g. issues filtered by their repository's topics). See [List columns](#list-columns-array-shape).
+
+These columns link to the object too, so give them a `drilldown` as in [Drilldown metadata entry](#drilldown-metadata-entry).
 
 ---
 
 ## Post-request scripts
 
 Scripts run after the HTTP response is received. Input is `data` (parsed JSON body). Set `result` to an array of row objects.
+
+> ⚠️ **On a paged stream the script runs once per page and sees only that page.** SquaredUp concatenates each page's `result`. Anything that needs the whole result set is wrong once there is a second page: de-duplicating, pairing related records (an alert and the event that clears it), totals, counts or unions. Turning paging on does not fix this, it causes it. Either derive the value from data within each record (one plugin used each alert's own link to its clearing event instead of searching the page for it), push the work to the API, or leave it to the tile's `group`/`aggregate`, which runs on the combined rows. (For a datasource-level script that runs _before_ every request — custom auth flows — see [Pre-request scripts](metadata.md#pre-request-scripts-custom-auth-flows) in metadata.md.)
 
 ### Wiring a script to a stream
 
@@ -818,7 +910,7 @@ Renaming, flattening single-level nesting, value coercion, adding constant colum
 
 ### Available globals
 
-Scripts have access to `data`, `response` (the raw HTTP response — `.status`, `.headers`, `.body`), `context`, and **lodash** (`_`):
+Scripts have access to `data`, `response` (the raw HTTP response — `.status`, `.headers`, `.body`), `context`, `fetch`, and **lodash** (`_`). `fetch` reaches only the base URL's domain unless the plugin lists more hosts in `allowedScriptHosts` — see [Fetching other hosts](metadata.md#fetching-other-hosts).
 
 ```javascript
 // dataStreams/scripts/myStream.js
@@ -826,6 +918,19 @@ _.groupBy(items, "type");
 _.uniqBy(items, "id");
 _.orderBy(items, ["name"], ["asc"]);
 ```
+
+### Setting the paging cursor from a script
+
+A script can also set `pagingContext`. It replaces the cursor that `paging.in` read from the response, and `undefined` ends paging. Use it when the API marks its last page some other way than leaving the cursor out:
+
+```javascript
+// The API returns a cursor on every page and "hasMore": false on the last one.
+pagingContext = data.hasMore ? context.outputPagingContext : undefined;
+```
+
+Read the cursors from `context`: `context.outputPagingContext` is the one `paging.in` read from this response, and `context.pagingContext` is the one this page was requested with. Don't read the `pagingContext` variable itself. Until the script sets it, it holds a placeholder, not a cursor.
+
+The same approach works for a cursor that isn't in the response at all, such as the last row's id (NinjaOne's `devices.js`). Keep `paging` declared in the stream so the cursor is sent through `out`.
 
 ### The context object
 
@@ -842,7 +947,7 @@ context.config; // current stream parameters (values set by the user in the tile
 > | Source                  | Global                                                                          | Filled by                                                                                   | Shape                                                                         |
 > | ----------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 > | **Scope**               | `context.objects`                                                               | the stream's `matches` (`httpRequestScopedSingle`) or `--object` in test mode               | array of object envelopes                                                     |
-> | **`objects` parameter** | `context.config.<name>` (the field's own `name`, e.g. `context.config.project`) | a tile-editor `objects` picker, or a dashboard variable bound via `dataSourceConfig.<name>` | array of object envelopes (multi-select), each `rawId` a single-element array |
+> | **`objects` parameter** | `context.config.<name>` (the field's own `name`, e.g. `context.config.project`) | a tile-editor `objects` picker, or a dashboard variable bound via `dataSourceConfig.<name>` | array of object envelopes (multi-select), each property (`rawId` included) a single-element array |
 >
 > A **consolidated** stream (`matches: "none"` + an optional `objects` param — see [One stream per shape](#one-stream-per-shape)) reads `context.config.<name>`, **not** `context.objects` (which is empty for it). Confusing the two means the filter silently never matches and the stream returns account-wide rows even when an object is selected.
 >
@@ -878,6 +983,8 @@ context.config; // current stream parameters (values set by the user in the tile
 Return actual JS number primitives for numeric columns — returning `"29.19"` (string) instead of `29.19` (number) causes the column to show as String type.
 
 ### Deduplication pattern
+
+This de-duplicates within one response. On a paged stream it only removes duplicates within each page (see the warning under [Post-request scripts](#post-request-scripts)).
 
 ```javascript
 // dataStreams/scripts/myStream.js

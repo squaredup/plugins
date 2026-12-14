@@ -1,0 +1,101 @@
+{
+    "name": "userCreditUsage",
+    "displayName": "Copilot Credit Usage by User",
+    "description": "Copilot Credits consumed and billable sessions per user per day (completed UTC days only)",
+    "tags": [
+        "Credits"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "beta/copilot/costManagement/usageReports/userUsageRecords",
+        "getArgs": [
+            {
+                "key": "startDate",
+                "value": "{{[timeframe.start.slice(0, 10), new Date(Date.now() - 86400000).toISOString().slice(0, 10)].sort()[0]}}"
+            },
+            {
+                "key": "endDate",
+                "value": "{{new Date(Date.parse([timeframe.start.slice(0, 10), new Date(Date.now() - 86400000).toISOString().slice(0, 10)].sort()[0]) + 86400000).toISOString().slice(0, 10)}}"
+            },
+            {
+                "key": "$top",
+                "value": "100"
+            },
+            {
+                "key": "$orderby",
+                "value": "consumedQuantity desc"
+            },
+            {
+                "key": "$filter",
+                "value": "{{users && users.length === 1 ? \"userId eq '\" + [].concat(users[0].entraObjectId)[0] + \"'\" : null}}"
+            }
+        ],
+        "postRequestScript": "dailyCreditUsage.js",
+        "paging": {
+            "mode": "nextUrl",
+            "pageSize": {
+                "realm": "none"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        },
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/costManagementGraph.js"
+        }
+    },
+    "matches": "none",
+    "timeframes": [
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ],
+    "ui": [
+        {
+            "type": "objects",
+            "name": "users",
+            "label": "User (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "User"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "date",
+            "displayName": "Date",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "userId",
+            "displayName": "User ID",
+            "shape": "string",
+            "role": "label",
+            "sourceType": "User",
+            "sourceLookup": {
+                "property": "entraObjectId"
+            }
+        },
+        {
+            "name": "credits",
+            "displayName": "Credits",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "sessions",
+            "displayName": "Sessions",
+            "shape": "number"
+        }
+    ]
+}

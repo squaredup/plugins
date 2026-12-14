@@ -70,14 +70,16 @@ A **data stream** has its own `ui` array — the **tile-editor parameters** show
 }
 ```
 
-**`ignoreCertificateErrors`** — add to any plugin that may connect to on-prem instances with self-signed certificates:
+**`ignoreCertificateErrors`** — don't add this. The platform adds an "Ignore certificate errors" toggle to every plugin built on WebAPI, and passes the value to the WebAPI base plugin, so you don't need a ui.json field or a `base.config` mapping. Declaring a field named `ignoreCertificateErrors`, or setting the key in `base.config`, stops the platform adding its toggle. This only hides the option on the form: a value the user supplies (for example through the API) still overrides `base.config`. So only do it for an API where offering the option makes no sense:
 
 ```json
-{
-    "type": "checkbox",
-    "name": "ignoreCertificateErrors",
-    "label": "Ignore certificate errors",
-    "help": "Enable when connecting to an instance with a self-signed certificate."
+"base": {
+    "plugin": "WebAPI",
+    "majorVersion": "1",
+    "config": {
+        "baseUrl": "https://api.example.com",
+        "ignoreCertificateErrors": false
+    }
 }
 ```
 
@@ -157,7 +159,15 @@ The `validation` object accepts [react-hook-form](https://react-hook-form.com/do
 
 ## Selection inputs
 
-Choosing between them: use **`radio`** when each option reads best on its own line or needs a description; **`switch`** for a compact segmented control between 2–3 mutually exclusive modes or views; **`choiceChips`** for tag-like selection, especially multi-select (`isMulti`). For a single on/off, **`checkbox`** is the plain boolean and **`toggle`** is the same semantics with a switch appearance — reach for `toggle` when enabling a feature or revealing an advanced section.
+Use the plainest field that fits:
+
+- **One on/off:** `toggle`, including a toggle that shows an advanced section (`visible: { "x": "true" }`).
+- **Some items from a fixed set** (for example, object types to import): one `checkbox` per item, stacked. To make the set optional, put them in a `fieldGroup` that a master `toggle` shows (for example, "Configure your import").
+- **One of 2–4 short options** (all labels together about 50 characters or less): `switch`. It does not wrap, so all options must fit on one line. Set `defaultValue`, because a click on the selected option clears it.
+- **One of 2–5 options, where a label is long or needs a description:** `radio`.
+- **One of a long or growing list** (regions, API versions): `autocomplete` with `"isMulti": false`.
+- **A list of IDs or names that the user types:** `autocomplete` with `"isMulti": true` and `"allowCustomValues": true`.
+- **`choiceChips`:** tile-editor parameters in a data stream's `ui` only, for example a severity filter.
 
 **`checkbox`** — single boolean:
 
@@ -188,7 +198,7 @@ Choosing between them: use **`radio`** when each option reads best on its own li
 
 **`switch`** — same `options` shape as `radio`, with `"type": "switch"`.
 
-**`choiceChips`** — same `options` shape as `radio`, with `"type": "choiceChips"`; add `"isMulti": true` for multi-select.
+**`choiceChips`** — a data stream's `ui` array only. Same `options` shape as `radio`, with `"type": "choiceChips"`; add `"isMulti": true` for multi-select.
 
 **`autocomplete`** — searchable dropdown; fixed list or data stream–driven; supports `allowCustomValues`, `isMulti`, `isClearable`:
 
@@ -297,12 +307,12 @@ Choosing between them: use **`radio`** when each option reads best on its own li
 { "type": "fieldGroup", "label": "Advanced Options", "fields": [ ...field definitions... ] }
 ```
 
-**`displayAs`** controls how the group renders:
+**`displayAs`** controls how the group renders. In `ui.json`, use `row` or `inlineFields` only for fields that read as one line, such as a host and port. Use `tabs` and `fieldGroupToggle` in a data stream's `ui` array only:
 
-- `"fieldGroupToggle"` — a collapsible/switchable group:
+- `"fieldGroupToggle"` — a switch that shows one child field at a time, for example Path or Script. Each child needs a short `label`:
 
     ```json
-    { "type": "fieldGroup", "name": "advanced", "label": "Advanced Options", "displayAs": "fieldGroupToggle",
+    { "type": "fieldGroup", "name": "source", "label": "Source", "displayAs": "fieldGroupToggle",
       "fields": [ ...field definitions... ] }
     ```
 
@@ -346,6 +356,16 @@ Choosing between them: use **`radio`** when each option reads best on its own li
 
 The selected objects then drive the stream at runtime:
 
-- The selected objects arrive in the stream's [post-request script](data-streams.md#post-request-scripts) at **`context.config.<name>`** — the field's own `name`, so the example above is `context.config.project`. This is **not** `context.objects` (that is the `matches`/`--object` scope path and is empty for a consolidated stream — see [the context object](data-streams.md#the-context-object)). The value is an **array** (the picker is multi-select, and a bound dashboard variable can resolve to several objects), and each object's `rawId` is itself a single-element array. Build a Set of unwrapped `rawId`s and filter rows by membership — don't index `[0]`. Treat **empty/absent** as "no filter" so the stream still serves the account-wide case.
+- The selected objects arrive in the stream's [post-request script](data-streams.md#post-request-scripts) at **`context.config.<name>`** — the field's own `name`, so the example above is `context.config.project`. This is **not** `context.objects` (that is the `matches`/`--object` scope path and is empty for a consolidated stream — see [the context object](data-streams.md#the-context-object)). The value is an **array** (the picker is multi-select, and a bound dashboard variable can resolve to several objects), and each object's indexed properties, `rawId` included, are single-element arrays. Build a Set of unwrapped `rawId`s and filter rows by membership — don't index `[0]`. Treat **empty/absent** as "no filter" so the stream still serves the account-wide case.
+- **Filter on more than the id when the API reports less finely than the object.** Every property you indexed is on the picked object, so a stream can match rows on several of them. For example, if an object is one product for one customer but the API reports rows per customer with a product name, match on both `customerId` and `productName`. Unwrap each property with `[].concat(o.customerId)[0]`, which works whether or not the value is an array.
+- **Or push the filter to the API.** The field's value is also available to expressions in `config` under its `name`, so the API can filter instead of the script. An empty selection must still return everything:
+
+    ```json
+    "postBody": {
+        "projectIds": "{{ (typeof project !== 'undefined' && project && project.length) ? project.map((o) => [].concat(o.rawId)[0]) : [] }}"
+    }
+    ```
+
+    What an empty list means depends on the API. Check that an empty selection returns all rows, not none. Druva MSP, for example, sends a `NOT_CONTAINS []` filter when nothing is selected.
 - **Required vs optional.** `required: true` forces a selection — use only for a stream that is _always_ per-object. Leave it **optional** when one stream should serve both account-wide (nothing selected) and per-object (something selected) use — the recommended shape for a consolidated stream.
 - **Auto-scope on drilldown.** A dashboard binds its variable into this field via `dataStream.dataSourceConfig.<name>` so the stream scopes to the perspective object automatically — see [oob-content.md](oob-content.md#auto-scoping-a-stream-via-its-objects-filter). This, plus an optional filter, is what lets a single stream replace separate account and per-object streams (see [data-streams.md](data-streams.md#one-stream-per-shape)).
