@@ -1,0 +1,142 @@
+{
+    "name": "unit",
+    "displayName": "Unit",
+    "description": "The Watchdog with its model, firmware, network details and alarm state",
+    "tags": [
+        "Inventory"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "{{dataSource.firmware === 'legacy' ? 'data.xml' : 'api/sys'}}",
+        "getArgs": [
+            {
+                "key": "username",
+                "value": "{{dataSource.firmware !== 'legacy' && dataSource.username ? dataSource.username : null}}"
+            },
+            {
+                "key": "password",
+                "value": "{{dataSource.firmware !== 'legacy' && dataSource.username ? (dataSource.password || '') : null}}"
+            }
+        ],
+        "headers": [
+            {
+                "key": "Authorization",
+                "value": "{{dataSource.firmware === 'legacy' && dataSource.username ? 'Basic ' + btoa(dataSource.username + ':' + (dataSource.password || '')) : null}}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "unit.js"
+    },
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "name",
+            "displayName": "Watchdog",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "unitId",
+            "sourceType": "Watchdog"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "OK"
+                        ],
+                        "warning": [
+                            "Warning",
+                            "Acknowledged",
+                            "Degraded"
+                        ],
+                        "error": [
+                            "Tripped",
+                            "Unplugged",
+                            "Unavailable"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "model",
+            "displayName": "Model",
+            "shape": "string"
+        },
+        {
+            "name": "firmware",
+            "displayName": "Firmware",
+            "shape": "string"
+        },
+        {
+            "name": "address",
+            "displayName": "Address",
+            "shape": "string"
+        },
+        {
+            "name": "macAddress",
+            "displayName": "MAC Address",
+            "shape": "string"
+        },
+        {
+            "name": "serialNumber",
+            "displayName": "Serial Number",
+            "shape": "string"
+        },
+        {
+            "name": "uptime",
+            "displayName": "Uptime",
+            "shape": [
+                "seconds",
+                {
+                    "formatDuration": true
+                }
+            ]
+        },
+        {
+            "name": "localTime",
+            "displayName": "Local Time",
+            "shape": "string"
+        },
+        {
+            "name": "temperatureUnit",
+            "displayName": "Temperature Unit",
+            "shape": "string"
+        },
+        {
+            "name": "sensorCount",
+            "displayName": "Sensors",
+            "shape": "number"
+        },
+        {
+            "name": "alarmCount",
+            "displayName": "Alarms",
+            "shape": "number"
+        },
+        {
+            "name": "activeAlarms",
+            "displayName": "Active Alarms",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "firmwareFamily",
+            "displayName": "API",
+            "shape": "string"
+        },
+        {
+            "name": "unitId",
+            "displayName": "Unit ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}

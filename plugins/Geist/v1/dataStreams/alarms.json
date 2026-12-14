@@ -1,0 +1,113 @@
+{
+    "name": "alarms",
+    "displayName": "Alarms",
+    "description": "Alarm thresholds set on the Watchdog and whether each is tripped now",
+    "tags": [
+        "Alarms",
+        "Sensors"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "{{dataSource.firmware === 'legacy' ? 'data.xml' : 'api/alarm'}}",
+        "getArgs": [
+            {
+                "key": "username",
+                "value": "{{dataSource.firmware !== 'legacy' && dataSource.username ? dataSource.username : null}}"
+            },
+            {
+                "key": "password",
+                "value": "{{dataSource.firmware !== 'legacy' && dataSource.username ? (dataSource.password || '') : null}}"
+            }
+        ],
+        "headers": [
+            {
+                "key": "Authorization",
+                "value": "{{dataSource.firmware === 'legacy' && dataSource.username ? 'Basic ' + btoa(dataSource.username + ':' + (dataSource.password || '')) : null}}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "alarms.js"
+    },
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "sensorName",
+            "displayName": "Sensor",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "sensorId",
+            "sourceType": "Watchdog Sensor"
+        },
+        {
+            "name": "measurement",
+            "displayName": "Measurement",
+            "shape": "string"
+        },
+        {
+            "name": "condition",
+            "displayName": "Condition",
+            "shape": "string"
+        },
+        {
+            "name": "threshold",
+            "displayName": "Threshold",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "OK"
+                        ],
+                        "warning": [
+                            "Warning",
+                            "Acknowledged",
+                            "Degraded"
+                        ],
+                        "error": [
+                            "Tripped",
+                            "Unplugged",
+                            "Unavailable"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "severity",
+            "displayName": "Severity",
+            "shape": "string"
+        },
+        {
+            "name": "tripDelay",
+            "displayName": "Trip Delay",
+            "shape": "number"
+        },
+        {
+            "name": "sensorId",
+            "displayName": "Sensor ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "alarmId",
+            "displayName": "Alarm ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}

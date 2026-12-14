@@ -1,0 +1,129 @@
+{
+    "name": "sensors",
+    "displayName": "Sensors",
+    "description": "Each sensor with its status and current temperature, humidity, dew point and airflow",
+    "tags": [
+        "Sensors",
+        "Inventory"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "{{dataSource.firmware === 'legacy' ? 'data.xml' : 'api/dev'}}",
+        "getArgs": [
+            {
+                "key": "username",
+                "value": "{{dataSource.firmware !== 'legacy' && dataSource.username ? dataSource.username : null}}"
+            },
+            {
+                "key": "password",
+                "value": "{{dataSource.firmware !== 'legacy' && dataSource.username ? (dataSource.password || '') : null}}"
+            }
+        ],
+        "headers": [
+            {
+                "key": "Authorization",
+                "value": "{{dataSource.firmware === 'legacy' && dataSource.username ? 'Basic ' + btoa(dataSource.username + ':' + (dataSource.password || '')) : null}}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "sensors.js"
+    },
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "name",
+            "displayName": "Sensor",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "sensorId",
+            "sourceType": "Watchdog Sensor"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "OK"
+                        ],
+                        "warning": [
+                            "Warning",
+                            "Acknowledged",
+                            "Degraded"
+                        ],
+                        "error": [
+                            "Tripped",
+                            "Unplugged",
+                            "Unavailable"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "sensorType",
+            "displayName": "Type",
+            "shape": "string"
+        },
+        {
+            "name": "temperature",
+            "displayName": "Temperature",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 1
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "temperatureUnit",
+            "displayName": "Unit",
+            "shape": "string",
+            "role": "unitLabel"
+        },
+        {
+            "name": "humidity",
+            "displayName": "Humidity",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 0
+                }
+            ]
+        },
+        {
+            "name": "dewPoint",
+            "displayName": "Dew Point",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "airflow",
+            "displayName": "Airflow",
+            "shape": "number"
+        },
+        {
+            "name": "measurementCount",
+            "displayName": "Readings",
+            "shape": "number",
+            "visible": false
+        },
+        {
+            "name": "sensorId",
+            "displayName": "Sensor ID",
+            "shape": "string",
+            "role": "id"
+        }
+    ],
+    "timeframes": false
+}

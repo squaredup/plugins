@@ -1,0 +1,125 @@
+{
+    "name": "readings",
+    "displayName": "Sensor Readings",
+    "description": "Every current reading on every sensor (temperature, humidity, dew point, airflow, analog inputs and any other measurement)",
+    "tags": [
+        "Sensors"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "{{dataSource.firmware === 'legacy' ? 'data.xml' : 'api/dev'}}",
+        "getArgs": [
+            {
+                "key": "username",
+                "value": "{{dataSource.firmware !== 'legacy' && dataSource.username ? dataSource.username : null}}"
+            },
+            {
+                "key": "password",
+                "value": "{{dataSource.firmware !== 'legacy' && dataSource.username ? (dataSource.password || '') : null}}"
+            }
+        ],
+        "headers": [
+            {
+                "key": "Authorization",
+                "value": "{{dataSource.firmware === 'legacy' && dataSource.username ? 'Basic ' + btoa(dataSource.username + ':' + (dataSource.password || '')) : null}}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "readings.js"
+    },
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "sensorName",
+            "displayName": "Sensor",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "sensorId",
+            "sourceType": "Watchdog Sensor"
+        },
+        {
+            "name": "measurement",
+            "displayName": "Measurement",
+            "shape": "string"
+        },
+        {
+            "name": "value",
+            "displayName": "Value",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 2
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "units",
+            "displayName": "Units",
+            "shape": "string",
+            "role": "unitLabel"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "OK"
+                        ],
+                        "warning": [
+                            "Warning",
+                            "Acknowledged",
+                            "Degraded"
+                        ],
+                        "error": [
+                            "Tripped",
+                            "Unplugged",
+                            "Unavailable"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "measurementType",
+            "displayName": "Type",
+            "shape": "string"
+        },
+        {
+            "name": "entity",
+            "displayName": "Sub-sensor",
+            "shape": "string"
+        },
+        {
+            "name": "sensorType",
+            "displayName": "Sensor Type",
+            "shape": "string"
+        },
+        {
+            "name": "available",
+            "displayName": "Available",
+            "shape": "boolean",
+            "visible": false
+        },
+        {
+            "name": "sensorId",
+            "displayName": "Sensor ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "readingId",
+            "displayName": "Reading ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}
