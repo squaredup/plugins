@@ -1,0 +1,117 @@
+{
+    "name": "userCreditBalance",
+    "displayName": "Copilot User Credit Balance",
+    "description": "A user's Copilot Credits consumed and remaining this month for each service, and whether they can still use it",
+    "tags": [
+        "Credits",
+        "User"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "beta/copilot/costManagement/userBalances/{{object.entraObjectId}}",
+        "getArgs": [
+            {
+                "key": "$expand",
+                "value": "serviceBalances"
+            }
+        ],
+        "postRequestScript": "userCreditBalance.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/costManagementGraph.js"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "User"
+            ]
+        }
+    },
+    "timeframes": false,
+    "metadata": [
+        {
+            "name": "service",
+            "displayName": "Service",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "serviceId",
+            "displayName": "Service ID",
+            "shape": "string"
+        },
+        {
+            "name": "access",
+            "displayName": "Access",
+            "shape": "string"
+        },
+        {
+            "name": "accessState",
+            "displayName": "Access state",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "Allowed"
+                        ],
+                        "warning": [
+                            "Limit reached",
+                            "Not evaluated"
+                        ],
+                        "unknown": [
+                            "Not entitled",
+                            "No policy"
+                        ]
+                    }
+                }
+            ],
+            "computed": true,
+            "valueExpression": "{{ $['access'] }}"
+        },
+        {
+            "name": "isConsumptionAllowed",
+            "displayName": "Can use",
+            "shape": "boolean"
+        },
+        {
+            "name": "consumed",
+            "displayName": "Consumed this month",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "remaining",
+            "displayName": "Remaining",
+            "shape": "number"
+        },
+        {
+            "name": "perUserLimit",
+            "displayName": "Per-user limit",
+            "shape": "number"
+        },
+        {
+            "name": "periodLimit",
+            "displayName": "Policy monthly limit",
+            "shape": "number"
+        },
+        {
+            "name": "effectiveCapacity",
+            "displayName": "Effective capacity",
+            "shape": "number"
+        },
+        {
+            "name": "spendingPolicyId",
+            "displayName": "Spending policy ID",
+            "shape": "string"
+        },
+        {
+            "name": "lastUpdated",
+            "displayName": "Last updated",
+            "shape": "date"
+        }
+    ]
+}

@@ -1,0 +1,456 @@
+{
+    "name": "Insights",
+    "schemaVersion": "1.5",
+    "timeframe": "last7days",
+    "variables": [],
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "385785b3-4c2c-4381-821e-8f7378d0025b",
+                "x": 0,
+                "y": 0,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Most Failing Build Configurations",
+                    "description": "Build configurations with the most failed builds in the timeframe",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[buildStatistics]}}",
+                        "name": "buildStatistics",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "excludeComposite": true,
+                            "groupBy": "buildConfiguration"
+                        },
+                        "sql": "SELECT \"buildConfiguration\", SUM(\"failedBuilds\") AS \"failedBuilds\" FROM \"dataset\" GROUP BY 1 HAVING SUM(\"failedBuilds\") > 0 ORDER BY 2 DESC LIMIT 10",
+                        "metadata": [
+                            {
+                                "name": "buildConfiguration",
+                                "displayName": "Build Configuration",
+                                "shape": "string",
+                                "role": "label"
+                            },
+                            {
+                                "name": "failedBuilds",
+                                "displayName": "Failed Builds",
+                                "shape": "number"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "buildConfiguration",
+                                    "type": "nominal"
+                                },
+                                "y": {
+                                    "field": "failedBuilds",
+                                    "type": "quantitative",
+                                    "title": "Failed Builds"
+                                }
+                            },
+                            "style": {
+                                "cartesianHorizontal": true,
+                                "colors": [
+                                    "#DE0038"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "20ac48e9-8129-4668-9f41-b558bee4f36c",
+                "x": 2,
+                "y": 0,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Success Rate by Project",
+                    "description": "Builds, failures and success rate for each project in the timeframe, worst first",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[buildStatistics]}}",
+                        "name": "buildStatistics",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "excludeComposite": true,
+                            "groupBy": "buildConfiguration"
+                        },
+                        "sql": "SELECT \"projectName\", SUM(\"builds\") AS \"builds\", SUM(\"failedBuilds\") AS \"failedBuilds\", ROUND((SUM(\"builds\") - SUM(\"failedBuilds\")) * 100.0 / SUM(\"builds\"), 1) AS \"successRate\" FROM \"dataset\" GROUP BY 1 ORDER BY \"successRate\" ASC, \"builds\" DESC",
+                        "metadata": [
+                            {
+                                "name": "projectName",
+                                "displayName": "Project",
+                                "shape": "string",
+                                "role": "label"
+                            },
+                            {
+                                "name": "builds",
+                                "displayName": "Builds",
+                                "shape": "number"
+                            },
+                            {
+                                "name": "failedBuilds",
+                                "displayName": "Failed Builds",
+                                "shape": "number"
+                            },
+                            {
+                                "name": "successRate",
+                                "displayName": "Success Rate",
+                                "shape": "percent"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "projectName",
+                                        "title": "Project",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "builds",
+                                        "title": "Builds",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "failedBuilds",
+                                        "title": "Failed",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "successRate",
+                                        "title": "Success Rate",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 70,
+                                                    "color": "#DE0038"
+                                                },
+                                                {
+                                                    "to": 90,
+                                                    "color": "#E18700"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#259A51"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "e518897e-66dd-4d63-b1ec-85419d9b5fab",
+                "x": 0,
+                "y": 4,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Slowest Build Configurations",
+                    "description": "Build configurations with the longest average build time in the timeframe",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[buildStatistics]}}",
+                        "name": "buildStatistics",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "excludeComposite": true,
+                            "groupBy": "buildConfiguration"
+                        },
+                        "sql": "SELECT \"buildConfiguration\", SUM(\"buildSeconds\") / SUM(\"builds\") AS \"averageSeconds\" FROM \"dataset\" GROUP BY 1 ORDER BY 2 DESC LIMIT 10",
+                        "metadata": [
+                            {
+                                "name": "buildConfiguration",
+                                "displayName": "Build Configuration",
+                                "shape": "string",
+                                "role": "label"
+                            },
+                            {
+                                "name": "averageSeconds",
+                                "displayName": "Average Build Time",
+                                "shape": [
+                                    "seconds",
+                                    {
+                                        "formatDuration": true
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "buildConfiguration",
+                                    "type": "nominal"
+                                },
+                                "y": {
+                                    "field": "averageSeconds",
+                                    "type": "quantitative",
+                                    "title": "Average Build Time"
+                                }
+                            },
+                            "style": {
+                                "cartesianHorizontal": true,
+                                "colors": [
+                                    "#2F6FDE"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "d8f115f8-25ae-49d6-83c4-a340e5d9a50c",
+                "x": 2,
+                "y": 4,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Longest Queue Waits",
+                    "description": "Build configurations whose builds waited longest for an agent on average. Long waits mean too few compatible agents",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[buildStatistics]}}",
+                        "name": "buildStatistics",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "excludeComposite": true,
+                            "groupBy": "buildConfiguration"
+                        },
+                        "sql": "SELECT \"buildConfiguration\", SUM(\"queueSeconds\") / SUM(\"builds\") AS \"averageSeconds\" FROM \"dataset\" GROUP BY 1 HAVING SUM(\"queueSeconds\") > 0 ORDER BY 2 DESC LIMIT 10",
+                        "metadata": [
+                            {
+                                "name": "buildConfiguration",
+                                "displayName": "Build Configuration",
+                                "shape": "string",
+                                "role": "label"
+                            },
+                            {
+                                "name": "averageSeconds",
+                                "displayName": "Average Queue Wait",
+                                "shape": [
+                                    "seconds",
+                                    {
+                                        "formatDuration": true
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "buildConfiguration",
+                                    "type": "nominal"
+                                },
+                                "y": {
+                                    "field": "averageSeconds",
+                                    "type": "quantitative",
+                                    "title": "Average Queue Wait"
+                                }
+                            },
+                            "style": {
+                                "cartesianHorizontal": true,
+                                "colors": [
+                                    "#E18700"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "4f3e1233-054f-4e3b-ad88-9fbfd851967c",
+                "x": 0,
+                "y": 8,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Agent Utilization",
+                    "description": "Time each agent spent running builds in the timeframe",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[buildStatistics]}}",
+                        "name": "buildStatistics",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "excludeComposite": true,
+                            "groupBy": "agent"
+                        },
+                        "sql": "SELECT \"agentName\", SUM(\"buildSeconds\") AS \"buildSeconds\" FROM \"dataset\" WHERE \"agentName\" IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 20",
+                        "metadata": [
+                            {
+                                "name": "agentName",
+                                "displayName": "Agent",
+                                "shape": "string",
+                                "role": "label"
+                            },
+                            {
+                                "name": "buildSeconds",
+                                "displayName": "Build Time",
+                                "shape": [
+                                    "seconds",
+                                    {
+                                        "formatDuration": true
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "agentName",
+                                    "type": "nominal"
+                                },
+                                "y": {
+                                    "field": "buildSeconds",
+                                    "type": "quantitative",
+                                    "title": "Build Time"
+                                }
+                            },
+                            "style": {
+                                "cartesianHorizontal": true,
+                                "colors": [
+                                    "#259A51"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "206c74d6-dc44-4ba7-9319-299112c6e0ca",
+                "x": 2,
+                "y": 8,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "When Builds Fail",
+                    "description": "Failed builds in the timeframe by day of the week and hour they finished (UTC)",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[buildCounts]}}",
+                        "name": "buildCounts",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "excludeComposite": true
+                        },
+                        "sql": "SELECT strftime(CAST(\"finishHour\" AS TIMESTAMP), '%H:00') AS \"hour\", strftime(CAST(\"finishHour\" AS TIMESTAMP), '%a') AS \"day\", COALESCE(SUM(\"builds\") FILTER (WHERE \"status[Expanded].rawState\" = 'FAILURE'), 0) AS \"failedBuilds\" FROM \"dataset\" GROUP BY 1, 2, isodow(CAST(\"finishHour\" AS TIMESTAMP)) ORDER BY isodow(CAST(\"finishHour\" AS TIMESTAMP)), 1",
+                        "metadata": [
+                            {
+                                "name": "hour",
+                                "displayName": "Hour",
+                                "shape": "string"
+                            },
+                            {
+                                "name": "day",
+                                "displayName": "Day",
+                                "shape": "string"
+                            },
+                            {
+                                "name": "failedBuilds",
+                                "displayName": "Failed Builds",
+                                "shape": "number"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "heatmap",
+                            "encoding": {
+                                "x": {
+                                    "field": "hour",
+                                    "type": "nominal"
+                                },
+                                "y": {
+                                    "field": "day",
+                                    "type": "nominal"
+                                },
+                                "color": {
+                                    "field": "failedBuilds",
+                                    "type": "quantitative"
+                                }
+                            },
+                            "style": {
+                                "colorScheme": "health",
+                                "heatmapCellBorderWidth": 2
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

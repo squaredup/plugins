@@ -1,9 +1,7 @@
 {
     "steps": [
         {
-            "dataStream": {
-                "name": "devices"
-            },
+            "dataStream": { "name": "devices" },
             "name": "devices",
             "objectMapping": {
                 "id": "id",
@@ -14,10 +12,146 @@
                     { "ipAddress": "ip" },
                     { "macAddress": "mac" },
                     "model",
-                    "version"
+                    "version",
+                    "hostId",
+                    "siteKey",
+                    "networkSiteId",
+                    "networkDeviceId",
+                    "uplinkDeviceMac",
+                    "uplinkPort",
+                    "uplinkType"
                 ]
             },
             "timeframe": "none"
+        },
+        {
+            "dataStream": { "name": "hosts" },
+            "name": "hosts",
+            "timeframe": "none",
+            "objectMapping": {
+                "id": "id",
+                "name": "name",
+                "type": { "value": "Console" },
+                "properties": ["hostname", "hardware", "model", "mac", "version", "networkVersion", "protectVersion"]
+            }
+        },
+        {
+            "name": "sites",
+            "dataStream": { "name": "consoleSites" },
+            "timeframe": "none",
+            "scope": {
+                "query": "g.V().has(\"sourceType\", \"Console\")"
+            },
+            "dependsOn": ["hosts"],
+            "optional": true,
+            "objectMapping": {
+                "id": "id",
+                "name": "name",
+                "type": { "value": "Site" },
+                "properties": ["siteName", "internalReference", "networkSiteId", "hostId", "consoleName"]
+            }
+        },
+        {
+            "name": "networks",
+            "dataStream": { "name": "networks" },
+            "timeframe": "none",
+            "scope": {
+                "query": "g.V().has(\"sourceType\", \"Site\")"
+            },
+            "dependsOn": ["sites"],
+            "optional": true,
+            "objectMapping": {
+                "id": "id",
+                "name": "objectName",
+                "type": { "value": "Network" },
+                "properties": ["vlanId", "management", "zoneId", "siteKey", "networkSiteId", "hostId"]
+            }
+        },
+        {
+            "name": "wifiBroadcasts",
+            "dataStream": { "name": "wifiBroadcasts" },
+            "timeframe": "none",
+            "scope": {
+                "query": "g.V().has(\"sourceType\", \"Site\")"
+            },
+            "dependsOn": ["sites"],
+            "optional": true,
+            "objectMapping": {
+                "id": "id",
+                "name": "objectName",
+                "type": { "value": "WiFi Broadcast" },
+                "properties": [
+                    { "networkId": "network.networkId" },
+                    { "security": "securityConfiguration.type" },
+                    "siteKey",
+                    "networkSiteId",
+                    "hostId"
+                ]
+            }
+        },
+        {
+            "name": "wans",
+            "dataStream": { "name": "wans" },
+            "timeframe": "none",
+            "scope": {
+                "query": "g.V().has(\"sourceType\", \"Site\")"
+            },
+            "dependsOn": ["sites"],
+            "optional": true,
+            "objectMapping": {
+                "id": "id",
+                "name": "objectName",
+                "type": { "value": "WAN" },
+                "properties": ["siteKey", "networkSiteId", "hostId"]
+            }
+        },
+        {
+            "name": "firewallZones",
+            "dataStream": { "name": "firewallZones" },
+            "timeframe": "none",
+            "scope": {
+                "query": "g.V().has(\"sourceType\", \"Site\")"
+            },
+            "dependsOn": ["sites"],
+            "optional": true,
+            "objectMapping": {
+                "id": "id",
+                "name": "objectName",
+                "type": { "value": "Firewall Zone" },
+                "properties": [
+                    { "zoneNetworkIds": "networkIds" },
+                    "siteKey",
+                    "networkSiteId",
+                    "hostId"
+                ]
+            }
+        },
+        {
+            "name": "wiredClients",
+            "dataStream": {
+                "name": "clients",
+                "config": { "connectionType": "type.eq('WIRED')" }
+            },
+            "timeframe": "none",
+            "scope": {
+                "query": "g.V().has(\"sourceType\", \"Site\")"
+            },
+            "dependsOn": ["sites"],
+            "optional": true,
+            "objectMapping": {
+                "id": "objectId",
+                "name": "objectName",
+                "type": { "value": "Client" },
+                "properties": [
+                    { "clientId": "id" },
+                    "clientMac",
+                    "uplinkDeviceId",
+                    { "connectionType": "type" },
+                    "siteKey",
+                    "networkSiteId",
+                    "hostId"
+                ]
+            }
         }
     ]
 }

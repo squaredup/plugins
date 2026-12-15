@@ -42,7 +42,9 @@ squaredup --debug               # verbose output
 squaredup --silent              # suppress output
 ```
 
-Always validate before deploying. The validator catches: missing required fields, unknown keys, invalid matches syntax, broken dashboard references.
+Always validate before deploying. The validator catches: missing required fields, invalid matches syntax, broken dashboard references, and unknown keys in most of a plugin's files.
+
+**A clean validate doesn't prove a key is supported.** Fields in a data stream's `ui` array accept keys the platform doesn't know: a made-up key passes and is then ignored. Before relying on a field property, find it in the published schema (see [`.vscode/settings.json`](../../../.vscode/settings.json)), the [ui.md reference](../build-plugin/references/ui.md), or a shipped plugin, then check that it has an effect in a deployed tile.
 
 ---
 
@@ -76,7 +78,7 @@ Downstream callers (e.g. Checkpoint A) should check the `valid` field to disting
 
 ## Versioning
 
-New plugins start at `1.0.0`. Use semver:
+New plugins start at `<N>.0.0`, where `N` matches the `v<N>/` folder (`1.0.0` in `v1/`, `2.0.0` in `v2/`). Use semver:
 
 | Change type | Bump |
 |---|---|
@@ -85,7 +87,7 @@ New plugins start at `1.0.0`. Use semver:
 | Deleted/renamed correlation rule | MINOR (`1.x.0`) — see warning below |
 | Deleted/renamed stream, breaking config change | MAJOR (`x.0.0`) |
 
-Every PR that modifies plugin files must include a version bump in `metadata.json`.
+Versions only matter at merge, so they are compared against `main`. A PR that modifies an existing plugin must end with a `version` higher than the one on `main` — that is **one bump for the whole PR, not one per commit**, so don't bump again on each review round. A brand-new plugin has nothing on `main` to compare against: leave it at `<N>.0.0`, matching its `v<N>/` folder, until it merges.
 
 **Deleting or renaming a `correlationRules/*.json` file is quietly destructive.** Rules are matched by filename across upgrades, so a removed or renamed file deletes that rule **and every edge it created** on the next deploy — relationships vanish from the graph, and anything built on them (perspectives, drilldowns, relationship-scoped tiles) goes quiet. It breaks no config or data stream contract, so it stays MINOR, but call it out in the PR description, and rename a rule file only when you intend to drop its edges.
 

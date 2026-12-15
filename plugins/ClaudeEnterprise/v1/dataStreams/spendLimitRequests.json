@@ -1,0 +1,195 @@
+{
+    "name": "spendLimitRequests",
+    "displayName": "Spend Limit Requests",
+    "description": "Members' requests for a higher spend limit, with status and, for pending requests, their current limit and spend",
+    "tags": [
+        "Cost",
+        "Members"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "v1/organizations/spend_limit_increase_requests",
+        "getArgs": [
+            {
+                "key": "status[]",
+                "value": "{{ ((s) => s.length ? s : null)([].concat(statuses || []).map((v) => v?.value ?? v).filter(Boolean)) }}"
+            }
+        ],
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "100"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "next_page"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        },
+        "postRequestScript": "spendLimitRequests.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "statuses",
+            "label": "Status",
+            "isMulti": true,
+            "defaultValue": [
+                "pending"
+            ],
+            "options": [
+                {
+                    "value": "pending",
+                    "label": "Pending"
+                },
+                {
+                    "value": "approved",
+                    "label": "Approved"
+                },
+                {
+                    "value": "denied",
+                    "label": "Denied"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "memberId",
+            "displayName": "Member ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "memberId",
+            "sourceType": "Member"
+        },
+        {
+            "name": "memberName",
+            "displayName": "Member",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "memberId",
+            "sourceType": "Member",
+            "drilldown": {
+                "pluginDashboardPath": "member"
+            }
+        },
+        {
+            "name": "requestId",
+            "displayName": "Request ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "createdAt",
+            "displayName": "Requested",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "resolvedAt",
+            "displayName": "Resolved",
+            "shape": "date"
+        },
+        {
+            "name": "resolvedBy",
+            "displayName": "Resolved by",
+            "shape": "string"
+        },
+        {
+            "name": "limitAmount",
+            "displayName": "Monthly limit",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "spend",
+            "displayName": "Spend this period",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "remaining",
+            "displayName": "Remaining",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "percentUsed",
+            "displayName": "Limit used",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "limitSource",
+            "displayName": "Limit set by",
+            "shape": "string"
+        },
+        {
+            "name": "limitSourceDetail",
+            "displayName": "Seat tier or group",
+            "shape": "string"
+        },
+        {
+            "name": "period",
+            "displayName": "Period",
+            "shape": "string"
+        },
+        {
+            "name": "currency",
+            "displayName": "Currency",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "createdAt",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "timeframes": false
+}
