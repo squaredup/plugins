@@ -16,7 +16,7 @@ my-plugin/
       relate-alert-to-device.json
 ```
 
-- **The filename (minus `.json`) is the `ruleName`** — the stable identifier used to match rules across plugin upgrades. Same filename on the next deploy = the rule is updated in place; a filename that disappears = the rule (and its edges) is removed. **Renaming a file deletes the old rule and creates a new one**, so keep filenames stable once shipped.
+- **The filename (minus `.json`) is the `ruleName`** — the stable identifier used to match rules across plugin upgrades. Same filename on the next deploy = the rule is updated in place; a filename that disappears = the rule is removed: each data source drops it at its next import, and a background cleanup deletes its edges shortly after (it runs about every 20 minutes). **Renaming a file deletes the old rule and creates a new one**, so keep filenames stable once shipped.
 - Rules deploy automatically with the plugin — the CLI zips the whole plugin folder, and `squaredup validate` reports `Correlation Rules: N` in its summary.
 - One rule per file. There is no index or manifest to register them in.
 
@@ -24,18 +24,21 @@ my-plugin/
 
 ## What you write vs what the platform stamps
 
-Write only the rule's *shape*. These fields are filled in for you and **must not** appear in the file:
+Write only the rule's *shape*. Don't write these fields — the platform fills them in. `validate` doesn't reject them, so it won't tell you if you do:
 
-| Field                                | Filled in by                                                       |
-| ------------------------------------ | ------------------------------------------------------------------ |
-| `ruleName`                            | the filename                                                        |
-| `ruleType`                            | inferred from the file's shape at install — never write it           |
-| `schemaVersion`                       | always `2`                                                          |
-| `id`, condition `id`s                 | positional (`"1"`, `"2"`, … in array order) — referenced by `conditionLogic` |
-| `pluginId` (rule, source, target, bridge) | deploy time — scoped to this plugin                             |
-| `origin`, `edgeSource`, `configs`     | deploy time                                                         |
+| Field                                     | Filled in by                                                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `ruleName`                                | the filename (a value in the file is overwritten)                                               |
+| `ruleType`                                | inferred from the file's shape at deploy (a value in the file is overwritten)                   |
+| `schemaVersion`                           | always `2` (overwritten)                                                                        |
+| condition `id`s                           | filled in when missing. `conditionLogic` refers to conditions by array position, not by id      |
+| `pluginId` (rule, source, target, bridge) | deploy time — scoped to this plugin. Writing both `pluginId` and `configs` on one leg fails validation |
+| `origin`                                  | deploy time                                                                                     |
+| `configs`                                 | added per data source when the rule is evaluated                                                |
 
-One consequence worth knowing: **a plugin rule can only relate object types from its own plugin.** Cross-plugin correlation exists, but only as a user-authored rule in Settings → Correlation Rules — a plugin can't ship one.
+Never write a top-level `id` either. It isn't overwritten: it is carried into the stored rule, where it can label the rule's edges with the wrong rule id.
+
+One consequence worth knowing: **a plugin rule can only relate object types from its own plugin.** Cross-plugin correlation exists, but only as a user-authored rule in Settings → Correlation Rules, or a platform rule from SquaredUp's catalog — a plugin can't ship one.
 
 ---
 
@@ -45,10 +48,10 @@ Write the shape you want; the platform works out the rule type on install. Each 
 
 | Shape      | What it does                                                              | Recognised by                              |
 | ---------- | ------------------------------------------------------------------------- | ------------------------------------------ |
-| **Relate** | Draws a labelled edge between two object types                            | the default — no `bridge`, no `objectGroup` |
+| **Relate** | Draws a labelled edge between two object types                            | the default — no `bridge`, no `objectGroup`, and `labels.forward` isn't `"is"` |
 | **Bridge** | Relates source to target *through* a third, joining object type           | a `bridge` leg is present                   |
 | **Group**  | Buckets source objects under a synthesised grouping object                | `target` is an `objectGroup`                 |
-| **Merge**  | Collapses the two objects into one, instead of relating them              | `labels.forward` is exactly `"is"`           |
+| **Merge**  | Collapses the two objects into one, instead of relating them              | `labels.forward` is `"is"`, ignoring case and surrounding spaces |
 
 The platform has two further rule types — **semantic** (fuzzy name matching) and **direct** (one specific object to one other) — that a plugin **cannot** ship; they only exist as user-authored rules. Writing `semanticThreshold` into a file doesn't produce a semantic rule, it produces a Relate rule with no conditions, which fails validation.
 
@@ -79,9 +82,9 @@ The platform has two further rule types — **semantic** (fuzzy name matching) a
 }
 ```
 
-- **`displayName`** (required, ≤256 chars) — how the rule reads in Settings → Correlation Rules. Name the *relationship*, source-first: "Node runs Pod", "Device reports to Site".
-- **`source.types` / `target.types`** (required) — a `sourceType` string, or an array of them (max 25, each ≤128 chars). **Must exactly match `objectTypes` entries in `metadata.json`.** The wildcard `"*"` is rejected on both sides.
-- **`conditions`** (required, 1–25) — each needs `sourceProperty`, `targetProperty`, and `"operator": "equals"`. `equals` is the only operator, and it is **not** optional — omitting it fails validation.
+- **`displayName`** — how the rule reads in Settings → Correlation Rules. It falls back to the filename when omitted, so always write one. Name the *relationship*, source-first: "Node runs Pod", "Device reports to Site".
+- **`source.types` / `target.types`** (required) — a `sourceType` string, or an array of them. **Must exactly match `objectTypes` entries in `metadata.json`.** Never use the wildcard `"*"`: a bare `"*"` fails validation (with the misleading message `Source types are required.`).
+- **`conditions`** (required, at least one) — each needs `sourceProperty`, `targetProperty`, and `"operator": "equals"`. `equals` is the only operator, and it is **not** optional — omitting it fails validation.
 - **`labels.forward`** (required, ≤128 chars) — reads source → target. Above: "Pod *scheduled on* Node".
 - **`labels.reverse`** (optional, ≤128 chars) — reads target → source: "Node *hosts* Pod". Defaults to the forward label when omitted, which reads badly in one direction — always supply it.
 
@@ -102,7 +105,7 @@ Multiple conditions are **AND-ed by default** — use this whenever a single key
 ]
 ```
 
-For anything other than AND-of-all, add `conditionLogic` — a boolean expression over **1-based positional indexes** into the `conditions` array, using only `AND`, `OR`, and parentheses (max nesting depth 5, ≤256 chars):
+For anything other than AND-of-all, add `conditionLogic` — a boolean expression over **1-based positional indexes** into the `conditions` array, using only `AND`, `OR`, and parentheses (at most 4 levels of nested parentheses, ≤256 chars):
 
 ```json
 "conditionLogic": "(1 OR 2) AND 3"
@@ -149,8 +152,8 @@ When source and target share no property, but a third imported object joins them
 }
 ```
 
-- **`sourceConditions`** (required, 1–25) compare **source → bridge**: `sourceProperty` reads the source object, `targetProperty` reads the bridge object.
-- **`targetConditions`** (required, 1–25) compare **bridge → target**: `sourceProperty` reads the **bridge**, `targetProperty` reads the target.
+- **`sourceConditions`** (required, at least one) compare **source → bridge**: `sourceProperty` reads the source object, `targetProperty` reads the bridge object.
+- **`targetConditions`** (required, at least one) compare **bridge → target**: `sourceProperty` reads the **bridge**, `targetProperty` reads the target.
 - **`conditions`** (optional) compare source → target directly, as an extra filter.
 - All three arrays are AND-ed. `conditionLogic` does not apply to Bridge rules.
 - The edge is written **source → target**; the bridge object isn't part of it.
@@ -183,7 +186,7 @@ A Group rule buckets source objects by a property value and creates a **syntheti
 
 - `objectGroup.property` — the source property to bucket on (≤128 chars, cannot be `id`).
 - `objectGroup.sourceType` — the type name given to the synthesised group objects. They're named after the property value and owned by the correlation engine, not by an import step.
-- Group rules carry exactly **one** condition, whose `targetProperty` is the wildcard `"*"` (the only place the wildcard is legal). A `sourceExpression` on that condition still applies, so you can normalise the bucket key.
+- Write exactly **one** condition, with `sourceProperty` set to the same property and `targetProperty` the wildcard `"*"` (the only place the wildcard is legal). The platform buckets on `objectGroup.property` and reads only this condition's `sourceExpression`, so you can still normalise the bucket key with one. Bucket names are compared ignoring case.
 
 Prefer importing a real object type when the API has a list endpoint for it — a real object carries properties and can be a dashboard scope. Reach for a Group rule only when there's nothing to import.
 
@@ -191,7 +194,7 @@ Prefer importing a real object type when the API has a list endpoint for it — 
 
 ## Merge — rarely right for a plugin
 
-A forward label of exactly `"is"` is **canonical**: instead of drawing a relationship, it merges the two objects into a single object in the graph. It exists to reconcile the same real-world thing seen by two different data sources — which a plugin rule can't do, because both legs are scoped to this plugin. Don't ship `"is"` unless you're deliberately deduplicating two object types within your own plugin, and never on a Bridge rule (rejected at validation).
+A forward label of `"is"` (in any case, with or without surrounding spaces) is **canonical**: instead of drawing a relationship, it merges the two objects into a single object in the graph. It exists to reconcile the same real-world thing seen by two different data sources — which a plugin rule can't do, because both legs are scoped to this plugin. Don't ship `"is"` unless you're deliberately deduplicating two object types within your own plugin, and never on a Bridge rule (rejected at validation).
 
 ---
 
@@ -210,23 +213,24 @@ A column your data stream returns but the import step doesn't map into `properti
 
 Matching semantics:
 
-- **Exact, case-sensitive string equality** after stringification — numbers and booleans are compared as their string form. Use `{{ value.toLowerCase() }}` when the two sides differ in case, and `{{ value.trim() }}` if one side may carry stray whitespace.
+- **Exact and case-sensitive, and the type counts too.** A number never equals a string: a `userId` imported as `1` does not match a `rawId` of `"1"`, and the rule reports zero edges with no error. `rawId` is always a string, and an API's numeric foreign keys import as numbers, so convert the key to a string in the import stream's script (`String(row.userId)`) — or, if you can't change the import, add `"sourceExpression": "{{ String(value) }}"` to the condition. Use `{{ value.toLowerCase() }}` when the two sides differ in case, and `{{ value.trim() }}` if one side may carry stray whitespace.
 - **Array-valued properties match if any element matches** — a `tags` or `memberIds` array on either side works.
-- A missing/empty value on either side never matches (it does not match another missing value).
+- A missing value on either side never matches, not even another missing value. An empty string `""` does match another `""`, so map a missing key as missing rather than as an empty string.
 
 ---
 
 ## Limits
 
-| Thing                                    | Limit                        |
-| ----------------------------------------- | ---------------------------- |
-| `types` per leg                           | 25 (each ≤128 chars)         |
-| conditions per array                      | 25                           |
-| `displayName`                             | 256 chars                    |
-| labels                                    | 128 chars each               |
-| property names                            | 128 chars                    |
-| format expressions                        | 512 chars                    |
-| `conditionLogic`                          | 256 chars, nesting depth 5   |
+| Thing                                    | Limit                                                     |
+| ----------------------------------------- | --------------------------------------------------------- |
+| labels                                    | 128 chars each — fails validation                         |
+| format expressions                        | 512 chars — fails validation                              |
+| `conditionLogic`                          | 256 chars, at most 4 levels of nested parentheses — fails validation |
+| type and property names                   | 128 chars — `validate` warns                              |
+| bridge objects per source object          | 25 — a Bridge rule stops following a source object's bridge objects after 25 |
+| edges per organization                    | the organization's edge limit — a rule that reaches it reports `limitExceeded: true` |
+
+There's no limit on the number of rules a plugin ships.
 
 ---
 
@@ -238,13 +242,13 @@ Matching semantics:
 
 ## Lifecycle — when edges actually appear
 
-1. **Deploy** — rules ship with the plugin and are stored against the plugin id.
-2. **Data source** — each authenticated instance of the plugin gets a read-only copy, visible in Settings → Correlation Rules under the data source rules tab.
-3. **Evaluation** — correlation runs automatically, fire-and-forget, **after each successful import** for that data source. It is not part of the import's success status, so edges appear shortly *after* `index-status` reports done.
+1. **Deploy** — rules ship with the plugin and are stored against the plugin id. Deploying doesn't touch any data source.
+2. **Import** — at each import, the data source's list of rules is brought in line with the plugin's: a new or renamed rule is added, and a deleted one is dropped. A background cleanup (about every 20 minutes) then deletes the dropped rule's edges. The list is visible in Settings → Correlation → Data Source Rules. A data source created after the deploy gets the rules at its first import.
+3. **Evaluation** — correlation runs automatically, fire-and-forget, **after each successful import** for that data source. It is not part of the import's success status, so edges appear shortly *after* `index-status` reports done. Organizations without the observability graph skip correlation entirely.
 
-So the sequence to see edges is always: deploy the rules → run an import → wait a moment. A rule added after the last import produces nothing until the next import completes.
+So the sequence to see edges is always: deploy the rules → run an import → wait a moment. A rule added after the last import produces nothing until the next import completes. An *edited* rule is different: the data source reads the plugin's current version each time it evaluates, so an edit takes effect at the next correlation run.
 
-A rule added after the last import can also be evaluated on demand — see the iteration loop below — which is what makes authoring rules bearable: you do not need a fresh import for every fix.
+An edited rule can also be re-run on demand — see the iteration loop below — which is what makes authoring rules bearable: you do not need a fresh import for every fix to an existing rule.
 
 ---
 
@@ -258,17 +262,17 @@ Three commands cover the whole loop. All take `--json`, and `--datasource-id` ma
 | `squaredup edges --datasource-id <id> --plugin-id <pluginId> --json` | Which edges exist on this data source's objects? `--rule <ruleName>` narrows to one rule; `--object <nodeId>` to one object. |
 | `squaredup correlate --datasource-id <id> --json` | Re-run the rules now and wait (5s polls, `--timeout` seconds, default 600). `--rule <ruleName>` runs one; `--no-wait` returns immediately with the `since` anchor to poll on. **Tenant admin only.** |
 
-**Confirming the rules installed.** `correlate-status` lists one entry per rule the data source has, keyed by `ruleName` — the filename you chose. Compare that list against your `correlationRules/` directory: a file that isn't listed never installed, which usually means the deploy that shipped it hasn't landed. This is a stronger check than `validate`, which only proves the file parses.
+**Confirming the rules installed.** `correlate-status` lists one entry per rule the data source has, keyed by `ruleName` — the filename you chose. Compare that list against your `correlationRules/` directory: a file that isn't listed hasn't reached the data source. Rules reach it a few seconds after an import finishes, so wait a minute after the import; a file still missing means no import has run since the deploy that shipped it landed. Until any rule has reached the data source the list is empty and `done` is `true` — that is not a pass. This is a stronger check than `validate`, which only proves the file parses.
 
 ```jsonc
 {
   "done": true,
   "succeeded": true,
   "rules": [
-    { "ruleName": "relate-pod-to-node", "status": "succeeded", "done": true, "succeeded": true,
+    { "ruleName": "relate-pod-to-node", "ruleId": "config-...", "status": "succeeded", "done": true, "succeeded": true,
       "edgesCreated": 42, "verticesProcessed": 50, "errorCount": 0, "limitExceeded": false,
       "lastEvaluated": 1755500123456 },
-    { "ruleName": "relate-pod-to-namespace", "status": "succeeded", "done": true, "succeeded": true,
+    { "ruleName": "relate-pod-to-namespace", "ruleId": "config-...", "status": "succeeded", "done": true, "succeeded": true,
       "edgesCreated": 0, "verticesProcessed": 50, "errorCount": 0, "limitExceeded": false,
       "lastEvaluated": 1755500123456 }
   ]
@@ -279,14 +283,18 @@ Read it per rule, not just the top-level flags. `succeeded: true` means every ru
 
 **Anchor the poll, and branch on failure.** `done` without `--since` means "every rule has a finished status", which a *previous* run satisfies — so a rule that matched last import reads as a pass before this run has even started. `--since` is exclusive on `lastEvaluated`, exactly like `index-status --since` on `scheduledStart`: `correlate --no-wait --json` prints the anchor, or read the highest `rules[].lastEvaluated` yourself before triggering. Poll every ~5s and cap the wait; a timeout is not a failure (the run continues server-side) but it is not a confirmation either. `succeeded: false`, or any rule with `status: "failed"`, means stop and read that rule's `errorCount` rather than going on to `edges`. `status: "warnings"` counts as succeeded — edges were created but errors were logged. `limitExceeded: true` means the rule stopped at the tenant edge limit, so `edgesCreated` is a floor.
 
-**The iteration loop.** Correlation normally only runs after an import, but `correlate` re-runs it on demand, so fixing a rule costs a redeploy rather than a full re-index:
+**The iteration loop.** Correlation normally only runs after an import, but `correlate` re-runs it on demand, so fixing an existing rule costs a redeploy rather than a full re-index. Each run reads the plugin's current version of the rule, so a redeployed edit takes effect at once:
 
 1. Fix the rule file.
 2. Redeploy (invoke `deploy-plugin`) — rules ship with the plugin, so the fix isn't live until it lands.
 3. `squaredup correlate --datasource-id <id> --rule <ruleName> --json` — re-runs just that rule and waits for it, reporting `edgesCreated`.
 4. `squaredup edges --datasource-id <id> --plugin-id <pluginId> --rule <ruleName> --json` — look at the edges themselves, not just the count.
 
-Only step 2 is slow. **This loop needs no re-index as long as the imported objects themselves are unchanged**: they are already in the graph, and correlation re-reads them. The moment the fix touches the *shape* of those objects — any edit to `indexDefinitions/*.json` or an import stream, whether that's adding a join key to `objectMapping.properties`, changing an existing mapping, or changing `id`/`name`/`type` — the objects in the graph are stale and correlation is reading the old values. Then the [re-indexing rule](../SKILL.md#re-indexing-rule) applies and you owe the full Checkpoint B cycle before trusting any correlation result.
+Only step 2 is slow. **The loop only works for a rule the data source already has.** A new rule file, or a renamed one, reaches the data source only at its next import, so `correlate --rule` fails with `No correlation rule named "<ruleName>"` until you have run one (Checkpoint B's trigger and wait).
+
+**`correlate` adds edges; it never removes them.** Edges the previous version of a rule created stay in the graph, so after a fix that changes what a rule joins or its labels, `edges --rule <ruleName>` shows the old edges and the new ones together. A re-import doesn't clear them either: a background cleanup deletes correlation edges that no run has refreshed for 7 days. Judge a fix by the `edgesCreated` that `correlate` reports and by finding the pairs you expect in `edges`, not by the total count.
+
+**This loop needs no re-index as long as the imported objects themselves are unchanged**: they are already in the graph, and correlation re-reads them. The moment the fix touches the *shape* of those objects — any edit to `indexDefinitions/*.json` or an import stream, whether that's adding a join key to `objectMapping.properties`, changing an existing mapping, or changing `id`/`name`/`type` — the objects in the graph are stale and correlation is reading the old values. Then the [re-indexing rule](../SKILL.md#re-indexing-rule) applies and you owe the full Checkpoint B cycle before trusting any correlation result.
 
 **Reading `edges`.** Each edge names both ends, so you can see whether the rule joined what you intended and in which direction:
 
@@ -297,7 +305,8 @@ Only step 2 is slow. **This loop needs no re-index as long as the imported objec
 ```
 
 - Endpoints reading backwards means source and target are swapped in the rule.
-- An empty list while `correlate-status` reports `edgesCreated > 0` for that rule means the two are looking at different things — most often a `--datasource-id` that isn't the one the rule is scoped to, or a `truncated: true` result you read past.
+- An empty list while `correlate-status` reports `edgesCreated > 0` for that rule means the two are looking at different things — most often a `--datasource-id` that isn't the one the rule is scoped to.
+- `edges` lists at most 500 edges unless you pass `--limit`, and sets `truncated: true` when it stops short. Read that flag before counting.
 - `origin: "plugin"` confirms the edge came from a plugin rule rather than a user-authored or platform one.
 
 **If you aren't a tenant admin**, `correlate` returns "requires a tenant admin". `correlate-status` and `edges` still work, so you can confirm everything — you just have to trigger a fresh import (Checkpoint B) to re-run rules instead of calling `correlate`.
@@ -309,12 +318,13 @@ Only step 2 is slow. **This loop needs no re-index as long as the imported objec
 | Mistake                                                      | Symptom / fix                                                                                     |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Join key not in `objectMapping.properties`                    | `correlate-status` shows the rule ran with `edgesCreated: 0`. Map the property, then **re-index** — existing objects are stale. |
-| Rule written but no import run since                          | The rule is absent from `correlate-status`, or present with `status: "notRun"`. Redeploy, then `squaredup correlate` (admin) or run an import. |
+| Rule written but no import run since                          | The rule is absent from `correlate-status`, or present with `status: "notRun"`. Redeploy if needed, then run an import — `correlate` can't run a rule the data source doesn't have yet. |
+| Join keys of different types (number vs string)               | Zero edges, no error. Most often a numeric foreign key against `rawId`, which is always a string. Import the key as a string, or add `"sourceExpression": "{{ String(value) }}"`. |
 | `types` doesn't match `objectTypes` exactly                   | Zero edges, no error. Copy the string from `metadata.json`.                                          |
 | `operator` omitted                                            | Validation failure — `equals` is required on every condition.                                        |
 | `reverse` label omitted                                       | The relationship reads identically in both directions. Always write both.                            |
 | Source/target swapped                                         | Edges exist but read backwards. Source is the side holding the foreign key.                          |
-| Renaming a rule file to "tidy up"                             | Old rule and all its edges deleted, new rule recreated. Keep filenames stable.                       |
-| `pluginId` / `configs` written into the file                  | Redundant at best; both on one leg is a validation error. Leave scoping to deploy.                   |
+| Renaming a rule file to "tidy up"                             | Old rule dropped at each data source's next import and its edges deleted soon after; the new name only arrives with that import. Keep filenames stable. |
+| `pluginId` / `configs` / `id` written into the file           | Redundant at best; both `pluginId` and `configs` on one leg is a validation error, and a top-level `id` can mislabel the rule's edges. Leave them out. |
 | Expecting to correlate to another plugin's objects            | Not possible from a plugin rule — both legs are scoped to this plugin.                               |
 | One rule per object-type *pair* when a `types` array would do | Use an array: one Namespace→(Pod, Deployment, Service…) rule beats eight near-identical files.       |
