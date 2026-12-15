@@ -216,6 +216,8 @@ Matching semantics:
 - **Exact and case-sensitive, and on most rules the type counts too.** In a rule whose conditions are all AND-ed and carry no expression, a number never equals a string: a `userId` imported as `1` does not match a `rawId` of `"1"`, and the rule reports zero edges with no error. The same goes for an array of numbers against a string. Add `conditionLogic` with `OR`, or a `sourceExpression`/`targetExpression` on the condition, and both sides are compared as strings instead, so the same keys match. Don't rely on that: a later edit that drops the expression or the `OR` would quietly lose the edges. `rawId` is always a string, even when the id column is a number, and an API's numeric foreign keys import as numbers. So import every join key as a string: `String(row.userId)` in the import stream's script, and `"itemShape": "string"` with `String()` on each member for an array. If you can't change the import, add `"sourceExpression": "{{ String(value) }}"` to the condition. Use `{{ value.toLowerCase() }}` when the two sides differ in case, and `{{ value.trim() }}` if one side may carry stray whitespace.
 - **Array-valued properties match if any element matches** — a `tags` or `memberIds` array on either side works.
 - A missing value on either side never matches, not even another missing value. An empty string `""` does match another `""`, so map a missing key as missing rather than as an empty string.
+- **A join key computed by a `valueExpression` fails silently.** If the expression throws, the import still succeeds and drops the property, and the rule reports `edgesCreated: 0`. Run `squaredup test` on the import stream and check each join-key column's `value` isn't `__isNone` (its `raw` can look fine). Two traps cause most of these. First, `$['col']` reaches the expression as a JSON string unless `col` declares the `array` shape, so `.map` fails on it. Second, an expression can't return an array: `{{ }}` comma-joins it to `"1,2,3"`, which an array join key rejects as "Expected a serialised list". Return `JSON.stringify([...])` instead.
+- Two rules can relate the same pair of objects with different labels (a character's origin and current location can be the same place); both edges exist side by side.
 
 ---
 
@@ -270,16 +272,16 @@ Three commands cover the whole loop. All take `--json`, and `--datasource-id` ma
   "succeeded": true,
   "rules": [
     { "ruleName": "relate-pod-to-node", "ruleId": "config-...", "status": "succeeded", "done": true, "succeeded": true,
-      "edgesCreated": 42, "verticesProcessed": 50, "errorCount": 0, "limitExceeded": false,
+      "edgesCreated": 42, "verticesProcessed": 50, "errorCount": null, "limitExceeded": false,
       "lastEvaluated": 1755500123456 },
     { "ruleName": "relate-pod-to-namespace", "ruleId": "config-...", "status": "succeeded", "done": true, "succeeded": true,
-      "edgesCreated": 0, "verticesProcessed": 50, "errorCount": 0, "limitExceeded": false,
+      "edgesCreated": 0, "verticesProcessed": 50, "errorCount": null, "limitExceeded": false,
       "lastEvaluated": 1755500123456 }
   ]
 }
 ```
 
-Read it per rule, not just the top-level flags. `succeeded: true` means every rule *ran*, not that any of them matched: `relate-pod-to-namespace` above ran cleanly and produced nothing. `edgesCreated: 0` alongside a healthy `verticesProcessed` is the classic signature of a join key that doesn't match — take that rule to the common-mistakes table below. It is not *proof* of a bug, though: a correct rule reports zero against data that holds nothing to relate. Before rewriting the rule, confirm the tenant actually has a matching pair — read the join-key property on both sides with `squaredup objects` and check the values pair up. Only rewrite once you've seen a pair the rule should have joined and didn't.
+Read it per rule, not just the top-level flags. `succeeded: true` means every rule *ran*, not that any of them matched: `relate-pod-to-namespace` above ran cleanly and produced nothing. `edgesCreated: 0` alongside a healthy `verticesProcessed` is the classic signature of a join key that doesn't match — take that rule to the common-mistakes table below. It is not *proof* of a bug, though: a correct rule reports zero against data that holds nothing to relate. Before rewriting the rule, confirm the tenant actually has a matching pair. `squaredup objects --json` shows only `id`, `name` and `sourceType`, so filter on the property: take a join-key value from one side and look for it on the other with `squaredup objects --matches '{"sourceType":{"type":"equals","value":"<Type>"},"<joinKey>":{"type":"equals","value":"<value>"}}' --plugin-id <pluginId> --datasource-id <id> --json`. Only rewrite once you've seen a pair the rule should have joined and didn't.
 
 **Anchor the poll, and branch on failure.** `done` without `--since` means "every rule has a finished status", which a *previous* run satisfies — so a rule that matched last import reads as a pass before this run has even started. `--since` is exclusive on `lastEvaluated`, exactly like `index-status --since` on `scheduledStart`: `correlate --no-wait --json` prints the anchor, or read the highest `rules[].lastEvaluated` yourself before triggering. Poll every ~5s and cap the wait; a timeout is not a failure (the run continues server-side) but it is not a confirmation either. `succeeded: false`, or any rule with `status: "failed"`, means stop and read that rule's `errorCount` rather than going on to `edges`. `status: "warnings"` counts as succeeded — edges were created but errors were logged. `limitExceeded: true` means the rule stopped at the tenant edge limit, so `edgesCreated` is a floor.
 
@@ -320,6 +322,7 @@ Only step 2 is slow. **The loop only works for a rule the data source already ha
 | Join key not in `objectMapping.properties`                    | `correlate-status` shows the rule ran with `edgesCreated: 0`. Map the property, then **re-index** — existing objects are stale. |
 | Rule written but no import run since                          | The rule is absent from `correlate-status`, or present with `status: "notRun"`. Redeploy if needed, then run an import — `correlate` can't run a rule the data source doesn't have yet. |
 | Join keys of different types (number vs string)               | Zero edges, no error. Most often a numeric foreign key against `rawId`, which is always a string. Import the key as a string, or add `"sourceExpression": "{{ String(value) }}"`. A rule with `OR` logic or an expression compares as strings and hides the problem until that part is removed. |
+| Join key from a failing `valueExpression`                     | Zero edges, and the import still succeeds. `squaredup test` shows the column's `value` as `__isNone`. Fix the expression; return arrays as `JSON.stringify([...])`. |
 | `types` doesn't match `objectTypes` exactly                   | Zero edges, no error. Copy the string from `metadata.json`.                                          |
 | `operator` omitted                                            | Validation failure — `equals` is required on every condition.                                        |
 | `reverse` label omitted                                       | The relationship reads identically in both directions. Always write both.                            |

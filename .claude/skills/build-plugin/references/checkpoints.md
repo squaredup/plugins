@@ -83,7 +83,7 @@ squaredup correlate-status --datasource-id <id> --since <anchor> --json --silent
 #    → { "done": true, "succeeded": true,
 #         "rules": [ { "ruleName": "relate-pod-to-node", "ruleId": "config-...", "status": "succeeded",
 #                      "done": true, "succeeded": true, "edgesCreated": 42,
-#                      "verticesProcessed": 50, "errorCount": 0, "limitExceeded": false,
+#                      "verticesProcessed": 50, "errorCount": null, "limitExceeded": false,
 #                      "lastEvaluated": 1755500123456 } ] }
 
 # 2. The edges themselves. --rule <ruleName> narrows to one rule. Lists at most 500 edges unless you pass --limit.
@@ -98,7 +98,7 @@ Notes:
 - **Bound the poll.** Poll every ~5s and give up after ~5 minutes (the CLI's own `correlate` polls at 5s and waits 600s by default). A timeout is **not** a failure — the run continues server-side — but it is also not a confirmation: report the relationships as unconfirmed and say which rules were still in flight, rather than reading `edges` and treating whatever is there as the result.
 - **Stop before `edges` on a failure.** If `succeeded` is `false`, or any rule reports `status: "failed"`, report the run-level outcome plus the offending rule's `ruleName`, `status` and `errorCount`, and fix that before reading edges. `succeeded` is `null` while any rule is still in flight; a rule that has never been evaluated reports `status: "notRun"`, `done: false`. `status: "warnings"` counts as succeeded — the rule created edges but logged errors, so check `errorCount`.
 - **The `rules` list is how you confirm the rules reached the data source.** A `correlationRules/*.json` file still missing a minute after the import finishes wasn't deployed when that import started: redeploy if needed, then run another import. `validate` only proves the file parses.
-- **Read per rule, not just the top-level flags.** `succeeded: true` means every rule ran, not that any matched — a rule with `edgesCreated: 0` and a healthy `verticesProcessed` ran fine and matched nothing. That is usually a rule bug, but a correct rule reports zero on data that holds nothing to relate, so check the join-key values actually pair up on both sides (`squaredup objects`) before rewriting it. See the common-mistakes table in [correlation-rules.md](correlation-rules.md).
+- **Read per rule, not just the top-level flags.** `succeeded: true` means every rule ran, not that any matched — a rule with `edgesCreated: 0` and a healthy `verticesProcessed` ran fine and matched nothing. That is usually a rule bug, but a correct rule reports zero on data that holds nothing to relate, so take a join-key value from one side and check the other side holds it (`squaredup objects --matches` with a filter on the join-key property, as in the re-index step below) before rewriting it. See the common-mistakes table in [correlation-rules.md](correlation-rules.md).
 - `limitExceeded: true` means the rule stopped at the tenant edge limit, so `edgesCreated` is a floor rather than the full match count.
 - `edges` needs `--plugin-id` as well as `--datasource-id`; `correlate-status` needs only the datasource.
 - `edges` lists at most 500 edges by default and sets `truncated: true` when there are more. Pass `--rule`, or `--limit` (at most 5000), before counting.
@@ -115,6 +115,6 @@ So **any** change to `indexDefinitions/*.json` or an import stream after this im
 2. **Redeploy** the edited definition/stream (invoke `deploy-plugin`).
 3. **Re-index** — `squaredup index --datasource-id <id> --no-wait --json --silent`, capture the new `since`.
 4. **Poll** `index-status` until `done: true, succeeded: true`.
-5. **Confirm the change itself landed, not just that the import succeeded.** A typo'd source column imports cleanly and silently drops the property, so import success proves nothing about the mapping. Re-run the step-3 `objects --matches` confirm and inspect a returned object for the new property (or test a scoped stream that reads `{{object.<newProp>}}` and see it resolve to a real value). Only then is it safe to tell a sub-agent the property exists.
+5. **Confirm the change itself landed, not just that the import succeeded.** A typo'd source column imports cleanly and silently drops the property, so import success proves nothing about the mapping. `objects --json` returns only `id`, `name` and `sourceType`, so filter on the property instead: add `"<newProp>":{"type":"equals","value":"<a value you expect>"}` to the step-3 `--matches` filter and check objects come back (or test a scoped stream that reads `{{object.<newProp>}}` and see it resolve to a real value). Only then is it safe to tell a sub-agent the property exists.
 
 The same staleness applies to the **deployed** tenant after the final deploy — see Phase 9's conditional final re-index in SKILL.md.
