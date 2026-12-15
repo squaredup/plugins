@@ -80,7 +80,12 @@ if (summary !== 'timeline' && rows.length > 1) {
     rows = [reduced];
 }
 
+// Every metric key is written (as null) so the columns exist: a SQL tile only gets the columns its
+// rows contain, and a query naming a missing one fails with "column not found".
+const noMetrics = Object.fromEntries(Object.keys(metrics).map((column) => [column, null]));
+
 result = rows.map((row) => ({
+    ...noMetrics,
     ...row,
     containerExtId: object.rawId,
     containerName: object.name,

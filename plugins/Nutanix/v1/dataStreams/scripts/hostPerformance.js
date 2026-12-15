@@ -102,8 +102,20 @@ const healthOf = (score) => {
     return score > 24 ? 'Warning' : 'Critical';
 };
 
+// Every metric key is written (as null) so the columns exist: a SQL tile only gets the columns its
+// rows contain, and a query naming a missing one fails with "column not found".
+const noMetrics = Object.fromEntries(Object.keys(metrics).map((column) => [column, null]));
+
 result = rows.map((row) => ({
+    ...noMetrics,
     ...row,
+    // Some clusters never return overallMemoryUsageBytes; usage percent times capacity stands in.
+    memoryUsedGiB:
+        typeof row.memoryUsedGiB === 'number'
+            ? row.memoryUsedGiB
+            : typeof row.memoryUsagePercent === 'number' && row.memoryCapacityGiB
+              ? (row.memoryUsagePercent / 100) * row.memoryCapacityGiB
+              : null,
     hostExtId: object.rawId,
     hostName: object.name,
     storageUsagePercent:
