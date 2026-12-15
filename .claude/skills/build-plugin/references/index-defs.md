@@ -54,7 +54,7 @@ Defines what gets imported into the SquaredUp graph.
 **Key rules for `steps`:**
 
 - `dataStream.name` maps to a dataStream.json definition in /dataStreams using it's `name` property, this stream should return data with columns that map to the below
-- `objectMapping.id` maps to the column holding the unique stable ID. The stored `sourceId` is prefixed with `sourceType~` — e.g. if `id` returns `"123"` and type is `"My Device"`, the stored value is `"My Device~123"`. To use the raw ID in expressions use `{{object.rawId}}`.
+- `objectMapping.id` maps to the column holding the unique stable ID. The stored `sourceId` is prefixed with `sourceType/` — e.g. if `id` returns `"123"` and type is `"My Device"`, the stored value is `"My Device/123"`. To use the raw ID in expressions use `{{object.rawId}}`.
 - `objectMapping.name` maps to the display name column.
 - `objectMapping.type` maps to the `sourceType` column. It can also be a fixed string: `{ "value": "My Device" }` — use when all rows are the same type, rather than a computed column.
 - `objectMapping.properties` are extra fields stored on the graph node, accessible in scripts as `object.propName`.

@@ -975,7 +975,7 @@ context.config; // current stream parameters (values set by the user in the tile
 > | ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
 > | `id`                          | `string` | Internal graph node id                                                                                                           |
 > | `sourceId`                    | `string` | Source-side id (value from `objectMapping.id`)                                                                                   |
-> | `rawId`                       | `string` | The raw `objectMapping.id` value without the `sourceType~` prefix — usually what scripts want when calling the API for an object |
+> | `rawId`                       | `string` | The raw `objectMapping.id` value without the `sourceType/` prefix — usually what scripts want when calling the API for an object |
 > | `name`                        | `string` | Display name (alias of `displayName`)                                                                                            |
 > | `displayName`                 | `string` | Display name                                                                                                                     |
 > | `type`                        | `string` | The `sourceType`                                                                                                                 |
