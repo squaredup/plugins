@@ -101,7 +101,7 @@ Notes:
 - **Read per rule, not just the top-level flags.** `succeeded: true` means every rule ran, not that any matched — a rule with `edgesCreated: 0` and a healthy `verticesProcessed` ran fine and matched nothing. That is usually a rule bug, but a correct rule reports zero on data that holds nothing to relate, so check the join-key values actually pair up on both sides (`squaredup objects`) before rewriting it. See the common-mistakes table in [correlation-rules.md](correlation-rules.md).
 - `limitExceeded: true` means the rule stopped at the tenant edge limit, so `edgesCreated` is a floor rather than the full match count.
 - `edges` needs `--plugin-id` as well as `--datasource-id`; `correlate-status` needs only the datasource.
-- `edges` lists at most 500 edges by default and sets `truncated: true` when there are more. Pass `--rule` or `--limit` before counting.
+- `edges` lists at most 500 edges by default and sets `truncated: true` when there are more. Pass `--rule`, or `--limit` (at most 5000), before counting.
 - **An empty `edges` result is exit 0, not an error** — poll it the same way you poll `index-status`, rather than treating the first empty read as failure.
 - To re-run an edited rule without a fresh import (the authoring loop after fixing a rule), use `squaredup correlate` — **tenant admin only**. It can't run a rule the data source doesn't have yet, so a new or renamed rule still needs an import. Without admin, trigger another import instead. See [correlation-rules.md](correlation-rules.md).
 

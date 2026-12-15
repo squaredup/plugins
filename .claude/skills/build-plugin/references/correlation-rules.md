@@ -16,7 +16,7 @@ my-plugin/
       relate-alert-to-device.json
 ```
 
-- **The filename (minus `.json`) is the `ruleName`** — the stable identifier used to match rules across plugin upgrades. Same filename on the next deploy = the rule is updated in place; a filename that disappears = the rule is removed: each data source drops it at its next import, and a background cleanup deletes its edges shortly after (it runs about every 20 minutes). **Renaming a file deletes the old rule and creates a new one**, so keep filenames stable once shipped.
+- **The filename (minus `.json`) is the `ruleName`** — the stable identifier used to match rules across plugin upgrades. Same filename on the next deploy = the rule is updated in place; a filename that disappears = the rule is removed: each data source drops it at its next import, and a background cleanup deletes its edges within about half an hour. **Renaming a file deletes the old rule and creates a new one**, so keep filenames stable once shipped.
 - Rules deploy automatically with the plugin — the CLI zips the whole plugin folder, and `squaredup validate` reports `Correlation Rules: N` in its summary.
 - One rule per file. There is no index or manifest to register them in.
 
@@ -51,7 +51,7 @@ Write the shape you want; the platform works out the rule type on install. Each 
 | **Relate** | Draws a labelled edge between two object types                            | the default — no `bridge`, no `objectGroup`, and `labels.forward` isn't `"is"` |
 | **Bridge** | Relates source to target *through* a third, joining object type           | a `bridge` leg is present                   |
 | **Group**  | Buckets source objects under a synthesised grouping object                | `target` is an `objectGroup`                 |
-| **Merge**  | Collapses the two objects into one, instead of relating them              | `labels.forward` is `"is"`, ignoring case and surrounding spaces |
+| **Merge**  | Marks the two objects as the same thing, via a combined object, instead of relating them | `labels.forward` is `"is"`, ignoring case and surrounding spaces |
 
 The platform has two further rule types — **semantic** (fuzzy name matching) and **direct** (one specific object to one other) — that a plugin **cannot** ship; they only exist as user-authored rules. Writing `semanticThreshold` into a file doesn't produce a semantic rule, it produces a Relate rule with no conditions, which fails validation.
 
@@ -194,7 +194,7 @@ Prefer importing a real object type when the API has a list endpoint for it — 
 
 ## Merge — rarely right for a plugin
 
-A forward label of `"is"` (in any case, with or without surrounding spaces) is **canonical**: instead of drawing a relationship, it merges the two objects into a single object in the graph. It exists to reconcile the same real-world thing seen by two different data sources — which a plugin rule can't do, because both legs are scoped to this plugin. Don't ship `"is"` unless you're deliberately deduplicating two object types within your own plugin, and never on a Bridge rule (rejected at validation).
+A forward label of `"is"` (in any case, with or without surrounding spaces) is **canonical**: instead of drawing a relationship, it says the two objects are the same thing. Both objects stay in the graph. The platform adds a third, combined object that carries the properties of both, and links each original to it with an `is` edge, so `edgesCreated` counts two per merged pair. It exists to reconcile the same real-world thing seen by two different data sources — which a plugin rule can't do, because both legs are scoped to this plugin. Don't ship `"is"` unless you're deliberately deduplicating two object types within your own plugin, and never on a Bridge rule (rejected at validation).
 
 ---
 
@@ -243,7 +243,7 @@ There's no limit on the number of rules a plugin ships.
 ## Lifecycle — when edges actually appear
 
 1. **Deploy** — rules ship with the plugin and are stored against the plugin id. Deploying doesn't touch any data source.
-2. **Import** — at each import, the data source's list of rules is brought in line with the plugin's: a new or renamed rule is added, and a deleted one is dropped. A background cleanup (about every 20 minutes) then deletes the dropped rule's edges. The list is visible in Settings → Correlation → Data Source Rules. A data source created after the deploy gets the rules at its first import.
+2. **Import** — at each import, the data source's list of rules is brought in line with the plugin's: a new or renamed rule is added, and a deleted one is dropped. A background cleanup then deletes the dropped rule's edges, within about half an hour — until then they still show in `edges`. The list is visible in Settings → Correlation → Data Source Rules. A data source created after the deploy gets the rules at its first import.
 3. **Evaluation** — correlation runs automatically, fire-and-forget, **after each successful import** for that data source. It is not part of the import's success status, so edges appear shortly *after* `index-status` reports done. Organizations without the observability graph skip correlation entirely.
 
 So the sequence to see edges is always: deploy the rules → run an import → wait a moment. A rule added after the last import produces nothing until the next import completes. An *edited* rule is different: the data source reads the plugin's current version each time it evaluates, so an edit takes effect at the next correlation run.
@@ -306,7 +306,7 @@ Only step 2 is slow. **The loop only works for a rule the data source already ha
 
 - Endpoints reading backwards means source and target are swapped in the rule.
 - An empty list while `correlate-status` reports `edgesCreated > 0` for that rule means the two are looking at different things — most often a `--datasource-id` that isn't the one the rule is scoped to.
-- `edges` lists at most 500 edges unless you pass `--limit`, and sets `truncated: true` when it stops short. Read that flag before counting.
+- `edges` lists at most 500 edges unless you pass `--limit` (at most 5000), and sets `truncated: true` when it stops short. Read that flag before counting.
 - `origin: "plugin"` confirms the edge came from a plugin rule rather than a user-authored or platform one.
 
 **If you aren't a tenant admin**, `correlate` returns "requires a tenant admin". `correlate-status` and `edges` still work, so you can confirm everything — you just have to trigger a fresh import (Checkpoint B) to re-run rules instead of calling `correlate`.
