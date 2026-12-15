@@ -172,14 +172,14 @@ SquaredUp behaviour that reviews have repeatedly got wrong. Treat these as estab
 ### Correlation rules - (correlationRules/\*.json)
 
 - Filenames are the stable rule identity across plugin upgrades, so a rename deletes the old rule and every edge it created. Question any renamed file in a PR, and prefer kebab-case names describing the relationship (e.g. `relate-device-to-site.json`).
-- Four shapes are authorable, recognised from the fields present rather than declared: **Relate** (the default), **Bridge** (has a `bridge` leg), **Group** (`target` is an `objectGroup`), and **Merge** (`labels.forward` is exactly `"is"`). Merge collapses two objects into one rather than relating them, so treat an unexplained `"is"` label as a mistake unless the author is deliberately deduplicating.
+- Four shapes are authorable, recognised from the fields present rather than declared: **Relate** (the default), **Bridge** (has a `bridge` leg), **Group** (`target` is an `objectGroup`), and **Merge** (`labels.forward` is `"is"` in any case, with no `bridge` leg: `validate` rejects `"is"` on a Bridge rule). Merge collapses two objects into one rather than relating them, so treat an unexplained `"is"` label as a mistake unless the author is deliberately deduplicating.
 - displayName - Name the relationship source-first, e.g. "Node runs Pod", "Device reports to Site". Mandatory in practice: it is what identifies the rule in the product.
 - labels - Both `forward` and `reverse` should be present. `reverse` defaults to the forward label when omitted, which reads wrongly in one direction (e.g. "Node scheduled on Pod").
-- Join keys - Every `sourceProperty`/`targetProperty` must be `name`, `rawId`, `sourceType`, or a property the relevant import step maps in `objectMapping.properties`. A property the import doesn't map will validate cleanly and produce zero edges, so check the pairing against `indexDefinitions/` rather than the data stream columns.
+- Join keys - Every `sourceProperty`/`targetProperty` must be `name`, `rawId`, `sourceType`, or a property the relevant import step maps in `objectMapping.properties`. A property the import doesn't map will validate cleanly and produce zero edges, so check the pairing against `indexDefinitions/` rather than the data stream columns. Both sides must also hold the same type: a number never matches a string, and `rawId` is always a string, so a numeric foreign key matched against `rawId` needs converting in the import script or with `{{ String(value) }}`.
 - types - Must match `objectTypes` in metadata.json exactly. Prefer one rule with a `types` array over several near-identical files for the same relationship.
 - Multiple conditions are AND-ed by default. Only expect `conditionLogic` when the author genuinely needs OR/parentheses, and check every condition index it references exists.
 - Format expressions - `sourceExpression`/`targetExpression` run per candidate object on every correlation run. Where the upstream data allows, prefer mapping a clean join key in the import over transforming one here.
-- Scope - Never accept `pluginId`, `configs`, `ruleType`, `schemaVersion`, `origin`, or condition `id`s in the file; all are stamped at deploy time. A plugin rule can only relate its own object types.
+- Scope - Never accept `pluginId`, `configs`, `ruleType`, `schemaVersion`, `origin`, a top-level `id`, or condition `id`s in the file; the platform fills them in, and `validate` doesn't reject them. A plugin rule can only relate its own object types.
 
 ### Documentation - (docs/README.md)
 
