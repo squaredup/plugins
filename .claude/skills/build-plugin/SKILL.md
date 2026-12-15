@@ -230,7 +230,7 @@ my-plugin/
 
 Write `metadata.json`, `ui.json`, and — for any authenticated API — `configValidation.json` plus its backing data stream. Read [metadata.md](references/metadata.md), [data-streams.md](references/data-streams.md) and [ui.md](references/ui.md); for the validation step pattern read [common-patterns.md](references/common-patterns.md).
 
-This is the deployable **shell**: just enough to deploy, add to a tenant, and authenticate. The configValidation backing stream is a single **unscoped** call to a lightweight endpoint (e.g. `/me`) — it both validates the user's config on setup and serves as the auth probe in Checkpoint A. Don't write data streams or import definitions yet.
+This is the deployable **shell**: just enough to deploy, add to a tenant, and authenticate. The configValidation backing stream is a single **unscoped** call to a lightweight endpoint (e.g. `/me`) — it both validates the user's config on setup and serves as the auth probe in Checkpoint A. Don't write data streams or import definitions yet. Keep `indexDefinitions/` out of every deploy until Checkpoint B: adding a data source, or re-saving its credentials, starts an import straight away, so any import definitions already deployed would run before their streams are tested. If that happens — for example on a plugin that already has imports — fix the streams and re-index; the [re-indexing rule](#re-indexing-rule) covers it.
 
 ---
 
