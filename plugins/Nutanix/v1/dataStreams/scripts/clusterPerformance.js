@@ -56,8 +56,19 @@ for (const [column, points] of series) {
     }
 }
 
+// Some clusters never return overallMemoryUsageBytes; usage percent times capacity stands in. It's
+// worked out for each sample before any summary, so a capacity change in the timeframe can't pair a
+// percentage from one sample with a capacity from another.
+const memoryUsedOf = (row) =>
+    typeof row.memoryUsedGiB === 'number'
+        ? row.memoryUsedGiB
+        : typeof row.memoryUsagePercent === 'number' && row.memoryCapacityGiB
+          ? (row.memoryUsagePercent / 100) * row.memoryCapacityGiB
+          : null;
+
 let rows = [...rowsByTime.values()]
     .map((row) => ({ ...constants, ...row }))
+    .map((row) => ({ ...row, memoryUsedGiB: memoryUsedOf(row) }))
     .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
 if (summary !== 'timeline' && rows.length > 1) {
@@ -110,13 +121,6 @@ const noMetrics = Object.fromEntries(Object.keys(metrics).map((column) => [colum
 result = rows.map((row) => ({
     ...noMetrics,
     ...row,
-    // Some clusters never return overallMemoryUsageBytes; usage percent times capacity stands in.
-    memoryUsedGiB:
-        typeof row.memoryUsedGiB === 'number'
-            ? row.memoryUsedGiB
-            : typeof row.memoryUsagePercent === 'number' && row.memoryCapacityGiB
-              ? (row.memoryUsagePercent / 100) * row.memoryCapacityGiB
-              : null,
     clusterExtId: object.rawId,
     clusterName: object.name,
     storageUsagePercent:
