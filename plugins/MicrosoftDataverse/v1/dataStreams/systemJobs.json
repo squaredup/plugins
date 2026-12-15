@@ -1,0 +1,256 @@
+{
+    "name": "systemJobs",
+    "displayName": "System Jobs",
+    "description": "Dataverse system jobs such as workflows, bulk deletes and imports, with status, timings and errors (failed jobs by default)",
+    "tags": [
+        "Automation"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "baseUrl": "{{object.dataverseUrl}}",
+        "endpointPath": "api/data/v9.2/asyncoperations",
+        "headers": [
+            {
+                "key": "Accept",
+                "value": "application/json"
+            },
+            {
+                "key": "OData-MaxVersion",
+                "value": "4.0"
+            },
+            {
+                "key": "OData-Version",
+                "value": "4.0"
+            },
+            {
+                "key": "Prefer",
+                "value": "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\",odata.maxpagesize=500"
+            }
+        ],
+        "getArgs": [
+            {
+                "key": "$select",
+                "value": "asyncoperationid,name,operationtype,statuscode,message,friendlymessage,errorcode,createdon,startedon,completedon,retrycount,depth,_regardingobjectid_value,_ownerid_value"
+            },
+            {
+                "key": "$filter",
+                "value": "{{ ['createdon ge ' + timeframe.start + ' and createdon le ' + timeframe.end, ((s) => s.length ? '(' + s.map((v) => 'statuscode eq ' + v).join(' or ') + ')' : null)([].concat(status || []).map((m) => (m && typeof m === 'object') ? m.value : m).filter((v) => v !== '' && v !== null && v !== undefined))].filter(Boolean).join(' and ') }}"
+            },
+            {
+                "key": "$orderby",
+                "value": "createdon desc"
+            }
+        ],
+        "postRequestScript": "dataverseRows.js",
+        "paging": {
+            "mode": "nextUrl",
+            "in": {
+                "realm": "payload",
+                "path": "@odata.nextLink"
+            }
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "equals",
+            "value": "Environment"
+        },
+        "dataverseUrl": {
+            "type": "contains",
+            "value": ".dynamics.com"
+        }
+    },
+    "ui": [
+        {
+            "type": "autocomplete",
+            "name": "status",
+            "label": "Status(es)",
+            "isMulti": true,
+            "isClearable": true,
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "31",
+                        "label": "Failed"
+                    },
+                    {
+                        "value": "10",
+                        "label": "Waiting"
+                    },
+                    {
+                        "value": "0",
+                        "label": "Waiting for resources"
+                    },
+                    {
+                        "value": "20",
+                        "label": "In progress"
+                    },
+                    {
+                        "value": "21",
+                        "label": "Pausing"
+                    },
+                    {
+                        "value": "22",
+                        "label": "Canceling"
+                    },
+                    {
+                        "value": "30",
+                        "label": "Succeeded"
+                    },
+                    {
+                        "value": "32",
+                        "label": "Canceled"
+                    }
+                ]
+            },
+            "defaultValue": [
+                "31"
+            ],
+            "help": "Leave empty for every status."
+        }
+    ],
+    "timeframes": true,
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "createdon",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "environment",
+            "displayName": "Environment",
+            "shape": "string",
+            "sourceId": "environmentId",
+            "sourceType": "Environment"
+        },
+        {
+            "name": "environmentId",
+            "displayName": "Environment ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "name",
+            "displayName": "Job",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "operationtype_label",
+            "displayName": "Type",
+            "shape": "string"
+        },
+        {
+            "name": "statuscode_label",
+            "displayName": "Status",
+            "valueExpression": "{{ ({ 0: 'Waiting for resources', 10: 'Waiting', 20: 'In progress', 21: 'Pausing', 22: 'Canceling', 30: 'Succeeded', 31: 'Failed', 32: 'Canceled' })[$['statuscode']] || $['statuscode_label'] }}",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "Succeeded"
+                        ],
+                        "error": [
+                            "Failed"
+                        ],
+                        "warning": [
+                            "Waiting",
+                            "Waiting for resources"
+                        ],
+                        "unknown": [
+                            "In progress",
+                            "Pausing",
+                            "Canceling",
+                            "Canceled"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "statuscode",
+            "displayName": "Status code",
+            "shape": [
+                "number",
+                {
+                    "thousandsSeparator": false
+                }
+            ],
+            "visible": false
+        },
+        {
+            "name": "friendlymessage",
+            "displayName": "Message",
+            "shape": "string"
+        },
+        {
+            "name": "message",
+            "displayName": "Details",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "errorcode",
+            "displayName": "Error code",
+            "shape": [
+                "number",
+                {
+                    "thousandsSeparator": false
+                }
+            ]
+        },
+        {
+            "name": "createdon",
+            "displayName": "Created",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "startedon",
+            "displayName": "Started",
+            "shape": "date"
+        },
+        {
+            "name": "completedon",
+            "displayName": "Completed",
+            "shape": "date"
+        },
+        {
+            "name": "duration",
+            "displayName": "Duration",
+            "shape": "seconds",
+            "computed": true,
+            "valueExpression": "{{ $['startedon'] && $['completedon'] ? (new Date($['completedon']) - new Date($['startedon'])) / 1000 : null }}"
+        },
+        {
+            "name": "retrycount",
+            "displayName": "Retries",
+            "shape": "number"
+        },
+        {
+            "name": "_regardingobjectid_value_label",
+            "displayName": "Regarding",
+            "shape": "string"
+        },
+        {
+            "name": "_ownerid_value_label",
+            "displayName": "Owner",
+            "shape": "string"
+        },
+        {
+            "name": "asyncoperationid",
+            "displayName": "Job ID",
+            "shape": "guid",
+            "role": "id",
+            "visible": false
+        }
+    ]
+}

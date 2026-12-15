@@ -1,0 +1,197 @@
+{
+    "name": "spendLimits",
+    "displayName": "Spend Limits",
+    "description": "Each member's effective spend limit, where it is set, and spend so far this period (usage-based plans, or usage credits on seat-based plans)",
+    "tags": [
+        "Cost",
+        "Members"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "v1/organizations/spend_limits/effective",
+        "getArgs": [
+            {
+                "key": "user_ids[]",
+                "value": "{{ ((m) => m.length ? m : null)([].concat(member || []).map((o) => [].concat(o?.rawId ?? [])[0]).filter(Boolean)) }}"
+            }
+        ],
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "100"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "next_page"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        },
+        "postRequestScript": "spendLimits.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "member",
+            "label": "Member(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Member"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "memberId",
+            "displayName": "Member ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "memberId",
+            "sourceType": "Member"
+        },
+        {
+            "name": "memberName",
+            "displayName": "Member",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "memberId",
+            "sourceType": "Member",
+            "drilldown": {
+                "pluginDashboardPath": "member"
+            }
+        },
+        {
+            "name": "email",
+            "displayName": "Email",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "limitState",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "ok"
+                        ],
+                        "warning": [
+                            "near"
+                        ],
+                        "error": [
+                            "reached"
+                        ],
+                        "unmonitored": [
+                            "unlimited"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "limitStatus",
+            "displayName": "Limit status",
+            "shape": "string"
+        },
+        {
+            "name": "unlimited",
+            "displayName": "Unlimited",
+            "shape": "boolean"
+        },
+        {
+            "name": "limitAmount",
+            "displayName": "Monthly limit",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "spend",
+            "displayName": "Spend this period",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "remaining",
+            "displayName": "Remaining",
+            "shape": [
+                "currency",
+                {
+                    "code": "{{column.currency}}",
+                    "decimalPlaces": 2,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "percentUsed",
+            "displayName": "Limit used",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "limitSource",
+            "displayName": "Limit set by",
+            "shape": "string"
+        },
+        {
+            "name": "limitSourceDetail",
+            "displayName": "Seat tier or group",
+            "shape": "string"
+        },
+        {
+            "name": "period",
+            "displayName": "Period",
+            "shape": "string"
+        },
+        {
+            "name": "currency",
+            "displayName": "Currency",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "percentUsed",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "timeframes": false
+}

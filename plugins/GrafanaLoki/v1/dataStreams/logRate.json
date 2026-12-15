@@ -1,0 +1,186 @@
+{
+    "name": "logRate",
+    "displayName": "Log Rate",
+    "description": "Number of log lines per interval for the selected services, split by a label",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "{{ (typeof total !== 'undefined' && String(total) === 'true') ? 'loki/api/v1/query' : 'loki/api/v1/query_range' }}",
+        "getArgs": [
+            {
+                "key": "query",
+                "value": "{{ (() => { const bs = String.fromCharCode(92); const esc = (v) => v.split('').map((c) => ('.*+?^$()[]{|}' + bs).includes(c) ? bs + c : c).join(''); const ids = (p) => (Array.isArray(p) ? p.flatMap((o) => o.rawId) : []).filter((v) => typeof v === 'string' && v !== ''); const matcher = (l, vals) => vals.length === 1 ? l + '=' + JSON.stringify(vals[0]) : l + '=~' + JSON.stringify(vals.map(esc).join('|')); const svcLabel = dataSource.serviceLabel.trim(); const hostObjs = typeof host !== 'undefined' && Array.isArray(host) ? host : []; const hostLabel = String(dataSource.hostLabel || '').trim() || hostObjs.flatMap((o) => o.hostLabel || []).find((v) => typeof v === 'string' && v !== '') || 'host'; const svcs = ids(typeof service !== 'undefined' ? service : null); const hosts = ids(hostObjs); const ms = []; if (svcs.length) ms.push(matcher(svcLabel, svcs)); if (hosts.length) ms.push(matcher(hostLabel, hosts)); if (!ms.length) ms.push(svcLabel + '=~' + JSON.stringify('.+')); const sel = '{' + ms.join(', ') + '}'; const gv = typeof groupBy === 'undefined' ? '' : groupBy; const g0 = Array.isArray(gv) ? gv[0] : gv; const by0 = String((g0 && typeof g0 === 'object' ? g0.value : g0) || '').trim(); const override = String(dataSource.hostLabel || '').trim(); const by = by0 === '$service' ? svcLabel : by0 === '$host' ? (override || ['host', 'hostname', 'host_name', 'nodename', 'node_name', 'node'].join(', ')) : by0; if (by !== '' && by0 !== '$host' && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(by)) return 'Invalid Split by label name ' + JSON.stringify(by) + ' (use letters, digits and underscores only)'; const pipe = typeof pipeline === 'string' && pipeline.trim() !== '' ? ' ' + pipeline.trim() : ''; const span = timeframe.unixEnd - timeframe.unixStart; const raw = Math.max(15, Math.ceil(span / 250)); const tidy = [15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 21600, 43200, 86400]; const step = tidy.find((t) => t >= raw) || raw; const inner = 'count_over_time(' + sel + pipe + ' [' + ((typeof total !== 'undefined' && String(total) === 'true') ? span : step) + 's])'; return by === '' ? 'sum(' + inner + ')' : 'sum by (' + by + ') (' + inner + ')'; })() }}"
+            },
+            {
+                "key": "start",
+                "value": "{{ (typeof total !== 'undefined' && String(total) === 'true') ? null : (timeframe.unixStart) }}"
+            },
+            {
+                "key": "end",
+                "value": "{{ (typeof total !== 'undefined' && String(total) === 'true') ? null : (timeframe.unixEnd) }}"
+            },
+            {
+                "key": "step",
+                "value": "{{ (typeof total !== 'undefined' && String(total) === 'true') ? null : ((() => { const raw = Math.max(15, Math.ceil((timeframe.unixEnd - timeframe.unixStart) / 250)); const tidy = [15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 21600, 43200, 86400]; return (tidy.find((t) => t >= raw) || raw) + 's'; })()) }}"
+            },
+            {
+                "key": "time",
+                "value": "{{ (typeof total !== 'undefined' && String(total) === 'true') ? timeframe.unixEnd : null }}"
+            }
+        ],
+        "headers": [],
+        "postRequestScript": "logRate.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/lokiError.js"
+        }
+    },
+    "matches": "none",
+    "timeframes": true,
+    "ui": [
+        {
+            "type": "objects",
+            "name": "service",
+            "label": "Services (optional)",
+            "help": "Leave empty for every service.",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Service"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "host",
+            "label": "Hosts (optional)",
+            "help": "Leave empty for every host.",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Host"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "autocomplete",
+            "name": "groupBy",
+            "label": "Split by (optional)",
+            "help": "Splits the counts by a label. Pick a suggestion or type any label name, choose **Service** or **Host** for the data source's labels, or clear it for a single total.",
+            "placeholder": "detected_level",
+            "defaultValue": "detected_level",
+            "isMulti": false,
+            "isClearable": true,
+            "allowCustomValues": true,
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "$service",
+                        "label": "Service (the data source's service label)"
+                    },
+                    {
+                        "value": "$host",
+                        "label": "Host (the data source's host label)"
+                    },
+                    {
+                        "value": "detected_level",
+                        "label": "detected_level (log level)"
+                    },
+                    {
+                        "value": "level",
+                        "label": "level"
+                    },
+                    {
+                        "value": "host",
+                        "label": "host"
+                    },
+                    {
+                        "value": "job",
+                        "label": "job"
+                    },
+                    {
+                        "value": "namespace",
+                        "label": "namespace"
+                    },
+                    {
+                        "value": "container",
+                        "label": "container"
+                    },
+                    {
+                        "value": "cluster",
+                        "label": "cluster"
+                    }
+                ]
+            }
+        },
+        {
+            "type": "text",
+            "name": "pipeline",
+            "label": "Log filter (optional)",
+            "placeholder": "|= \"timeout\"",
+            "help": "Applies a LogQL pipeline after the service selector, for example `|= \"error\"` or `| json | status >= 500`."
+        },
+        {
+            "type": "toggle",
+            "name": "total",
+            "label": "Total for the timeframe",
+            "help": "Returns one count per group for the whole timeframe instead of a count per interval."
+        }
+    ],
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "group",
+            "displayName": "Group",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "count",
+            "displayName": "Log Lines",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "service",
+            "displayName": "Service",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "service",
+            "sourceId": "service",
+            "sourceType": "Service",
+            "drilldown": {
+                "pluginDashboardPath": "service"
+            }
+        },
+        {
+            "name": "host",
+            "displayName": "Host",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "host",
+            "sourceId": "host",
+            "sourceType": "Host",
+            "drilldown": {
+                "pluginDashboardPath": "host"
+            }
+        }
+    ]
+}

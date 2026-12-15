@@ -1,0 +1,150 @@
+{
+    "name": "buildStatistics",
+    "displayName": "Build Statistics",
+    "description": "Finished builds, failures, build time and queue time within the selected timeframe, per build configuration or per agent (lighter than Builds on busy servers)",
+    "tags": [
+        "Builds"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "builds",
+        "getArgs": [
+            {
+                "key": "locator",
+                "value": "{{ (() => { const f = d => new Date(d).toISOString().slice(0, 19).split('-').join('').split(':').join('') + '+0000'; const ids = v => (v || []).map(o => { const r = o.rawId !== undefined ? o.rawId : o.sourceId; return Array.isArray(r) ? r[0] : r; }).filter(Boolean); const dim = (n, v) => { const a = ids(v); return a.length === 0 ? null : a.length === 1 ? `${n}:(id:${a[0]})` : `${n}:(${a.map(i => `item:(id:${i})`).join(',')})`; }; return ['defaultFilter:false', 'state:finished', 'canceled:false', 'personal:false', 'branch:default:any', `finishDate:(date:${f(timeframe.start)},condition:after)`, `finishDate:(date:${f(timeframe.end)},condition:before)`, dim('affectedProject', typeof project === 'undefined' ? null : project), dim('buildType', typeof buildConfiguration === 'undefined' ? null : buildConfiguration), dim('agent', typeof agent === 'undefined' ? null : agent), String(excludeComposite) === 'true' ? 'composite:false' : null, 'count:10000'].filter(Boolean).join(','); })() }}"
+            },
+            {
+                "key": "fields",
+                "value": "nextHref,build(status,buildTypeId,queuedDate,startDate,finishDate,buildType(name,projectName),agent(name))"
+            }
+        ],
+        "paging": {
+            "mode": "nextUrl",
+            "in": {
+                "realm": "payload",
+                "path": "nextHref"
+            }
+        },
+        "postRequestScript": "buildStatistics.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "name": "groupBy",
+            "type": "radio",
+            "label": "Group by",
+            "defaultValue": "buildConfiguration",
+            "options": [
+                {
+                    "value": "buildConfiguration",
+                    "label": "Build configuration"
+                },
+                {
+                    "value": "agent",
+                    "label": "Agent"
+                }
+            ]
+        },
+        {
+            "type": "objects",
+            "name": "project",
+            "label": "Project(s)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Project"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "buildConfiguration",
+            "label": "Build Configuration(s)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Build Configuration"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "agent",
+            "label": "Agent(s)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Agent"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "toggle",
+            "name": "excludeComposite",
+            "label": "Exclude composite builds"
+        }
+    ],
+    "metadata": [
+        {
+            "name": "buildTypeId",
+            "displayName": "Build Configuration ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "buildConfiguration",
+            "displayName": "Build Configuration",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "projectName",
+            "displayName": "Project",
+            "shape": "string"
+        },
+        {
+            "name": "agentName",
+            "displayName": "Agent",
+            "shape": "string"
+        },
+        {
+            "name": "builds",
+            "displayName": "Builds",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "failedBuilds",
+            "displayName": "Failed Builds",
+            "shape": "number"
+        },
+        {
+            "name": "buildSeconds",
+            "displayName": "Build Time",
+            "shape": [
+                "seconds",
+                {
+                    "formatDuration": true
+                }
+            ]
+        },
+        {
+            "name": "queueSeconds",
+            "displayName": "Queue Time",
+            "shape": [
+                "seconds",
+                {
+                    "formatDuration": true
+                }
+            ]
+        }
+    ],
+    "timeframes": true
+}

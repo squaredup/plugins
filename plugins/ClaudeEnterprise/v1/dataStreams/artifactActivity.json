@@ -1,0 +1,100 @@
+{
+    "name": "artifactActivity",
+    "displayName": "Artifact Activity",
+    "description": "Artifacts created by type and sharing for the most recent complete day (two days ago, UTC)",
+    "tags": [
+        "Adoption"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "v1/organizations/analytics/artifacts",
+        "getArgs": [
+            {
+                "key": "date",
+                "value": "{{ new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10) }}"
+            }
+        ],
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "1000"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "next_page"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        },
+        "pathToData": "data"
+    },
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "artifact_type",
+            "displayName": "Artifact type",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "is_shared",
+            "displayName": "Shared",
+            "shape": "boolean"
+        },
+        {
+            "name": "artifacts_created_count",
+            "displayName": "Artifacts created",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "published_artifacts_created_count",
+            "displayName": "Published",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "distinct_user_count",
+            "displayName": "Users",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        }
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "artifacts_created_count",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "timeframes": false
+}

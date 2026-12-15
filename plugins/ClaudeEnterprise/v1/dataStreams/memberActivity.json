@@ -1,0 +1,377 @@
+{
+    "name": "memberActivity",
+    "displayName": "Member Activity",
+    "description": "Activity per member over the timeframe across chat, Claude Code, Cowork, Office, Design and Slack (one-day lag)",
+    "tags": [
+        "Adoption",
+        "Members"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "v1/organizations/analytics/users",
+        "getArgs": [
+            {
+                "key": "starting_date",
+                "value": "{{timeframe.start.slice(0, 10)}}"
+            },
+            {
+                "key": "ending_date",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString().slice(0, 10) }}"
+            },
+            {
+                "key": "filter[]",
+                "value": "{{ ((f) => f.length ? f : null)([...[].concat(member || []).map((o) => [].concat(o?.rawId ?? [])[0]).filter(Boolean).map((id) => 'user_id:' + id), ...[].concat(rbacGroup || []).map((o) => [].concat(o?.rawId ?? [])[0]).filter(Boolean).map((id) => 'rbac_group_id:' + id)]) }}"
+            }
+        ],
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "1000"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "next_page"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page"
+            }
+        },
+        "errorHandling": {
+            "type": "path",
+            "realm": "payload",
+            "path": "error.message"
+        },
+        "postRequestScript": "memberActivity.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "member",
+            "label": "Member(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Member"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "rbacGroup",
+            "label": "Group(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Group"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "memberId",
+            "displayName": "Member ID",
+            "shape": "string",
+            "visible": false,
+            "sourceId": "memberId",
+            "sourceType": "Member"
+        },
+        {
+            "name": "memberName",
+            "displayName": "Member",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "memberId",
+            "sourceType": "Member",
+            "drilldown": {
+                "pluginDashboardPath": "member"
+            }
+        },
+        {
+            "name": "lastActivityDate",
+            "displayName": "Last active",
+            "shape": "date"
+        },
+        {
+            "name": "chatMessages",
+            "displayName": "Chat messages",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "chatConversations",
+            "displayName": "Conversations",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "projectsCreated",
+            "displayName": "Projects created",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "artifactsCreated",
+            "displayName": "Artifacts created",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "filesUploaded",
+            "displayName": "Files uploaded",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "claudeCodeSessions",
+            "displayName": "Claude Code sessions",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "commits",
+            "displayName": "Commits",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "pullRequests",
+            "displayName": "Pull requests",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "linesAdded",
+            "displayName": "Lines added",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "linesRemoved",
+            "displayName": "Lines removed",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "editsAccepted",
+            "displayName": "Code edits accepted",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "editsRejected",
+            "displayName": "Code edits rejected",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "editAcceptRate",
+            "displayName": "Edit acceptance",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "coworkSessions",
+            "displayName": "Cowork sessions",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "coworkMessages",
+            "displayName": "Cowork messages",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "coworkActions",
+            "displayName": "Cowork actions",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "officeMessages",
+            "displayName": "Claude in Office messages",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "designMessages",
+            "displayName": "Claude Design messages",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "scienceMessages",
+            "displayName": "Claude Science messages",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "slackMessages",
+            "displayName": "Claude in Slack messages",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "webSearches",
+            "displayName": "Web searches",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "connectorCalls",
+            "displayName": "Connector calls",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "skillsUsed",
+            "displayName": "Skill uses",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 0,
+                    "thousandsSeparator": true
+                }
+            ]
+        }
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "chatMessages",
+                    "desc"
+                ]
+            ]
+        }
+    },
+    "timeframes": [
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth",
+        "thisQuarter",
+        "lastQuarter",
+        "thisYear"
+    ]
+}
