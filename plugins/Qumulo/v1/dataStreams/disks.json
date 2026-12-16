@@ -1,0 +1,39 @@
+{
+    "name": "disks",
+    "displayName": "Disks",
+    "description": "Disk slots in every node with their health, type, model and capacity",
+    "tags": ["Node", "Hardware"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/cluster/slots/",
+        "errorHandling": { "type": "script", "script": "errorHandling/qumuloError.js" }
+    },
+    "matches": "none",
+    "metadata": [
+        { "name": "id", "displayName": "Slot ID", "shape": "string", "role": "label" },
+        {
+            "name": "state",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": ["healthy"],
+                        "warning": ["missing", "wrong_node", "wrong_cluster", "wrong_version"],
+                        "error": ["dead"],
+                        "unmonitored": ["empty"]
+                    }
+                }
+            ]
+        },
+        { "name": "node_id", "displayName": "Node number", "shape": ["number", { "decimalPlaces": 0 }] },
+        { "name": "slot", "displayName": "Slot", "shape": ["number", { "decimalPlaces": 0 }] },
+        { "name": "drive_bay", "displayName": "Drive bay", "shape": "string" },
+        { "name": "disk_type", "displayName": "Type", "shape": "string" },
+        { "name": "disk_model", "displayName": "Model", "shape": "string" },
+        { "name": "disk_serial_number", "displayName": "Serial number", "shape": "string" },
+        { "name": "capacity", "displayName": "Capacity", "shape": ["bytes", { "decimalPlaces": 2 }] }
+    ],
+    "timeframes": false
+}

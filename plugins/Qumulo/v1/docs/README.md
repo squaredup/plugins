@@ -1,4 +1,4 @@
-Monitor your [Qumulo](https://qumulo.com) clusters in SquaredUp: how full each cluster is, the status of its nodes, and which directories are closest to their quota, using the [Qumulo REST API](https://docs.qumulo.com/rest-api-guide/).
+Monitor your [Qumulo](https://qumulo.com) clusters in SquaredUp: capacity, latency, the health of nodes and disks, how much space SMB shares and NFS exports use, and which directories are closest to their quota, using the [Qumulo REST API](https://docs.qumulo.com/rest-api-guide/).
 
 ## Before you start
 
@@ -29,8 +29,11 @@ The account needs these privileges:
 
 | Privilege | Used for |
 | --- | --- |
-| `PRIVILEGE_FS_ATTRIBUTES_READ` | Cluster capacity |
-| `PRIVILEGE_CLUSTER_READ` | Nodes |
+| `PRIVILEGE_FS_ATTRIBUTES_READ` | Cluster capacity, and the space used by a share or export |
+| `PRIVILEGE_CLUSTER_READ` | Nodes, disks and protection status |
+| `PRIVILEGE_ANALYTICS_READ` | Performance and capacity history |
+| `PRIVILEGE_SMB_SHARE_READ` | SMB shares |
+| `PRIVILEGE_NFS_EXPORT_READ` | NFS exports |
 | `PRIVILEGE_QUOTA_READ` | Directory quotas |
 
 ## Configuration
@@ -42,7 +45,7 @@ The account needs these privileges:
 
 If the relay agent doesn't trust the cluster's certificate, for example because it is self-signed, turn on **Ignore certificate errors**.
 
-When you save, the plugin checks that it can reach the cluster, that the token is accepted, and that the account can read capacity, nodes and quotas.
+When you save, the plugin checks that it can reach the cluster, that the token is accepted, and that the account can read capacity, nodes, quotas, SMB shares and NFS exports.
 
 ## Troubleshooting
 
@@ -52,17 +55,27 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 
 ## What this plugin monitors
 
-- **Capacity**: total, used, available and snapshot capacity of the cluster.
-- **Nodes**: each node's status, model and serial number.
-- **Quotas**: the limit and usage of every directory that has a quota.
-
-The **Overview** dashboard shows all three, with the fullest quotas listed first.
+| Dashboard | Shows |
+| --- | --- |
+| **Overview** | Capacity, node health, the used capacity trend and the quotas nearest their limit. |
+| **Performance** | Read, write and metadata latency, IOPS and throughput. |
+| **Hardware** | Node and disk status, and how many more drives or nodes can fail before the cluster stops being operational. |
+| **SMB Shares** | Every SMB share with its space used and quota. |
+| **NFS Exports** | Every NFS export with its space used and quota. |
+| **Quotas** | Every directory quota with its space used and limit. |
+| **SMB Share**, **NFS Export** | One share or export: space used, quota, number of files and directories. |
 
 ## Data streams
 
+- **Capacity History**: capacity used by data, snapshots and metadata over time.
 - **Cluster Capacity**: current capacity of the cluster.
 - **Directory Quotas**: one row for each directory quota, with its limit, usage and percentage used.
+- **Disks**: one row for each disk slot, with its health, type, model and capacity.
+- **NFS Exports** and **SMB Shares**: one row for each export or share, with its path.
+- **NFS Export Usage** and **SMB Share Usage**: space used, files and directories for the exports or shares you select.
 - **Nodes**: one row for each node.
+- **Performance**: latency, IOPS and throughput over time.
+- **Protection Status**: how many more node and drive failures the cluster can sustain.
 - **Version**: the Qumulo Core version and build.
 
 ## What gets indexed
@@ -70,9 +83,12 @@ The **Overview** dashboard shows all three, with the fullest quotas listed first
 | Object type | API source | Represents |
 | --- | --- | --- |
 | **Node** | `GET /v1/cluster/nodes/` | A node in the cluster. |
+| **SMB Share** | `GET /v2/smb/shares/` | An SMB share. |
+| **NFS Export** | `GET /v2/nfs/exports/` | An NFS export. |
 
 ## Known limitations
 
+- **Space used by shares without a quota**: Qumulo doesn't include usage in its list of shares, so the **SMB Shares** and **NFS Exports** dashboards take it from the quota on the same folder. A share without its own quota shows no usage there. Select it to see its usage.
+- **Performance history**: Qumulo keeps 24 hours of performance data, so longer timeframes aren't available. Values are averaged into at most 360 points.
 - **Capacity units**: SquaredUp calculates TB and PB in multiples of 1,024, while Qumulo uses multiples of 1,000. A capacity that Qumulo shows as 3.39 PB appears as 3.01 PB. Percentages are the same in both.
-- **Current values only**: the plugin doesn't show history yet.
-- **Shares**: SMB shares and NFS exports aren't included yet.
+- **Multiple clusters**: each dashboard shows one cluster.

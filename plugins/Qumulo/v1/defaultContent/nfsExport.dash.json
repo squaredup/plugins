@@ -1,0 +1,243 @@
+{
+    "name": "NFS Export",
+    "schemaVersion": "1.5",
+    "timeframe": "none",
+    "variables": [
+        "{{variables.[NFS Export]}}"
+    ],
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "6de8f623-d3ae-494b-8472-35f97394d7a7",
+                "x": 0,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Space Used",
+                    "description": "Quota is blank when the folder has no quota of its own",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT u.\"total_capacity\" AS \"used\", q.\"limit\" AS \"quota\", CASE WHEN q.\"limit\" > 0 THEN u.\"total_capacity\" * 100.0 / q.\"limit\" END AS \"usedPercent\" FROM \"usage\" u LEFT JOIN \"quotas\" q ON q.\"folder\" = COALESCE(NULLIF(RTRIM(u.\"path\", '/'), ''), '/')",
+                            "tables": [
+                                {
+                                    "tableName": "usage",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[nfsExportUsage]}}",
+                                            "name": "nfsExportUsage",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none",
+                                        "scope": {
+                                            "scope": "{{scopes.[NFS Exports]}}",
+                                            "workspace": "{{workspaceId}}",
+                                            "variable": "{{variables.[NFS Export]}}"
+                                        },
+                                        "variables": [
+                                            "{{variables.[NFS Export]}}"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "tableName": "quotas",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[quotas]}}",
+                                            "name": "quotas",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "used",
+                                "displayName": "Space used",
+                                "shape": [
+                                    "bytes",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "quota",
+                                "displayName": "Quota",
+                                "shape": [
+                                    "bytes",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "usedPercent",
+                                "displayName": "Used (%)",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "variables": [
+                        "{{variables.[NFS Export]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "used",
+                                        "type": "quantitative",
+                                        "title": "Space used"
+                                    },
+                                    {
+                                        "field": "quota",
+                                        "type": "quantitative",
+                                        "title": "Quota"
+                                    },
+                                    {
+                                        "field": "usedPercent",
+                                        "type": "quantitative",
+                                        "title": "% of quota"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 3
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "325f37e2-ff8c-4ed6-b4d6-774947adab3d",
+                "x": 2,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Contents",
+                    "description": "",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[nfsExportUsage]}}",
+                        "name": "nfsExportUsage",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[NFS Exports]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[NFS Export]}}"
+                    },
+                    "variables": [
+                        "{{variables.[NFS Export]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "total_files",
+                                        "type": "quantitative",
+                                        "title": "Files"
+                                    },
+                                    {
+                                        "field": "total_directories",
+                                        "type": "quantitative",
+                                        "title": "Directories"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 2
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "5254e120-fa9f-49a4-8566-06f804b29947",
+                "x": 0,
+                "y": 3,
+                "w": 4,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Details",
+                    "description": "",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-properties",
+                        "name": "datastream-properties",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[NFS Exports]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[NFS Export]}}"
+                    },
+                    "variables": [
+                        "{{variables.[NFS Export]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {},
+                            "style": {
+                                "richTableTranspose": true
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

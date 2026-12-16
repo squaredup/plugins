@@ -1,0 +1,28 @@
+{
+    "name": "capacityHistory",
+    "displayName": "Capacity History",
+    "description": "Capacity used by data, metadata and snapshots over time",
+    "tags": ["Cluster", "Capacity"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/analytics/capacity-history/",
+        "getArgs": [
+            { "key": "begin-time", "value": "{{timeframe.unixStart}}" },
+            { "key": "end-time", "value": "{{timeframe.unixEnd}}" },
+            { "key": "interval", "value": "{{timeframe.unixEnd - timeframe.unixStart > 2764800 ? 'daily' : 'hourly'}}" }
+        ],
+        "postRequestScript": "capacityHistory.js",
+        "errorHandling": { "type": "script", "script": "errorHandling/qumuloError.js" }
+    },
+    "matches": "none",
+    "metadata": [
+        { "name": "timestamp", "displayName": "Time", "shape": "date", "role": "timestamp" },
+        { "name": "used", "displayName": "Used", "shape": ["bytes", { "decimalPlaces": 2 }], "role": "value" },
+        { "name": "data", "displayName": "Data", "shape": ["bytes", { "decimalPlaces": 2 }] },
+        { "name": "metadata", "displayName": "Metadata", "shape": ["bytes", { "decimalPlaces": 2 }] },
+        { "name": "snapshots", "displayName": "Snapshots", "shape": ["bytes", { "decimalPlaces": 2 }] },
+        { "name": "total", "displayName": "Total", "shape": ["bytes", { "decimalPlaces": 2 }] }
+    ],
+    "timeframes": ["last24hours", "last7days", "last30days", "thisMonth", "thisQuarter", "thisYear", "lastMonth", "lastQuarter", "lastYear"]
+}

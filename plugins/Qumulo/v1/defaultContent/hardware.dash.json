@@ -1,0 +1,374 @@
+{
+    "name": "Hardware",
+    "schemaVersion": "1.5",
+    "timeframe": "none",
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "dc1a44e3-9701-41d1-81b1-6d60ad9c84ee",
+                "x": 0,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Node Status",
+                    "description": "",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[nodes]}}",
+                        "name": "nodes",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "statusGrid",
+                            "encoding": {
+                                "label": {
+                                    "field": "node_name",
+                                    "type": "nominal",
+                                    "title": "Node"
+                                },
+                                "status": {
+                                    "field": "node_status",
+                                    "type": "nominal",
+                                    "title": "Status"
+                                }
+                            },
+                            "style": {
+                                "statusGridColumnsPerRow": 4,
+                                "statusGridMaxBlockHeight": 120,
+                                "statusGridOrderByField": "id",
+                                "statusGridOrderDirection": "asc"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "3684f092-518e-46c7-abad-cfe11892ef0d",
+                "x": 2,
+                "y": 0,
+                "w": 1,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Disk Status",
+                    "description": "",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[disks]}}",
+                        "name": "disks",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT UPPER(SUBSTR(\"state[Expanded].rawState\", 1, 1)) || REPLACE(SUBSTR(\"state[Expanded].rawState\", 2), '_', ' ') AS \"status\", COUNT(*) AS \"disks\" FROM \"dataset\" GROUP BY 1 ORDER BY 2 DESC"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "pie",
+                            "encoding": {
+                                "label": {
+                                    "field": "status",
+                                    "type": "nominal",
+                                    "title": "Status"
+                                },
+                                "value": {
+                                    "field": "disks",
+                                    "type": "quantitative",
+                                    "title": "Disks"
+                                }
+                            },
+                            "style": {
+                                "pieInnerRadius": 60,
+                                "pieDonutCenterValue": "total",
+                                "labelFontSize": 16,
+                                "pieLegendStyle": "table",
+                                "mappedColors": {
+                                    "Healthy": "#2fb344",
+                                    "Dead": "#d63939",
+                                    "Empty": "#6b7280",
+                                    "Missing": "#f59f00",
+                                    "Wrong*": "#f59f00"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "d9392fd9-7088-481d-8ea0-70216386a38d",
+                "x": 3,
+                "y": 0,
+                "w": 1,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Failure Tolerance",
+                    "description": "How many more drives or nodes can fail before the cluster stops being operational",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[protectionStatus]}}",
+                        "name": "protectionStatus",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "remaining_drive_failures",
+                                        "type": "quantitative",
+                                        "title": "Drives"
+                                    },
+                                    {
+                                        "field": "remaining_node_failures",
+                                        "type": "quantitative",
+                                        "title": "Nodes"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "bf628421-c8c8-42db-868c-7b10aef133d6",
+                "x": 0,
+                "y": 3,
+                "w": 4,
+                "h": 6,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Disks",
+                    "description": "Disks that need attention are listed first",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[disks]}}",
+                        "name": "disks",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"id\", UPPER(SUBSTR(\"state[Expanded].rawState\", 1, 1)) || REPLACE(SUBSTR(\"state[Expanded].rawState\", 2), '_', ' ') AS \"status\", \"node_id\", \"slot\", \"drive_bay\", \"disk_type\", \"disk_model\", \"disk_serial_number\", \"capacity\" FROM \"dataset\" ORDER BY CASE \"state[Expanded].rawState\" WHEN 'healthy' THEN 1 WHEN 'empty' THEN 2 ELSE 0 END, \"node_id\", \"slot\"",
+                        "metadata": [
+                            {
+                                "name": "capacity",
+                                "displayName": "Capacity",
+                                "shape": [
+                                    "bytes",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "node_id",
+                                        "title": "Node",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "width": 80
+                                    },
+                                    {
+                                        "field": "slot",
+                                        "title": "Slot",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "width": 80
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Healthy": "#2fb344",
+                                                "Dead": "#d63939",
+                                                "Empty": "#6b7280",
+                                                "Missing": "#f59f00",
+                                                "Wrong*": "#f59f00"
+                                            }
+                                        },
+                                        "width": 130
+                                    },
+                                    {
+                                        "field": "drive_bay",
+                                        "title": "Drive bay",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "disk_type",
+                                        "title": "Type",
+                                        "renderer": {
+                                            "type": "text"
+                                        },
+                                        "width": 90
+                                    },
+                                    {
+                                        "field": "disk_model",
+                                        "title": "Model",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "disk_serial_number",
+                                        "title": "Serial number",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "capacity",
+                                        "title": "Capacity",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right",
+                                        "width": 140
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6,
+                                "richTableRowHighlight": {
+                                    "field": "status",
+                                    "colors": {
+                                        "Dead": "rgba(214,57,57,0.15)",
+                                        "Missing": "rgba(245,159,0,0.15)",
+                                        "Wrong*": "rgba(245,159,0,0.15)"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "2a341986-8363-495a-9ac0-c6a8b5d32c56",
+                "x": 0,
+                "y": 9,
+                "w": 4,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Nodes",
+                    "description": "",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[nodes]}}",
+                        "name": "nodes",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "node_name",
+                                        "title": "Node",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "id",
+                                        "title": "Number",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "width": 100
+                                    },
+                                    {
+                                        "field": "node_status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "status"
+                                        },
+                                        "width": 140
+                                    },
+                                    {
+                                        "field": "model_number",
+                                        "title": "Model",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "serial_number",
+                                        "title": "Serial number",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "mac_address",
+                                        "title": "MAC address",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

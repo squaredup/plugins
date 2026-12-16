@@ -1,0 +1,27 @@
+{
+    "name": "protectionStatus",
+    "displayName": "Protection Status",
+    "description": "How many more node and drive failures the cluster can sustain and stay operational",
+    "tags": ["Cluster", "Hardware"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/cluster/protection/status",
+        "errorHandling": { "type": "script", "script": "errorHandling/qumuloError.js" }
+    },
+    "matches": "none",
+    "metadata": [
+        { "name": "remaining_drive_failures", "displayName": "Drive failures it can sustain now", "shape": ["number", { "decimalPlaces": 0 }], "role": "value" },
+        { "name": "max_drive_failures", "displayName": "Drive failures when fully protected", "shape": ["number", { "decimalPlaces": 0 }] },
+        { "name": "remaining_node_failures", "displayName": "Node failures it can sustain now", "shape": ["number", { "decimalPlaces": 0 }] },
+        { "name": "max_node_failures", "displayName": "Node failures when fully protected", "shape": ["number", { "decimalPlaces": 0 }] },
+        {
+            "name": "protection",
+            "displayName": "Protection",
+            "computed": true,
+            "valueExpression": "{{ $['remaining_drive_failures'] < 1 ? 'At risk' : $['remaining_drive_failures'] < $['max_drive_failures'] || $['remaining_node_failures'] < $['max_node_failures'] ? 'Reduced' : 'Protected' }}",
+            "shape": ["state", { "map": { "success": ["Protected"], "warning": ["Reduced"], "error": ["At risk"] } }]
+        }
+    ],
+    "timeframes": false
+}

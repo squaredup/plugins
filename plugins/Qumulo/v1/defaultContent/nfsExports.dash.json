@@ -1,0 +1,201 @@
+{
+    "name": "NFS Exports",
+    "schemaVersion": "1.5",
+    "timeframe": "none",
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "7cecd9eb-4e0c-468a-b0ef-f4c5f8ed31f3",
+                "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 10,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "NFS Exports",
+                    "description": "Space used comes from the quota on the same folder. An export without its own quota shows no usage here; select it to see its usage",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT s.\"export_path\" AS \"share\", s.\"fs_path\" AS \"path\", q.\"used\" AS \"used\", q.\"limit\" AS \"quota\", q.\"usedPercent\" AS \"usedPercent\", s.\"description\" AS \"description\", s.\"id\" AS \"shareId\" FROM \"shares\" s LEFT JOIN \"quotas\" q ON q.\"folder\" = s.\"folder\" ORDER BY q.\"usedPercent\" DESC NULLS LAST, s.\"export_path\"",
+                            "tables": [
+                                {
+                                    "tableName": "shares",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[nfsExports]}}",
+                                            "name": "nfsExports",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "quotas",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[quotas]}}",
+                                            "name": "quotas",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "share",
+                                "displayName": "Export",
+                                "shape": "string",
+                                "role": "label",
+                                "sourceType": "NFS Export",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "shareId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "nfs-export"
+                                }
+                            },
+                            {
+                                "name": "shareId",
+                                "visible": false
+                            },
+                            {
+                                "name": "used",
+                                "displayName": "Space used",
+                                "shape": [
+                                    "bytes",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "quota",
+                                "displayName": "Quota",
+                                "shape": [
+                                    "bytes",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "usedPercent",
+                                "displayName": "Used (%)",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "share",
+                                        "title": "Export",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "path",
+                                        "title": "Path",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "used",
+                                        "title": "Space used",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right",
+                                        "width": 140
+                                    },
+                                    {
+                                        "field": "quota",
+                                        "title": "Quota",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right",
+                                        "width": 140
+                                    },
+                                    {
+                                        "field": "usedPercent",
+                                        "title": "Used (%)",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 80,
+                                                    "color": "#2fb344"
+                                                },
+                                                {
+                                                    "to": 90,
+                                                    "color": "#f59f00"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#d63939"
+                                                },
+                                                {
+                                                    "to": 1000000,
+                                                    "color": "#d63939"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "description",
+                                        "title": "Description",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

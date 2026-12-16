@@ -1,0 +1,243 @@
+{
+    "name": "SMB Share",
+    "schemaVersion": "1.5",
+    "timeframe": "none",
+    "variables": [
+        "{{variables.[SMB Share]}}"
+    ],
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "bbcdfb8a-adc9-4985-b80b-7d68b068c2af",
+                "x": 0,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Space Used",
+                    "description": "Quota is blank when the folder has no quota of its own",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT u.\"total_capacity\" AS \"used\", q.\"limit\" AS \"quota\", CASE WHEN q.\"limit\" > 0 THEN u.\"total_capacity\" * 100.0 / q.\"limit\" END AS \"usedPercent\" FROM \"usage\" u LEFT JOIN \"quotas\" q ON q.\"folder\" = COALESCE(NULLIF(RTRIM(u.\"path\", '/'), ''), '/')",
+                            "tables": [
+                                {
+                                    "tableName": "usage",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[smbShareUsage]}}",
+                                            "name": "smbShareUsage",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none",
+                                        "scope": {
+                                            "scope": "{{scopes.[SMB Shares]}}",
+                                            "workspace": "{{workspaceId}}",
+                                            "variable": "{{variables.[SMB Share]}}"
+                                        },
+                                        "variables": [
+                                            "{{variables.[SMB Share]}}"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "tableName": "quotas",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[quotas]}}",
+                                            "name": "quotas",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "used",
+                                "displayName": "Space used",
+                                "shape": [
+                                    "bytes",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "quota",
+                                "displayName": "Quota",
+                                "shape": [
+                                    "bytes",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "usedPercent",
+                                "displayName": "Used (%)",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "variables": [
+                        "{{variables.[SMB Share]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "used",
+                                        "type": "quantitative",
+                                        "title": "Space used"
+                                    },
+                                    {
+                                        "field": "quota",
+                                        "type": "quantitative",
+                                        "title": "Quota"
+                                    },
+                                    {
+                                        "field": "usedPercent",
+                                        "type": "quantitative",
+                                        "title": "% of quota"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 3
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "89c0c983-12b5-4f35-aea6-cc8f35904b43",
+                "x": 2,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Contents",
+                    "description": "",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[smbShareUsage]}}",
+                        "name": "smbShareUsage",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[SMB Shares]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[SMB Share]}}"
+                    },
+                    "variables": [
+                        "{{variables.[SMB Share]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "total_files",
+                                        "type": "quantitative",
+                                        "title": "Files"
+                                    },
+                                    {
+                                        "field": "total_directories",
+                                        "type": "quantitative",
+                                        "title": "Directories"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 2
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "8bb9ccaa-7253-46ef-b6bf-0abb2fe05cbe",
+                "x": 0,
+                "y": 3,
+                "w": 4,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Details",
+                    "description": "",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-properties",
+                        "name": "datastream-properties",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[SMB Shares]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[SMB Share]}}"
+                    },
+                    "variables": [
+                        "{{variables.[SMB Share]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {},
+                            "style": {
+                                "richTableTranspose": true
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}
