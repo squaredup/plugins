@@ -1,0 +1,265 @@
+{
+    "name": "Connections",
+    "schemaVersion": "1.5",
+    "timeframe": "none",
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "cbd4bd71-155c-476a-a0b5-43c546f19edf",
+                "x": 0,
+                "y": 0,
+                "w": 1,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Client Connections",
+                    "description": "A client is one IP address, and can have several connections",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[clientConnections]}}",
+                        "name": "clientConnections",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT COUNT(*) AS \"connections\", COUNT(DISTINCT \"clientAddress\") AS \"clients\" FROM \"dataset\""
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "connections",
+                                        "type": "quantitative",
+                                        "title": "Connections"
+                                    },
+                                    {
+                                        "field": "clients",
+                                        "type": "quantitative",
+                                        "title": "Clients"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "a417f140-bc7c-4bb8-8aaa-292b12906e4d",
+                "x": 1,
+                "y": 0,
+                "w": 1,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Clients by Protocol",
+                    "description": "A client that uses two protocols counts in both",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[clientConnections]}}",
+                        "name": "clientConnections",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"protocol\", COUNT(DISTINCT \"clientAddress\") AS \"clients\" FROM \"dataset\" GROUP BY 1 ORDER BY 2"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "protocol",
+                                    "type": "nominal",
+                                    "title": "Protocol"
+                                },
+                                "y": {
+                                    "field": "clients",
+                                    "type": "quantitative",
+                                    "title": "Clients"
+                                }
+                            },
+                            "style": {
+                                "cartesianHorizontal": true,
+                                "cartesianBarBorderRadius": 3,
+                                "cartesianShowHorizontalGridLines": false,
+                                "cartesianYAxisDecimalPlaces": 0,
+                                "showLabels": true,
+                                "legendPosition": "none",
+                                "colors": [
+                                    "#8b5cf6"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "da2c5689-bca9-445a-b82e-671435c2c75e",
+                "x": 2,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Clients by Node",
+                    "description": "A client connected to two nodes counts on both",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT n.\"node_name\" AS \"node\", COUNT(DISTINCT c.\"clientAddress\") AS \"clients\" FROM \"nodes\" n LEFT JOIN \"connections\" c ON c.\"nodeId\" = n.\"id\" GROUP BY n.\"node_name\", n.\"id\" ORDER BY n.\"id\" DESC",
+                            "tables": [
+                                {
+                                    "tableName": "nodes",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[nodes]}}",
+                                            "name": "nodes",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "connections",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[clientConnections]}}",
+                                            "name": "clientConnections",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "node",
+                                    "type": "nominal",
+                                    "title": "Node"
+                                },
+                                "y": {
+                                    "field": "clients",
+                                    "type": "quantitative",
+                                    "title": "Clients"
+                                }
+                            },
+                            "style": {
+                                "cartesianHorizontal": true,
+                                "cartesianBarBorderRadius": 3,
+                                "cartesianShowHorizontalGridLines": false,
+                                "cartesianYAxisDecimalPlaces": 0,
+                                "showLabels": true,
+                                "legendPosition": "none",
+                                "colors": [
+                                    "#0ea5e9"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "59d92536-6b8d-4843-8d12-1aa45a0a8e27",
+                "x": 0,
+                "y": 3,
+                "w": 4,
+                "h": 7,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Clients by IP Address",
+                    "description": "",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[clientConnections]}}",
+                        "name": "clientConnections",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"clientAddress\", COUNT(*) AS \"connections\", STRING_AGG(DISTINCT \"protocol\", ', ' ORDER BY \"protocol\") AS \"protocols\", ARRAY_TO_STRING(LIST_SORT(LIST(DISTINCT CAST(\"nodeId\" AS INTEGER))), ', ') AS \"nodes\" FROM \"dataset\" GROUP BY 1 ORDER BY 2 DESC, 1"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "clientAddress",
+                                        "title": "Client IP address",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "connections",
+                                        "title": "Connections",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right",
+                                        "width": 140
+                                    },
+                                    {
+                                        "field": "protocols",
+                                        "title": "Protocols",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "nodes",
+                                        "title": "Node numbers",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

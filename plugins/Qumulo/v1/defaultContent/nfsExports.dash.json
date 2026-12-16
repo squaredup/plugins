@@ -8,9 +8,204 @@
         "version": 1,
         "contents": [
             {
-                "i": "7cecd9eb-4e0c-468a-b0ef-f4c5f8ed31f3",
+                "i": "200ece6e-b1ae-4229-a8f6-af372d368374",
                 "x": 0,
                 "y": 0,
+                "w": 1,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Quota Coverage",
+                    "description": "",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT COUNT(*) AS \"shares\", COUNT(*) FILTER (WHERE q.\"folder\" IS NULL) AS \"noQuota\" FROM \"shares\" s LEFT JOIN \"quotas\" q ON q.\"folder\" = s.\"folder\"",
+                            "tables": [
+                                {
+                                    "tableName": "shares",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[nfsExports]}}",
+                                            "name": "nfsExports",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "quotas",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[quotas]}}",
+                                            "name": "quotas",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "shares",
+                                        "type": "quantitative",
+                                        "title": "Exports"
+                                    },
+                                    {
+                                        "field": "noQuota",
+                                        "type": "quantitative",
+                                        "title": "Without a quota"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "e70c1a2a-5a50-4c3e-aae2-9f0eb0810d80",
+                "x": 1,
+                "y": 0,
+                "w": 3,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Exports Without a Quota",
+                    "description": "Exports whose folder has no quota of its own. Empty when they all have one",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT s.\"export_path\" AS \"share\", s.\"fs_path\" AS \"path\", s.\"description\" AS \"description\", s.\"id\" AS \"shareId\" FROM \"shares\" s LEFT JOIN \"quotas\" q ON q.\"folder\" = s.\"folder\" WHERE q.\"folder\" IS NULL ORDER BY s.\"export_path\"",
+                            "tables": [
+                                {
+                                    "tableName": "shares",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[nfsExports]}}",
+                                            "name": "nfsExports",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "quotas",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[quotas]}}",
+                                            "name": "quotas",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "share",
+                                "displayName": "Export",
+                                "shape": "string",
+                                "role": "label",
+                                "sourceType": "NFS Export",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "shareId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "nfs-export"
+                                }
+                            },
+                            {
+                                "name": "shareId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "share",
+                                        "title": "Export",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "path",
+                                        "title": "Path",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "description",
+                                        "title": "Description",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "7cecd9eb-4e0c-468a-b0ef-f4c5f8ed31f3",
+                "x": 0,
+                "y": 3,
                 "w": 4,
                 "h": 10,
                 "moved": false,
