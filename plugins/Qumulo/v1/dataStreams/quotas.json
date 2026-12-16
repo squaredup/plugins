@@ -1,0 +1,30 @@
+{
+    "name": "quotas",
+    "displayName": "Directory Quotas",
+    "description": "Directories that have a quota, with the limit, capacity used and percentage of the limit used",
+    "tags": ["Quota", "Capacity"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/files/quotas/status/",
+        "paging": {
+            "mode": "token",
+            "pageSize": { "realm": "queryArg", "path": "limit", "value": "1000" },
+            "in": { "realm": "payload", "path": "paging.next" },
+            "out": { "realm": "queryArg", "path": "after" }
+        },
+        "postRequestScript": "quotas.js",
+        "errorHandling": { "type": "script", "script": "errorHandling/qumuloError.js" }
+    },
+    "matches": "none",
+    "metadata": [
+        { "name": "path", "displayName": "Directory", "shape": "string", "role": "label" },
+        { "name": "usedPercent", "displayName": "Used (%)", "shape": ["percent", { "decimalPlaces": 1 }], "role": "value" },
+        { "name": "used", "displayName": "Used", "shape": ["bytes", { "decimalPlaces": 2 }] },
+        { "name": "limit", "displayName": "Limit", "shape": ["bytes", { "decimalPlaces": 2 }] },
+        { "name": "remaining", "displayName": "Remaining", "shape": ["bytes", { "decimalPlaces": 2 }] },
+        { "name": "directoryId", "displayName": "Directory ID", "shape": "string", "visible": false }
+    ],
+    "defaultShaping": { "sort": { "by": [["usedPercent", "desc"]] } },
+    "timeframes": false
+}
