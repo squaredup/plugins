@@ -46,9 +46,12 @@ Nautobot records the intended state of your network, not live health, so the das
 
 ## Data streams
 
-- **Locations**: every location with its full path, location type, parent, status, tenant, facility, address and coordinates. Account-wide, with optional **Location(s)** (includes the locations beneath), **Location type(s)** and **Tag(s)** filters.
+- **Object Breakdown**: counts of locations, racks, devices, virtual machines, prefixes, IP addresses, VLANs or circuits, grouped by the fields you choose, such as status, role, location, manufacturer, model, platform, software version or data gaps. Several object types can be counted in one request. The counts are complete on large instances, because Nautobot returns only the grouped fields and the stream returns counts rather than objects. The out-of-the-box summary tiles use it.
+- **Change Breakdown**: counts of Nautobot changes in the timeframe, grouped by action, user, object type, hour or day. Complete on busy instances, for timeframes up to 30 days.
+- **Job Breakdown**: counts of job runs in the timeframe, grouped by status, job, hour or day, with an optional **Status** filter. Complete on busy instances.
+- **Locations**: every location with its full path, location type, parent, status, tenant, facility, address and coordinates. Account-wide, with optional **Location(s)** (includes the locations beneath), **Location type(s)** and **Tag(s)** filters, and an **Only locations with coordinates** option for maps.
 - **Racks**: every rack with location, rack group, status, role, height, device count, used and free units, and utilization. Account-wide, with optional **Rack(s)**, **Location(s)** and **Tag(s)** filters.
-- **Devices**: every device with status, role, manufacturer, model, platform, location, rack and position, serial, tenant, primary IP, software version and end of support, and data-quality flags. Account-wide, with optional **Device(s)**, **Location(s)**, **Rack(s)**, **Role(s)** and **Tag(s)** filters.
+- **Devices**: every device with status, role, manufacturer, model, platform, location, rack and position, serial, tenant, primary IP, software version and end of support, and data-quality flags. Account-wide, with optional **Device(s)**, **Location(s)**, **Rack(s)**, **Role(s)** and **Tag(s)** filters, a **Not updated for (days)** filter, and a **Filter** that takes Nautobot GraphQL filter arguments such as `has_primary_ip: false`.
 - **Virtual Machines**: every virtual machine with status, role, cluster, location, platform, vCPUs, memory, disk and primary IP. Account-wide, with optional **Virtual machine(s)**, **Location(s)**, **Role(s)** and **Tag(s)** filters.
 - **Prefixes**: every IP prefix with type, namespace, status, role, VLAN, locations and parent. Account-wide, with optional **Prefix(es)**, **Location(s)** and **Tag(s)** filters.
 - **Prefix Utilization**: size, used and available space, and utilization for each prefix. Account-wide, with optional **Prefix(es)**, **Location(s)** and **Tag(s)** filters.
@@ -57,7 +60,7 @@ Nautobot records the intended state of your network, not live health, so the das
 - **VLANs**: every VLAN with VLAN ID, status, role, group, tenant, locations and prefixes. Account-wide, with optional **Location(s)** and **Tag(s)** filters.
 - **Power Feeds**: every power feed with location, power panel, rack, status, type, supply, phase, voltage, amperage, maximum utilization, available power and whether it is cabled. Account-wide, with optional **Location(s)**, **Rack(s)** and **Tag(s)** filters.
 - **Device Interfaces**: interfaces on the selected devices, with status, type, mode, VLANs, IP addresses, cabling and what each is connected to. Per device.
-- **Object Changes**: the Nautobot change log, with time, user, action, object type and object. Account-wide, for timeframes up to 30 days, with optional **Object**, **Action** and **Object type** filters.
+- **Object Changes**: the Nautobot change log, with time, user, action, object type and object. Account-wide, for timeframes up to 30 days, with optional **Object**, **Action** and **Object type** filters, and a **Latest 1,000 changes only** option that reads just the most recent page.
 - **Job Results**: Nautobot job runs with status, start and finish times, duration, worker, and error and warning counts. Account-wide, with an optional **Status** filter.
 - **Instance Status**: the Nautobot version, installed apps and the number of background workers.
 - **GraphQL Query**: runs a Nautobot GraphQL query you write and returns one row per item in the first list in the result, with nested fields flattened into columns.
@@ -87,8 +90,9 @@ Imports run every 12 hours by default. Dashboard tiles query Nautobot live, but 
 ## Known limitations
 
 - **Nautobot 2.0 or later.** Nautobot 1.x uses sites and regions instead of locations and isn't supported.
+- **Large instances.** A tile that lists objects reads them page by page for about 12 seconds, then shows what it has with the warning "The request timed out. The tile may not display all available data." Through a relay agent that is roughly 2,500 to 3,500 devices, or a few thousand changes. The counts and charts on the out-of-the-box dashboards use **Object Breakdown** and **Change Breakdown**, so they stay complete. Lists such as **Devices with Data Gaps** and **Job Results** can stop early; filter them by location, role, tag or object to see everything you need. Tested with 18,000 devices and 14,000 changes a day.
 - **Response size.** A tile can return up to about 6 MB of data. On very large instances, use the location, tag or other filters on tiles that list devices, IP addresses or interfaces.
-- **Change log.** Each change in Nautobot carries a full copy of the object, so a tile can show roughly 15,000 changes at most. Busy instances, or a bulk import, can exceed that over 7 or 30 days. Use a shorter timeframe, or filter by object, action or object type.
+- **Change log.** Each change in Nautobot carries a full copy of the object, so the **Object Changes** list can show roughly 15,000 changes at most. **Change Breakdown** counts aren't affected.
 - **Prefix utilization** reads the ID of every IP address in each prefix. On instances with very large prefixes, filter the tile by location or prefix.
 - **Rack space.** A unit counts as used if a device occupies it on either face. Devices without a rack position, such as devices in device bays, don't use rack units.
 - **Power.** Available power is the feed's rated capacity, as calculated by Nautobot. Nautobot doesn't record live power draw.

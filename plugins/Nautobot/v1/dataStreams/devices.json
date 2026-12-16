@@ -17,7 +17,7 @@
             }
         ],
         "postBody": {
-            "query": "query Devices($offset: Int = 0) { devices(limit: 500, offset: $offset{{ (typeof device !== 'undefined' && device && device.length) ? ', id: ' + JSON.stringify(device.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof location !== 'undefined' && location && location.length) ? ', location: ' + JSON.stringify(location.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof rack !== 'undefined' && rack && rack.length) ? ', rack: ' + JSON.stringify(rack.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof role !== 'undefined' && role && role.length) ? ', role: ' + JSON.stringify([].concat(role).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id name serial asset_tag face position status { name } role { name } tenant { name } platform { name } device_type { model u_height manufacturer { name } } location { id name location_type { name } } rack { id name } primary_ip4 { address host } primary_ip6 { address host } software_version { version end_of_support_date } created last_updated url tags { name } _custom_field_data } }"
+            "query": "query Devices($offset: Int = 0) { devices(limit: 500, offset: $offset{{ (typeof device !== 'undefined' && device && device.length) ? ', id: ' + JSON.stringify(device.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof location !== 'undefined' && location && location.length) ? ', location: ' + JSON.stringify(location.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof rack !== 'undefined' && rack && rack.length) ? ', rack: ' + JSON.stringify(rack.map(o => String([].concat(o.rawId)[0]))) : '' }}{{ (typeof role !== 'undefined' && role && role.length) ? ', role: ' + JSON.stringify([].concat(role).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}{{ (typeof filter === 'string' && filter.trim()) ? ', ' + filter.trim() : '' }}{{ (typeof notUpdatedForDays !== 'undefined' && Number(notUpdatedForDays) > 0) ? ', last_updated__lt: ' + JSON.stringify(new Date(Date.now() - Number(notUpdatedForDays) * 86400000).toISOString()) : '' }}{{ (typeof tag !== 'undefined' && tag && tag.length) ? ', tags: ' + JSON.stringify([].concat(tag).flatMap(t => (t && typeof t === 'object') ? [t.value] : String(t).split(',')).map(t => String(t).trim()).filter(Boolean)) : '' }}) { id name serial asset_tag face position status { name } role { name } tenant { name } platform { name } device_type { model u_height manufacturer { name } } location { id name location_type { name } } rack { id name } primary_ip4 { address host } primary_ip6 { address host } software_version { version end_of_support_date } created last_updated url tags { name } _custom_field_data } }"
         },
         "paging": {
             "mode": "offset",
@@ -105,6 +105,19 @@
                 "dataStreamName": "tags",
                 "dataSourceConfig": {}
             }
+        },
+        {
+            "type": "number",
+            "name": "notUpdatedForDays",
+            "label": "Not updated for (days) (optional)",
+            "help": "Returns only devices whose Nautobot record hasn't changed for at least this many days."
+        },
+        {
+            "type": "text",
+            "name": "filter",
+            "label": "Filter (optional)",
+            "placeholder": "has_primary_ip: false",
+            "help": "Nautobot GraphQL filter arguments for devices, for example `has_primary_ip: false`, `has_software_version: true` or `serial__ie: \"\"`. Filtering in Nautobot keeps large estates inside the tile's time limit."
         }
     ],
     "metadata": [

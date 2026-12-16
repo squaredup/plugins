@@ -1,0 +1,125 @@
+{
+    "name": "jobBreakdown",
+    "displayName": "Job Breakdown",
+    "description": "Count of job runs in the timeframe, grouped by the fields you choose. Complete for busy instances, because it returns counts rather than every job result",
+    "tags": [
+        "Activity"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "{{ ((dims, status) => { const sel = {'status': 'status', 'job': 'name', 'hour': 'date_created', 'day': 'date_created'}; const fields = Array.from(new Set(dims.map((d) => sel[d]).filter(Boolean))); return '{ job_results(date_created__gte: ' + JSON.stringify(timeframe.start) + ', date_created__lte: ' + JSON.stringify(timeframe.end) + (status ? ', status: ' + JSON.stringify(status) : '') + ') { ' + (fields.length ? fields.join(' ') : 'status') + ' } }'; })([].concat(typeof groupBy !== 'undefined' && groupBy ? groupBy : []).map((v) => (v && typeof v === 'object') ? v.value : v).filter(Boolean), [].concat(typeof status !== 'undefined' && status ? status : []).map((v) => (v && typeof v === 'object') ? v.value : v)[0] || '') }}"
+        },
+        "postRequestScript": "jobBreakdown.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "groupBy",
+            "label": "Group by",
+            "isMulti": true,
+            "options": [
+                {
+                    "value": "status",
+                    "label": "Status"
+                },
+                {
+                    "value": "job",
+                    "label": "Job"
+                },
+                {
+                    "value": "hour",
+                    "label": "Hour"
+                },
+                {
+                    "value": "day",
+                    "label": "Day"
+                }
+            ],
+            "help": "Leave empty for a single total. Hour and day group job runs into time buckets for charts over time."
+        },
+        {
+            "type": "choiceChips",
+            "name": "status",
+            "label": "Status",
+            "options": [
+                {
+                    "value": "SUCCESS",
+                    "label": "Succeeded"
+                },
+                {
+                    "value": "FAILURE",
+                    "label": "Failed"
+                },
+                {
+                    "value": "STARTED",
+                    "label": "Running"
+                },
+                {
+                    "value": "PENDING",
+                    "label": "Pending"
+                },
+                {
+                    "value": "REVOKED",
+                    "label": "Cancelled"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "date_created",
+            "displayName": "Created",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "name",
+            "displayName": "Job",
+            "shape": "string"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "SUCCESS"
+                        ],
+                        "error": [
+                            "FAILURE",
+                            "REJECTED"
+                        ],
+                        "warning": [
+                            "REVOKED",
+                            "RETRY"
+                        ],
+                        "unknown": [
+                            "PENDING",
+                            "RECEIVED",
+                            "STARTED",
+                            "IGNORED"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "count",
+            "displayName": "Runs",
+            "shape": "number"
+        }
+    ],
+    "timeframes": true
+}

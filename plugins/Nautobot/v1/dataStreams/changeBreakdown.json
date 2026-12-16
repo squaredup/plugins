@@ -1,0 +1,90 @@
+{
+    "name": "changeBreakdown",
+    "displayName": "Change Breakdown",
+    "description": "Count of object changes in the timeframe, grouped by the fields you choose. Complete for busy instances, because it returns counts rather than every change",
+    "tags": [
+        "Activity"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "{{ ((dims) => { const sel = {'action': 'action', 'user': 'user_name', 'objectType': 'changed_object_type { app_label model }', 'hour': 'time', 'day': 'time'}; const fields = Array.from(new Set(dims.map((d) => sel[d]).filter(Boolean))); return '{ object_changes(time__gte: ' + JSON.stringify(timeframe.start) + ', time__lte: ' + JSON.stringify(timeframe.end) + ') { ' + (fields.length ? fields.join(' ') : 'action') + ' } }'; })([].concat(typeof groupBy !== 'undefined' && groupBy ? groupBy : []).map((v) => (v && typeof v === 'object') ? v.value : v).filter(Boolean)) }}"
+        },
+        "postRequestScript": "changeBreakdown.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "groupBy",
+            "label": "Group by",
+            "isMulti": true,
+            "options": [
+                {
+                    "value": "action",
+                    "label": "Action"
+                },
+                {
+                    "value": "user",
+                    "label": "User"
+                },
+                {
+                    "value": "objectType",
+                    "label": "Object type"
+                },
+                {
+                    "value": "hour",
+                    "label": "Hour"
+                },
+                {
+                    "value": "day",
+                    "label": "Day"
+                }
+            ],
+            "help": "Leave empty for a single total. Hour and day group changes into time buckets for charts over time."
+        }
+    ],
+    "metadata": [
+        {
+            "name": "time",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "action",
+            "displayName": "Action",
+            "shape": "string"
+        },
+        {
+            "name": "user_name",
+            "displayName": "User",
+            "shape": "string"
+        },
+        {
+            "name": "changed_object_type",
+            "displayName": "Object Type",
+            "shape": "string"
+        },
+        {
+            "name": "count",
+            "displayName": "Changes",
+            "shape": "number"
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days"
+    ]
+}

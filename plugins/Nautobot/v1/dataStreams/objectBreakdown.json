@@ -1,0 +1,298 @@
+{
+    "name": "objectBreakdown",
+    "displayName": "Object Breakdown",
+    "description": "Count of objects of one or more types, grouped by the fields you choose. Complete for large estates, because Nautobot returns only the grouped fields and the stream returns counts rather than objects",
+    "tags": [
+        "Inventory",
+        "Summary"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "post",
+        "endpointPath": "api/graphql/",
+        "headers": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "postBody": {
+            "query": "{{ ((types, dims, f) => { const valid = {'status': ['devices', 'virtual_machines', 'locations', 'racks', 'prefixes', 'ip_addresses', 'vlans', 'circuits'], 'role': ['devices', 'virtual_machines', 'racks', 'prefixes', 'ip_addresses', 'vlans'], 'location': ['devices', 'racks'], 'locationType': ['locations'], 'tenant': ['devices', 'virtual_machines', 'locations', 'racks', 'prefixes', 'ip_addresses', 'vlans', 'circuits'], 'platform': ['devices', 'virtual_machines'], 'manufacturer': ['devices'], 'model': ['devices'], 'softwareVersion': ['devices', 'virtual_machines'], 'softwareSupport': ['devices', 'virtual_machines'], 'cluster': ['virtual_machines'], 'type': ['prefixes', 'ip_addresses'], 'namespace': ['prefixes'], 'vlanGroup': ['vlans'], 'provider': ['circuits'], 'circuitType': ['circuits'], 'lastUpdated': ['devices', 'virtual_machines', 'locations', 'racks', 'prefixes', 'ip_addresses', 'vlans', 'circuits'], 'dataGaps': ['devices', 'virtual_machines', 'ip_addresses']}; const sel = {'status': 'status { name }', 'role': 'role { name }', 'location': 'location { name }', 'locationType': 'location_type { name }', 'tenant': 'tenant { name }', 'platform': 'platform { name }', 'manufacturer': 'device_type { manufacturer { name } }', 'model': 'device_type { model }', 'softwareVersion': 'software_version { version }', 'softwareSupport': 'software_version { end_of_support_date }', 'cluster': 'cluster { name }', 'type': 'type', 'namespace': 'namespace { name }', 'vlanGroup': 'vlan_group { name }', 'provider': 'provider { name }', 'circuitType': 'circuit_type { name }', 'lastUpdated': 'last_updated'}; const gaps = {'devices': 'serial primary_ip4 { id } primary_ip6 { id } tenant { id } platform { id } rack { id }', 'virtual_machines': 'primary_ip4 { id } primary_ip6 { id } tenant { id } platform { id }', 'ip_addresses': 'interfaces { id } vm_interfaces { id }'}; return '{ ' + types.map((t) => { const fields = Array.from(new Set(dims.filter((d) => (valid[d] || []).includes(t)).map((d) => d === 'dataGaps' ? gaps[t] : sel[d]))); return t + (f ? '(' + f + ')' : '') + ' { ' + (fields.length ? fields.join(' ') : 'id') + ' }'; }).join(' ') + ' }'; })(((list) => list.length ? list : ['devices'])(Array.from(new Set([].concat(typeof objectType !== 'undefined' && objectType ? objectType : []).map((v) => (v && typeof v === 'object') ? v.value : v).filter((v) => ['devices', 'virtual_machines', 'locations', 'racks', 'prefixes', 'ip_addresses', 'vlans', 'circuits'].includes(v))))), [].concat(typeof groupBy !== 'undefined' && groupBy ? groupBy : []).map((v) => (v && typeof v === 'object') ? v.value : v).filter(Boolean), (typeof filter === 'string' && filter.trim()) ? filter.trim() : '') }}"
+        },
+        "postRequestScript": "objectBreakdown.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "autocomplete",
+            "name": "objectType",
+            "label": "Object type(s)",
+            "isMulti": true,
+            "defaultValue": [
+                "devices"
+            ],
+            "data": {
+                "source": "fixed",
+                "values": [
+                    {
+                        "value": "devices",
+                        "label": "Devices"
+                    },
+                    {
+                        "value": "virtual_machines",
+                        "label": "Virtual machines"
+                    },
+                    {
+                        "value": "locations",
+                        "label": "Locations"
+                    },
+                    {
+                        "value": "racks",
+                        "label": "Racks"
+                    },
+                    {
+                        "value": "prefixes",
+                        "label": "Prefixes"
+                    },
+                    {
+                        "value": "ip_addresses",
+                        "label": "IP addresses"
+                    },
+                    {
+                        "value": "vlans",
+                        "label": "VLANs"
+                    },
+                    {
+                        "value": "circuits",
+                        "label": "Circuits"
+                    }
+                ]
+            },
+            "validation": {
+                "required": true
+            },
+            "help": "Choose several types to count them in one request. Each row says which type it counts."
+        },
+        {
+            "type": "choiceChips",
+            "name": "groupBy",
+            "label": "Group by",
+            "isMulti": true,
+            "options": [
+                {
+                    "value": "status",
+                    "label": "Status"
+                },
+                {
+                    "value": "role",
+                    "label": "Role"
+                },
+                {
+                    "value": "location",
+                    "label": "Location"
+                },
+                {
+                    "value": "locationType",
+                    "label": "Location type"
+                },
+                {
+                    "value": "tenant",
+                    "label": "Tenant"
+                },
+                {
+                    "value": "platform",
+                    "label": "Platform"
+                },
+                {
+                    "value": "manufacturer",
+                    "label": "Manufacturer"
+                },
+                {
+                    "value": "model",
+                    "label": "Model"
+                },
+                {
+                    "value": "softwareVersion",
+                    "label": "Software version"
+                },
+                {
+                    "value": "softwareSupport",
+                    "label": "Software support"
+                },
+                {
+                    "value": "cluster",
+                    "label": "Cluster"
+                },
+                {
+                    "value": "type",
+                    "label": "Type"
+                },
+                {
+                    "value": "namespace",
+                    "label": "Namespace"
+                },
+                {
+                    "value": "vlanGroup",
+                    "label": "VLAN group"
+                },
+                {
+                    "value": "provider",
+                    "label": "Provider"
+                },
+                {
+                    "value": "circuitType",
+                    "label": "Circuit type"
+                },
+                {
+                    "value": "lastUpdated",
+                    "label": "Last updated"
+                },
+                {
+                    "value": "dataGaps",
+                    "label": "Data gaps"
+                }
+            ],
+            "help": "Leave empty for one total per object type. A field only groups the types that have it, for example manufacturer applies to devices only; other types are counted without it. Software support and last updated are grouped into bands. Data gaps adds missing-field flags for devices and virtual machines, and an unassigned flag for IP addresses."
+        },
+        {
+            "type": "text",
+            "name": "filter",
+            "label": "Filter (optional)",
+            "placeholder": "status: \"Active\"",
+            "help": "Nautobot GraphQL filter arguments, applied to every selected type, for example `status: \"Active\"` or `has_primary_ip: false`. Use the GraphiQL explorer at `/graphql/` on your Nautobot instance to see the filters each type accepts."
+        }
+    ],
+    "metadata": [
+        {
+            "name": "objectType",
+            "displayName": "Object Type",
+            "shape": "string"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": "string"
+        },
+        {
+            "name": "role",
+            "displayName": "Role",
+            "shape": "string"
+        },
+        {
+            "name": "location",
+            "displayName": "Location",
+            "shape": "string"
+        },
+        {
+            "name": "locationType",
+            "displayName": "Location type",
+            "shape": "string"
+        },
+        {
+            "name": "tenant",
+            "displayName": "Tenant",
+            "shape": "string"
+        },
+        {
+            "name": "platform",
+            "displayName": "Platform",
+            "shape": "string"
+        },
+        {
+            "name": "manufacturer",
+            "displayName": "Manufacturer",
+            "shape": "string"
+        },
+        {
+            "name": "model",
+            "displayName": "Model",
+            "shape": "string"
+        },
+        {
+            "name": "softwareVersion",
+            "displayName": "Software version",
+            "shape": "string"
+        },
+        {
+            "name": "softwareSupport",
+            "displayName": "Software support",
+            "shape": "string"
+        },
+        {
+            "name": "cluster",
+            "displayName": "Cluster",
+            "shape": "string"
+        },
+        {
+            "name": "type",
+            "displayName": "Type",
+            "shape": "string"
+        },
+        {
+            "name": "namespace",
+            "displayName": "Namespace",
+            "shape": "string"
+        },
+        {
+            "name": "vlanGroup",
+            "displayName": "VLAN group",
+            "shape": "string"
+        },
+        {
+            "name": "provider",
+            "displayName": "Provider",
+            "shape": "string"
+        },
+        {
+            "name": "circuitType",
+            "displayName": "Circuit type",
+            "shape": "string"
+        },
+        {
+            "name": "lastUpdated",
+            "displayName": "Last updated",
+            "shape": "string"
+        },
+        {
+            "name": "missingSerial",
+            "displayName": "Missing Serial",
+            "shape": "boolean"
+        },
+        {
+            "name": "missingPrimaryIp",
+            "displayName": "Missing Primary IP",
+            "shape": "boolean"
+        },
+        {
+            "name": "missingTenant",
+            "displayName": "Missing Tenant",
+            "shape": "boolean"
+        },
+        {
+            "name": "missingPlatform",
+            "displayName": "Missing Platform",
+            "shape": "boolean"
+        },
+        {
+            "name": "missingRack",
+            "displayName": "Missing Rack",
+            "shape": "boolean"
+        },
+        {
+            "name": "incomplete",
+            "displayName": "Incomplete",
+            "shape": "boolean"
+        },
+        {
+            "name": "unassigned",
+            "displayName": "Unassigned",
+            "shape": "boolean"
+        },
+        {
+            "name": "count",
+            "displayName": "Count",
+            "shape": "number"
+        }
+    ],
+    "timeframes": false
+}

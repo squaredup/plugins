@@ -13,3 +13,9 @@ result = ((data && data.results) || []).map((c) => ({
     request_id: c.request_id,
     link: typeof c.url === "string" ? c.url.replace("/api/", "/") : null,
 }));
+
+// "Latest 1,000 changes only": Nautobot lists changes newest first, so the first page is the latest 1,000. Ending paging
+// here keeps a Recent Changes table inside the tile's time limit on busy instances.
+if (context && context.config && context.config.latestOnly) {
+    pagingContext = undefined;
+}
