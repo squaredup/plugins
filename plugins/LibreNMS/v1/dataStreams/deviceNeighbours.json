@@ -1,0 +1,98 @@
+{
+    "name": "deviceNeighbours",
+    "displayName": "Device Neighbours",
+    "description": "CDP and LLDP neighbours discovered on a device, with the remote host, port and platform",
+    "tags": [
+        "Device",
+        "Port"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/devices/{{object.rawId}}/links",
+        "pathToData": "links",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Device"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "remote_hostname",
+            "displayName": "Neighbour",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "protocolName",
+            "displayName": "Protocol",
+            "computed": true,
+            "shape": "string",
+            "valueExpression": "{{ $['protocol'] ? String($['protocol']).toUpperCase() : null }}"
+        },
+        {
+            "name": "remote_port",
+            "displayName": "Remote port",
+            "shape": "string"
+        },
+        {
+            "name": "remote_platform",
+            "displayName": "Remote platform",
+            "shape": "string"
+        },
+        {
+            "name": "remote_version",
+            "displayName": "Remote version",
+            "shape": "string"
+        },
+        {
+            "name": "remoteDevice",
+            "displayName": "Remote device",
+            "sourceId": "remote_device_id",
+            "sourceType": "Device",
+            "objectPropertyPath": "name",
+            "valueExpression": "{{ Number($['remote_device_id']) > 0 ? object.name : null }}",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            }
+        },
+        {
+            "name": "active",
+            "displayName": "Active",
+            "shape": "boolean"
+        },
+        {
+            "name": "protocol",
+            "displayName": "Protocol (raw)",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "local_port_id",
+            "displayName": "Local port ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "remote_port_id",
+            "displayName": "Remote port ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "remote_device_id",
+            "displayName": "Remote device ID (raw)",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}

@@ -1,0 +1,125 @@
+{
+    "name": "services",
+    "displayName": "Services",
+    "description": "LibreNMS service checks with their status, message and last change (optionally only chosen devices)",
+    "tags": [
+        "Device",
+        "Status"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/services",
+        "postRequestScript": "services.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Device"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "service",
+            "displayName": "Service",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "device",
+            "displayName": "Device",
+            "sourceId": "deviceId",
+            "sourceType": "Device",
+            "objectPropertyPath": "name",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            },
+            "valueExpression": "{{ object && object.name ? object.name : null }}"
+        },
+        {
+            "name": "serviceType",
+            "displayName": "Type",
+            "shape": "string"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "OK"
+                        ],
+                        "warning": [
+                            "Warning"
+                        ],
+                        "error": [
+                            "Critical"
+                        ],
+                        "unknown": [
+                            "Unknown"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "message",
+            "displayName": "Message",
+            "shape": "string"
+        },
+        {
+            "name": "ipAddress",
+            "displayName": "IP address",
+            "shape": "string"
+        },
+        {
+            "name": "lastChanged",
+            "displayName": "Last changed",
+            "shape": [
+                "date",
+                {
+                    "unit": "seconds"
+                }
+            ]
+        },
+        {
+            "name": "ignored",
+            "displayName": "Ignored",
+            "shape": "boolean"
+        },
+        {
+            "name": "disabled",
+            "displayName": "Disabled",
+            "shape": "boolean"
+        },
+        {
+            "name": "serviceId",
+            "displayName": "Service ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}

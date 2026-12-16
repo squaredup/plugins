@@ -1,0 +1,182 @@
+{
+    "name": "bills",
+    "displayName": "Bills",
+    "description": "Every LibreNMS traffic bill with its commit or quota, 95th percentile and average rates, data transferred and percentage used in the current period",
+    "tags": [
+        "Billing"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/bills",
+        "pathToData": "bills",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
+    },
+    "matches": "none",
+    "metadata": [
+        {
+            "name": "bill_name",
+            "displayName": "Bill",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "bill_name",
+            "sourceId": "bill_id",
+            "sourceType": "Bill",
+            "drilldown": {
+                "pluginDashboardPath": "bill"
+            }
+        },
+        {
+            "name": "billType",
+            "displayName": "Type",
+            "computed": true,
+            "shape": "string",
+            "valueExpression": "{{ ({ cdr: 'CDR', quota: 'Quota' })[String($['bill_type']).toLowerCase()] || $['bill_type'] || null }}"
+        },
+        {
+            "name": "percent",
+            "displayName": "Used",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 0
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "commit",
+            "displayName": "Commit",
+            "computed": true,
+            "shape": "bitspersecondmetric",
+            "valueExpression": "{{ Number($['bill_cdr']) > 0 ? Number($['bill_cdr']) : null }}"
+        },
+        {
+            "name": "quota",
+            "displayName": "Quota",
+            "computed": true,
+            "shape": "bytes",
+            "valueExpression": "{{ Number($['bill_quota']) > 0 ? Number($['bill_quota']) : null }}"
+        },
+        {
+            "name": "rate_95th",
+            "displayName": "95th percentile",
+            "shape": "bitspersecondmetric"
+        },
+        {
+            "name": "rate_95th_in",
+            "displayName": "95th percentile in",
+            "shape": "bitspersecondmetric"
+        },
+        {
+            "name": "rate_95th_out",
+            "displayName": "95th percentile out",
+            "shape": "bitspersecondmetric"
+        },
+        {
+            "name": "rate_average",
+            "displayName": "Average",
+            "shape": "bitspersecondmetric"
+        },
+        {
+            "name": "total_data",
+            "displayName": "Data transferred",
+            "shape": "bytes"
+        },
+        {
+            "name": "total_data_in",
+            "displayName": "Data in",
+            "shape": "bytes"
+        },
+        {
+            "name": "total_data_out",
+            "displayName": "Data out",
+            "shape": "bytes"
+        },
+        {
+            "name": "overuseText",
+            "displayName": "Overuse",
+            "computed": true,
+            "shape": "string",
+            "valueExpression": "{{ $['overuse'] && $['overuse'] !== '-' ? $['overuse'] : null }}"
+        },
+        {
+            "name": "bill_day",
+            "displayName": "Billing day",
+            "shape": "number"
+        },
+        {
+            "name": "customerId",
+            "displayName": "Customer ID",
+            "computed": true,
+            "shape": "string",
+            "valueExpression": "{{ $['bill_custid'] || null }}"
+        },
+        {
+            "name": "reference",
+            "displayName": "Reference",
+            "computed": true,
+            "shape": "string",
+            "valueExpression": "{{ $['bill_ref'] || null }}"
+        },
+        {
+            "name": "bill_last_calc",
+            "displayName": "Last calculated",
+            "shape": "date"
+        },
+        {
+            "name": "portCount",
+            "displayName": "Ports",
+            "computed": true,
+            "shape": "number",
+            "valueExpression": "{{ ($['ports'] || []).length }}"
+        },
+        {
+            "name": "ports",
+            "displayName": "Port list",
+            "visible": false
+        },
+        {
+            "name": "bill_id",
+            "displayName": "Bill ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "bill_type",
+            "displayName": "Bill type code",
+            "visible": false
+        },
+        {
+            "name": "bill_cdr",
+            "displayName": "Commit (raw)",
+            "visible": false
+        },
+        {
+            "name": "bill_quota",
+            "displayName": "Quota (raw)",
+            "visible": false
+        },
+        {
+            "name": "overuse",
+            "displayName": "Overuse (raw)",
+            "visible": false
+        },
+        {
+            "name": "bill_custid",
+            "displayName": "Customer ID (raw)",
+            "visible": false
+        },
+        {
+            "name": "bill_ref",
+            "displayName": "Reference (raw)",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}

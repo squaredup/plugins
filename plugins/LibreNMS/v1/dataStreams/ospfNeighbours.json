@@ -1,0 +1,146 @@
+{
+    "name": "ospfNeighbours",
+    "displayName": "OSPF Neighbours",
+    "description": "OSPF neighbours with their state, router ID, priority, event count and retransmit queue length (optionally only one device or only neighbours that are not full)",
+    "tags": [
+        "Routing",
+        "Status"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/ospf",
+        "getArgs": [
+            {
+                "key": "hostname",
+                "value": "{{ typeof device !== 'undefined' && device && device.length === 1 ? String([].concat(device[0].rawId)[0]) : null }}"
+            }
+        ],
+        "postRequestScript": "ospfNeighbours.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device (optional)",
+            "objectLimit": 1,
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Device"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "choiceChips",
+            "name": "state",
+            "label": "State",
+            "defaultValue": "all",
+            "options": [
+                {
+                    "value": "all",
+                    "label": "All"
+                },
+                {
+                    "value": "notFull",
+                    "label": "Not full"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "device",
+            "displayName": "Device",
+            "sourceId": "deviceId",
+            "sourceType": "Device",
+            "objectPropertyPath": "name",
+            "shape": "string",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            },
+            "valueExpression": "{{ object && object.name ? object.name : null }}"
+        },
+        {
+            "name": "neighbour",
+            "displayName": "Neighbour address",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "routerId",
+            "displayName": "Router ID",
+            "shape": "string"
+        },
+        {
+            "name": "state",
+            "displayName": "State",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "full",
+                            "twoWay"
+                        ],
+                        "warning": [
+                            "init",
+                            "exstart",
+                            "exchange",
+                            "loading"
+                        ],
+                        "error": [
+                            "down",
+                            "attempt"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "priority",
+            "displayName": "Priority",
+            "shape": "number"
+        },
+        {
+            "name": "events",
+            "displayName": "Events",
+            "shape": [
+                "number",
+                {
+                    "thousandsSeparator": true
+                }
+            ]
+        },
+        {
+            "name": "retransmitQueue",
+            "displayName": "Retransmit queue",
+            "shape": "number"
+        },
+        {
+            "name": "context",
+            "displayName": "Context",
+            "shape": "string"
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "neighbourId",
+            "displayName": "Neighbour ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}

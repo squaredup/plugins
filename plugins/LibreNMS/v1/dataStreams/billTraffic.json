@@ -1,0 +1,40 @@
+{
+    "name": "billTraffic",
+    "displayName": "Bill Traffic",
+    "description": "Inbound and outbound traffic for a bill over the selected time range, with the 95th percentile and average rates",
+    "tags": [
+        "Billing"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/bills/{{object.rawId}}/graphdata/bits",
+        "getArgs": [
+            { "key": "from", "value": "{{timeframe.unixStart}}" },
+            { "key": "to", "value": "{{timeframe.unixEnd}}" },
+            { "key": "reducefactor", "value": "{{ Math.max(1, Math.ceil((timeframe.unixEnd - timeframe.unixStart) / 300 / 300)) }}" }
+        ],
+        "postRequestScript": "billTraffic.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Bill"
+            ]
+        }
+    },
+    "metadata": [
+        { "name": "time", "displayName": "Time", "shape": "date", "role": "timestamp" },
+        { "name": "in", "displayName": "In", "shape": "bitspersecondmetric" },
+        { "name": "out", "displayName": "Out", "shape": "bitspersecondmetric" },
+        { "name": "total", "displayName": "Total", "shape": "bitspersecondmetric", "role": "value" },
+        { "name": "rate95th", "displayName": "95th percentile", "shape": "bitspersecondmetric" },
+        { "name": "rateAverage", "displayName": "Average", "shape": "bitspersecondmetric" }
+    ],
+    "timeframes": true
+}

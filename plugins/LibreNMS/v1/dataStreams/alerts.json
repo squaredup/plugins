@@ -1,17 +1,30 @@
 {
     "name": "alerts",
     "displayName": "Alerts",
-    "description": "Alerts raised by LibreNMS alert rules, with the device, rule, severity and when the state last changed",
-    "tags": ["Alert", "Status"],
+    "description": "Alerts raised by LibreNMS alert rules, with the device, rule, entity, severity and when the state last changed",
+    "tags": [
+        "Alert",
+        "Status"
+    ],
     "baseDataSourceName": "httpRequestUnscoped",
     "config": {
         "httpMethod": "get",
         "endpointPath": "/alerts",
         "getArgs": [
-            { "key": "state", "value": "{{ typeof state === 'undefined' || state === null || state === '' ? '1' : state }}" }
+            {
+                "key": "state",
+                "value": "{{ typeof state === 'undefined' || state === null || state === '' ? '1' : state }}"
+            },
+            {
+                "key": "alert_rule",
+                "value": "{{ typeof rule !== 'undefined' && rule && rule.length ? String([].concat(rule[0].rawId)[0]) : null }}"
+            }
         ],
         "postRequestScript": "alerts.js",
-        "errorHandling": { "type": "script", "script": "errorHandling/librenmsError.js" }
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
     },
     "matches": "none",
     "ui": [
@@ -21,36 +34,145 @@
             "label": "State",
             "defaultValue": "1",
             "options": [
-                { "value": "1", "label": "Alerting" },
-                { "value": "2", "label": "Acknowledged" }
+                {
+                    "value": "1",
+                    "label": "Alerting"
+                },
+                {
+                    "value": "2",
+                    "label": "Acknowledged"
+                }
             ]
         },
         {
             "type": "objects",
             "name": "device",
             "label": "Device(s) (optional)",
-            "matches": { "sourceType": { "type": "oneOf", "values": ["Device"] } }
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Device"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "rule",
+            "label": "Alert rule (optional)",
+            "objectLimit": 1,
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Alert Rule"
+                    ]
+                }
+            }
         }
     ],
     "metadata": [
-        { "name": "rule", "displayName": "Rule", "shape": "string", "role": "label" },
-        { "name": "device", "displayName": "Device", "shape": "string" },
+        {
+            "name": "rule",
+            "displayName": "Rule",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "rule",
+            "sourceId": "ruleId",
+            "sourceType": "Alert Rule",
+            "drilldown": {
+                "pluginDashboardPath": "alert-rule"
+            }
+        },
+        {
+            "name": "device",
+            "displayName": "Device",
+            "shape": "string"
+        },
         {
             "name": "device",
             "sourceId": "deviceId",
             "sourceType": "Device",
-            "drilldown": { "pluginDashboardPath": "device" }
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            }
         },
-        { "name": "deviceId", "displayName": "Device ID", "shape": "string", "visible": false },
         {
             "name": "severity",
             "displayName": "Severity",
-            "shape": ["state", { "map": { "error": ["critical"], "warning": ["warning"], "success": ["ok"] } }]
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "error": [
+                            "critical"
+                        ],
+                        "warning": [
+                            "warning"
+                        ],
+                        "success": [
+                            "ok"
+                        ]
+                    }
+                }
+            ]
         },
-        { "name": "status", "displayName": "State", "shape": "string" },
-        { "name": "since", "displayName": "Since", "shape": "date" },
-        { "name": "notes", "displayName": "Notes", "shape": "string" },
-        { "name": "alertId", "displayName": "Alert ID", "shape": "string", "visible": false }
+        {
+            "name": "status",
+            "displayName": "State",
+            "shape": "string"
+        },
+        {
+            "name": "entity",
+            "displayName": "Entity",
+            "shape": "string"
+        },
+        {
+            "name": "firstSeen",
+            "displayName": "First seen",
+            "shape": "date"
+        },
+        {
+            "name": "lastSeen",
+            "displayName": "Last seen",
+            "shape": "date"
+        },
+        {
+            "name": "since",
+            "displayName": "Since",
+            "shape": "date"
+        },
+        {
+            "name": "note",
+            "displayName": "Acknowledgement note",
+            "shape": "string"
+        },
+        {
+            "name": "notes",
+            "displayName": "Rule notes",
+            "shape": "string"
+        },
+        {
+            "name": "alertId",
+            "displayName": "Alert ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "ruleId",
+            "displayName": "Rule ID",
+            "shape": "string",
+            "visible": false
+        }
     ],
     "timeframes": false
 }

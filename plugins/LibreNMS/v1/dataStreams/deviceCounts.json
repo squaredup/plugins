@@ -1,0 +1,50 @@
+{
+    "name": "deviceCounts",
+    "displayName": "Device Counts",
+    "description": "Number of LibreNMS devices up, down and disabled, grouped by status, OS, type, location, hardware or OS version (optionally for one device group)",
+    "tags": ["Device", "Status"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "{{ typeof group !== 'undefined' && group && group.length ? '/devicegroups/' + encodeURIComponent(String([].concat(group[0].name)[0])) : '/devices' }}",
+        "getArgs": [
+            { "key": "full", "value": "{{ typeof group !== 'undefined' && group && group.length ? '1' : null }}" }
+        ],
+        "postRequestScript": "deviceCounts.js",
+        "errorHandling": { "type": "script", "script": "errorHandling/librenmsError.js" }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "groupBy",
+            "label": "Group by",
+            "defaultValue": "status",
+            "options": [
+                { "value": "status", "label": "Status" },
+                { "value": "os", "label": "OS" },
+                { "value": "deviceType", "label": "Type" },
+                { "value": "location", "label": "Location" },
+                { "value": "hardware", "label": "Hardware" },
+                { "value": "osVersion", "label": "OS version" }
+            ]
+        },
+        {
+            "type": "objects",
+            "name": "group",
+            "label": "Device group (optional)",
+            "objectLimit": 1,
+            "matches": { "sourceType": { "type": "oneOf", "values": ["Device Group"] } }
+        }
+    ],
+    "metadata": [
+        { "name": "group", "displayName": "Group", "shape": "string", "role": "label" },
+        { "name": "devices", "displayName": "Devices", "shape": "number", "role": "value" },
+        { "name": "up", "displayName": "Up", "shape": "number" },
+        { "name": "down", "displayName": "Down", "shape": "number" },
+        { "name": "disabled", "displayName": "Disabled", "shape": "number" },
+        { "name": "availability", "displayName": "Up %", "shape": ["percent", { "decimalPlaces": 1 }] }
+    ],
+    "defaultShaping": { "sort": { "by": [["devices", "desc"]] } },
+    "timeframes": false
+}

@@ -1,0 +1,175 @@
+{
+    "name": "bgpSessions",
+    "displayName": "BGP Sessions",
+    "description": "BGP peer sessions with their state, remote AS, uptime, last error and update counts (optionally only one device or only sessions that are not established)",
+    "tags": [
+        "Routing",
+        "Status"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/bgp",
+        "getArgs": [
+            {
+                "key": "hostname",
+                "value": "{{ typeof device !== 'undefined' && device && device.length === 1 ? String([].concat(device[0].rawId)[0]) : null }}"
+            }
+        ],
+        "postRequestScript": "bgpSessions.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device (optional)",
+            "objectLimit": 1,
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Device"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "choiceChips",
+            "name": "state",
+            "label": "State",
+            "defaultValue": "all",
+            "options": [
+                {
+                    "value": "all",
+                    "label": "All"
+                },
+                {
+                    "value": "notEstablished",
+                    "label": "Not established"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "device",
+            "displayName": "Device",
+            "sourceId": "deviceId",
+            "sourceType": "Device",
+            "objectPropertyPath": "name",
+            "shape": "string",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            },
+            "valueExpression": "{{ object && object.name ? object.name : null }}"
+        },
+        {
+            "name": "peer",
+            "displayName": "Peer",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "remoteAs",
+            "displayName": "Remote AS",
+            "shape": [
+                "number",
+                {
+                    "thousandsSeparator": false,
+                    "decimalPlaces": 0
+                }
+            ]
+        },
+        {
+            "name": "asName",
+            "displayName": "AS name",
+            "shape": "string"
+        },
+        {
+            "name": "state",
+            "displayName": "State",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "established"
+                        ],
+                        "warning": [
+                            "connect",
+                            "opensent",
+                            "openconfirm"
+                        ],
+                        "error": [
+                            "idle",
+                            "active"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "adminStatus",
+            "displayName": "Admin status",
+            "shape": "string"
+        },
+        {
+            "name": "localAddress",
+            "displayName": "Local address",
+            "shape": "string"
+        },
+        {
+            "name": "description",
+            "displayName": "Description",
+            "shape": "string"
+        },
+        {
+            "name": "establishedFor",
+            "displayName": "Established for",
+            "shape": [
+                "seconds",
+                {
+                    "formatDuration": true
+                }
+            ]
+        },
+        {
+            "name": "lastError",
+            "displayName": "Last error",
+            "shape": "string"
+        },
+        {
+            "name": "updatesIn",
+            "displayName": "Updates in",
+            "shape": "number"
+        },
+        {
+            "name": "updatesOut",
+            "displayName": "Updates out",
+            "shape": "number"
+        },
+        {
+            "name": "vrf",
+            "displayName": "VRF / context",
+            "shape": "string"
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "peerId",
+            "displayName": "Peer ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}

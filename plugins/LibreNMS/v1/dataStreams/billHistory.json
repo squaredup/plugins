@@ -1,0 +1,67 @@
+{
+    "name": "billHistory",
+    "displayName": "Bill History",
+    "description": "One row per billing period for a bill, with the allowed rate, 95th percentile and average rates, percentage used and data transferred",
+    "tags": [
+        "Billing"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/bills/{{object.rawId}}/history",
+        "pathToData": "bill_history",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Bill"
+            ]
+        }
+    },
+    "metadata": [
+        { "name": "bill_datefrom", "displayName": "Period start", "shape": "date", "role": "timestamp" },
+        { "name": "bill_dateto", "displayName": "Period end", "shape": "date" },
+        {
+            "name": "billType",
+            "displayName": "Type",
+            "computed": true,
+            "shape": "string",
+            "valueExpression": "{{ ({ cdr: 'CDR', quota: 'Quota' })[String($['bill_type']).toLowerCase()] || $['bill_type'] || null }}"
+        },
+        {
+            "name": "allowed",
+            "displayName": "Allowed",
+            "computed": true,
+            "shape": "bitspersecondmetric",
+            "valueExpression": "{{ Number($['bill_allowed']) > 0 ? Number($['bill_allowed']) : null }}"
+        },
+        { "name": "rate_95th", "displayName": "95th percentile", "shape": "bitspersecondmetric", "role": "value" },
+        { "name": "rate_95th_in", "displayName": "95th percentile in", "shape": "bitspersecondmetric" },
+        { "name": "rate_95th_out", "displayName": "95th percentile out", "shape": "bitspersecondmetric" },
+        { "name": "rate_average", "displayName": "Average", "shape": "bitspersecondmetric" },
+        {
+            "name": "usedPercent",
+            "displayName": "Used",
+            "computed": true,
+            "shape": [ "percent", { "decimalPlaces": 0 } ],
+            "valueExpression": "{{ $['bill_percent'] === null || $['bill_percent'] === undefined || $['bill_percent'] === '' ? null : Number($['bill_percent']) }}"
+        },
+        { "name": "traf_total", "displayName": "Data transferred", "shape": "bytes" },
+        { "name": "traf_in", "displayName": "Data in", "shape": "bytes" },
+        { "name": "traf_out", "displayName": "Data out", "shape": "bytes" },
+        { "name": "bill_overuse", "displayName": "Overuse", "shape": "number", "visible": false },
+        { "name": "bill_peak_in", "displayName": "Peak in", "shape": "number", "visible": false },
+        { "name": "bill_peak_out", "displayName": "Peak out", "shape": "number", "visible": false },
+        { "name": "bill_hist_id", "displayName": "History ID", "shape": "string", "visible": false },
+        { "name": "bill_id", "displayName": "Bill ID", "shape": "string", "visible": false },
+        { "name": "bill_type", "displayName": "Bill type code", "visible": false },
+        { "name": "bill_allowed", "displayName": "Allowed (raw)", "visible": false },
+        { "name": "bill_percent", "displayName": "Used (raw)", "visible": false }
+    ],
+    "timeframes": false
+}

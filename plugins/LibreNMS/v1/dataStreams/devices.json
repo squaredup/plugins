@@ -1,22 +1,52 @@
 {
     "name": "devices",
     "displayName": "Devices",
-    "description": "Every device in LibreNMS with its current status, uptime, OS, hardware and location",
+    "description": "LibreNMS devices with their current status, uptime, OS, hardware and location (optionally only one status, chosen devices or one device group)",
     "tags": ["Device", "Status"],
     "baseDataSourceName": "httpRequestUnscoped",
     "config": {
         "httpMethod": "get",
-        "endpointPath": "/devices",
+        "endpointPath": "{{ typeof group !== 'undefined' && group && group.length ? '/devicegroups/' + encodeURIComponent(String([].concat(group[0].name)[0])) : '/devices' }}",
+        "getArgs": [
+            { "key": "full", "value": "{{ typeof group !== 'undefined' && group && group.length ? '1' : null }}" },
+            {
+                "key": "type",
+                "value": "{{ typeof group !== 'undefined' && group && group.length ? null : typeof device !== 'undefined' && device && device.length === 1 ? 'device_id' : typeof status !== 'undefined' && ['up', 'down', 'disabled'].indexOf(status) >= 0 ? status : null }}"
+            },
+            {
+                "key": "query",
+                "value": "{{ typeof group === 'undefined' || !group || !group.length ? (typeof device !== 'undefined' && device && device.length === 1 ? String([].concat(device[0].rawId)[0]) : null) : null }}"
+            }
+        ],
         "postRequestScript": "devices.js",
         "errorHandling": { "type": "script", "script": "errorHandling/librenmsError.js" }
     },
     "matches": "none",
     "ui": [
         {
+            "type": "choiceChips",
+            "name": "status",
+            "label": "Status",
+            "defaultValue": "all",
+            "options": [
+                { "value": "all", "label": "All" },
+                { "value": "up", "label": "Up" },
+                { "value": "down", "label": "Down" },
+                { "value": "disabled", "label": "Disabled" }
+            ]
+        },
+        {
             "type": "objects",
             "name": "device",
             "label": "Device(s) (optional)",
             "matches": { "sourceType": { "type": "oneOf", "values": ["Device"] } }
+        },
+        {
+            "type": "objects",
+            "name": "group",
+            "label": "Device group (optional)",
+            "objectLimit": 1,
+            "matches": { "sourceType": { "type": "oneOf", "values": ["Device Group"] } }
         }
     ],
     "metadata": [
@@ -33,10 +63,10 @@
             "displayName": "Status",
             "shape": ["state", { "map": { "success": ["Up"], "error": ["Down"], "unmonitored": ["Disabled"] } }]
         },
+        { "name": "statusText", "displayName": "Status name", "shape": "string", "visible": false },
         { "name": "statusReason", "displayName": "Status reason", "shape": "string" },
         { "name": "uptime", "displayName": "Uptime", "shape": ["seconds", { "formatDuration": true }] },
         { "name": "hostname", "displayName": "Hostname", "shape": "string" },
-        { "name": "sysName", "displayName": "sysName", "shape": "string" },
         { "name": "ipAddress", "displayName": "IP address", "shape": "string" },
         { "name": "deviceType", "displayName": "Type", "shape": "string" },
         { "name": "os", "displayName": "OS", "shape": "string" },
@@ -45,8 +75,7 @@
         { "name": "serial", "displayName": "Serial", "shape": "string" },
         { "name": "location", "displayName": "Location", "shape": "string" },
         { "name": "alertsIgnored", "displayName": "Alerts ignored", "shape": "boolean" },
-        { "name": "lastPolled", "displayName": "Last polled", "shape": "date" },
-        { "name": "lastDiscovered", "displayName": "Last discovered", "shape": "date" }
+        { "name": "lastPolled", "displayName": "Last polled", "shape": "date" }
     ],
     "timeframes": false
 }

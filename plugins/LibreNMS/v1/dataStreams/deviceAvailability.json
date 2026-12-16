@@ -1,0 +1,36 @@
+{
+    "name": "deviceAvailability",
+    "displayName": "Device Availability",
+    "description": "Percentage of time the device has been up over the last 24 hours, 7 days, 30 days and 365 days",
+    "tags": ["Device", "Status"],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/devices/{{object.rawId}}/availability",
+        "pathToData": "availability",
+        "errorHandling": { "type": "script", "script": "errorHandling/librenmsError.js" }
+    },
+    "matches": { "sourceType": { "type": "oneOf", "values": ["Device"] } },
+    "metadata": [
+        {
+            "name": "period",
+            "displayName": "Period",
+            "computed": true,
+            "shape": "string",
+            "role": "label",
+            "valueExpression": "{{ ({ 86400: 'Last 24 hours', 604800: 'Last 7 days', 2592000: 'Last 30 days', 31536000: 'Last 365 days' })[Number($['duration'])] || (Math.round(Number($['duration']) / 86400) + ' days') }}"
+        },
+        {
+            "name": "availabilityPercent",
+            "displayName": "Availability",
+            "computed": true,
+            "shape": ["percent", { "decimalPlaces": 3 }],
+            "role": "value",
+            "valueExpression": "{{ $['availability_perc'] === null || $['availability_perc'] === undefined || $['availability_perc'] === '' ? null : Number($['availability_perc']) }}"
+        },
+        { "name": "duration", "displayName": "Period length", "shape": "seconds", "visible": false },
+        { "name": "availability_perc", "displayName": "Availability (raw)", "visible": false }
+    ],
+    "defaultShaping": { "sort": { "by": [["duration", "asc"]] } },
+    "timeframes": false
+}

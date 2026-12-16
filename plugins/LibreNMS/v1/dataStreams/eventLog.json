@@ -8,12 +8,18 @@
         "httpMethod": "get",
         "endpointPath": "/logs/eventlog{{ typeof device !== 'undefined' && device && device.length ? '/' + encodeURIComponent(String([].concat(device[0].rawId)[0])) : '' }}",
         "getArgs": [
-            { "key": "from", "value": "{{ timeframe.start.slice(0, 19).replace('T', ' ') }}" },
-            { "key": "to", "value": "{{ timeframe.end.slice(0, 19).replace('T', ' ') }}" },
+            {
+                "key": "from",
+                "value": "{{ (function (iso) { var tzRaw = [].concat(dataSource.timeZone || [])[0]; var tz = String((tzRaw && typeof tzRaw === 'object' ? tzRaw.value : tzRaw) || '').trim() || 'UTC'; try { return new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(iso)); } catch (e) { return iso.slice(0, 19).replace('T', ' '); } })(timeframe.start) }}"
+            },
+            {
+                "key": "to",
+                "value": "{{ (function (iso) { var tzRaw = [].concat(dataSource.timeZone || [])[0]; var tz = String((tzRaw && typeof tzRaw === 'object' ? tzRaw.value : tzRaw) || '').trim() || 'UTC'; try { return new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(iso)); } catch (e) { return iso.slice(0, 19).replace('T', ' '); } })(timeframe.end) }}"
+            },
             { "key": "limit", "value": "1000" },
             { "key": "sortorder", "value": "DESC" }
         ],
-        "pathToData": "logs",
+        "postRequestScript": "eventLog.js",
         "errorHandling": { "type": "script", "script": "errorHandling/librenmsError.js" }
     },
     "matches": "none",
@@ -27,12 +33,11 @@
         }
     ],
     "metadata": [
-        { "name": "datetime", "displayName": "Time", "shape": "date", "role": "timestamp" },
+        { "name": "time", "displayName": "Time", "shape": "date", "role": "timestamp" },
         { "name": "message", "displayName": "Message", "shape": "string", "role": "label" },
         {
             "name": "severity",
             "displayName": "Severity",
-            "valueExpression": "{{ ['Unknown', 'OK', 'Info', 'Notice', 'Warning', 'Error'][Number($['severity'])] || $['severity'] }}",
             "shape": [
                 "state",
                 {
@@ -46,16 +51,17 @@
             ]
         },
         { "name": "type", "displayName": "Type", "shape": "string" },
-        { "name": "hostname", "displayName": "Device", "shape": "string" },
+        { "name": "device", "displayName": "Device", "shape": "string" },
         {
-            "name": "hostname",
-            "sourceId": "device_id",
+            "name": "device",
+            "sourceId": "deviceId",
             "sourceType": "Device",
             "drilldown": { "pluginDashboardPath": "device" }
         },
         { "name": "username", "displayName": "User", "shape": "string" },
-        { "name": "device_id", "displayName": "Device ID", "shape": "string", "visible": false },
-        { "name": "event_id", "displayName": "Event ID", "shape": "string", "visible": false }
+        { "name": "reference", "displayName": "Reference", "shape": "string", "visible": false },
+        { "name": "deviceId", "displayName": "Device ID", "shape": "string", "visible": false },
+        { "name": "eventId", "displayName": "Event ID", "shape": "string", "visible": false }
     ],
     "timeframes": true
 }

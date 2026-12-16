@@ -1,0 +1,144 @@
+{
+    "name": "alertLog",
+    "displayName": "Alert Log",
+    "description": "LibreNMS alert history in the timeframe (alerted, acknowledged, recovered), newest first (at most 1,000 per request)",
+    "tags": [
+        "Alert",
+        "Event"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/logs/alertlog{{ typeof device !== 'undefined' && device && device.length ? '/' + encodeURIComponent(String([].concat(device[0].rawId)[0])) : '' }}",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{ (function (iso) { var tzRaw = [].concat(dataSource.timeZone || [])[0]; var tz = String((tzRaw && typeof tzRaw === 'object' ? tzRaw.value : tzRaw) || '').trim() || 'UTC'; try { return new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(iso)); } catch (e) { return iso.slice(0, 19).replace('T', ' '); } })(timeframe.start) }}"
+            },
+            {
+                "key": "to",
+                "value": "{{ (function (iso) { var tzRaw = [].concat(dataSource.timeZone || [])[0]; var tz = String((tzRaw && typeof tzRaw === 'object' ? tzRaw.value : tzRaw) || '').trim() || 'UTC'; try { return new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(iso)); } catch (e) { return iso.slice(0, 19).replace('T', ' '); } })(timeframe.end) }}"
+            },
+            {
+                "key": "limit",
+                "value": "1000"
+            },
+            {
+                "key": "sortorder",
+                "value": "DESC"
+            }
+        ],
+        "postRequestScript": "alertLog.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device (optional)",
+            "objectLimit": 1,
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Device"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "rule",
+            "label": "Alert rule (optional)",
+            "objectLimit": 1,
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Alert Rule"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "time",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "device",
+            "displayName": "Device",
+            "shape": "string"
+        },
+        {
+            "name": "device",
+            "sourceId": "deviceId",
+            "sourceType": "Device",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            }
+        },
+        {
+            "name": "rule",
+            "sourceId": "ruleId",
+            "sourceType": "Alert Rule",
+            "objectPropertyPath": "name",
+            "drilldown": {
+                "pluginDashboardPath": "alert-rule"
+            }
+        },
+        {
+            "name": "event",
+            "displayName": "Event",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "Recovered",
+                            "Better"
+                        ],
+                        "error": [
+                            "Alerted",
+                            "Worse"
+                        ],
+                        "warning": [
+                            "Acknowledged",
+                            "Changed"
+                        ],
+                        "unknown": [
+                            "Unknown"
+                        ]
+                    }
+                }
+            ],
+            "role": "label"
+        },
+        {
+            "name": "ruleId",
+            "displayName": "Rule ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "logId",
+            "displayName": "Log ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": true
+}

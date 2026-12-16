@@ -1,0 +1,215 @@
+{
+    "name": "portGroupPorts",
+    "displayName": "Port Group Ports",
+    "description": "Each port in a port group with its device, status, speed, current traffic rates, utilization and error rates",
+    "tags": [
+        "Port",
+        "Status"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/port_groups/{{object.rawId}}",
+        "getArgs": [
+            {
+                "key": "full",
+                "value": "1"
+            }
+        ],
+        "pathToData": "ports",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/librenmsError.js"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Port Group"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "port",
+            "displayName": "Port",
+            "computed": true,
+            "shape": "string",
+            "role": "label",
+            "valueExpression": "{{ $['ifName'] || $['ifDescr'] }}"
+        },
+        {
+            "name": "device",
+            "displayName": "Device",
+            "sourceId": "device_id",
+            "sourceType": "Device",
+            "objectPropertyPath": "name",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            },
+            "valueExpression": "{{ object && object.name ? object.name : null }}"
+        },
+        {
+            "name": "ifAlias",
+            "displayName": "Description",
+            "shape": "string"
+        },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "computed": true,
+            "valueExpression": "{{ $['ifAdminStatus'] === 'down' ? 'Shutdown' : $['ifOperStatus'] }}",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "up"
+                        ],
+                        "error": [
+                            "down",
+                            "lowerLayerDown"
+                        ],
+                        "warning": [
+                            "dormant",
+                            "testing"
+                        ],
+                        "unknown": [
+                            "unknown",
+                            "notPresent"
+                        ],
+                        "unmonitored": [
+                            "Shutdown"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ifAdminStatus",
+            "displayName": "Admin status",
+            "shape": "string"
+        },
+        {
+            "name": "speed",
+            "displayName": "Speed",
+            "computed": true,
+            "shape": "bitspersecondmetric",
+            "valueExpression": "{{ Number($['ifSpeed']) > 0 ? Number($['ifSpeed']) : null }}"
+        },
+        {
+            "name": "inRate",
+            "displayName": "In",
+            "computed": true,
+            "shape": "bitspersecondmetric",
+            "role": "value",
+            "valueExpression": "{{ $['ifInOctets_rate'] === null || $['ifInOctets_rate'] === undefined ? null : Number($['ifInOctets_rate']) * 8 }}"
+        },
+        {
+            "name": "outRate",
+            "displayName": "Out",
+            "computed": true,
+            "shape": "bitspersecondmetric",
+            "valueExpression": "{{ $['ifOutOctets_rate'] === null || $['ifOutOctets_rate'] === undefined ? null : Number($['ifOutOctets_rate']) * 8 }}"
+        },
+        {
+            "name": "inUtilization",
+            "displayName": "In utilization",
+            "computed": true,
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 1
+                }
+            ],
+            "valueExpression": "{{ Number($['ifSpeed']) > 0 && $['ifInOctets_rate'] !== null && $['ifInOctets_rate'] !== undefined ? Number($['ifInOctets_rate']) * 800 / Number($['ifSpeed']) : null }}"
+        },
+        {
+            "name": "outUtilization",
+            "displayName": "Out utilization",
+            "computed": true,
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 1
+                }
+            ],
+            "valueExpression": "{{ Number($['ifSpeed']) > 0 && $['ifOutOctets_rate'] !== null && $['ifOutOctets_rate'] !== undefined ? Number($['ifOutOctets_rate']) * 800 / Number($['ifSpeed']) : null }}"
+        },
+        {
+            "name": "ifInErrors_rate",
+            "displayName": "In errors/s",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 2
+                }
+            ]
+        },
+        {
+            "name": "ifOutErrors_rate",
+            "displayName": "Out errors/s",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 2
+                }
+            ]
+        },
+        {
+            "name": "ifType",
+            "displayName": "Type",
+            "shape": "string"
+        },
+        {
+            "name": "ifDescr",
+            "displayName": "Interface",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "ifInOctets_rate",
+            "displayName": "In bytes/s",
+            "shape": "number",
+            "visible": false
+        },
+        {
+            "name": "ifOutOctets_rate",
+            "displayName": "Out bytes/s",
+            "shape": "number",
+            "visible": false
+        },
+        {
+            "name": "port_id",
+            "displayName": "Port ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "ifName",
+            "displayName": "Interface name",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "ifSpeed",
+            "displayName": "Speed (bits/s)",
+            "shape": "number",
+            "visible": false
+        },
+        {
+            "name": "ifOperStatus",
+            "displayName": "Operational status",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "device_id",
+            "displayName": "Device ID (raw)",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false
+}
