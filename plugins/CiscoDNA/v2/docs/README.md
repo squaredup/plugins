@@ -3,8 +3,8 @@ Cisco Catalyst Center (formerly Cisco DNA Center) manages campus switches, route
 ## Before you start
 
 - **Account:** a Catalyst Center user with the **OBSERVER-ROLE** is enough; the data source only reads. Create one under **System > Users & Roles > User Management**.
-- **Network access:** Catalyst Center is usually on a private network. Install a [SquaredUp relay agent](https://docs.squaredup.com/data-sources/relay-agent) on a server that can reach it over HTTPS, and pick that agent when you add the data source.
-- **Certificates:** if Catalyst Center uses a self-signed or internal certificate, turn on **Ignore certificate errors**, or trust the issuing CA on the relay agent's server.
+- **Network access:** Catalyst Center is usually on a private network. Install a [SquaredUp relay agent](https://docs.squaredup.com/data-sources/relay-agent) on a server that can reach it over HTTPS, and select that agent when you add the data source. The Cisco DNA data source's relay agent works.
+- **Certificates:** if Catalyst Center uses a self-signed or internal certificate (most do), turn on **Ignore certificate errors** when adding the data source, or trust the issuing CA on the relay agent's server. Without one of these, sign-in fails. The earlier Cisco DNA data source ignored certificate errors without asking, so a server that worked there may need this option here.
 
 ## Configure the data source
 
