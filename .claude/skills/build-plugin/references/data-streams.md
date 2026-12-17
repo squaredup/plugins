@@ -532,7 +532,7 @@ Works on primitives too — a string, number, or boolean at the path is returned
 "timeframes": ["last24hours", "last7days"]   // limit to specific options
 ```
 
-**Canonical enum values** — these are the only valid entries in a `timeframes` array. Anything else fails validation with an opaque `✖ Invalid input`.
+**Canonical enum values** — these are the only valid entries in a `timeframes` array. Anything else fails validation with an opaque `✖ Invalid input`. **They are _not_ the values `defaultTimeframe` takes** — that field accepts only `"none"` or `"dashboard"` (see below).
 
 ```text
 last1hour    last12hours   last24hours   last7days   last30days
@@ -552,6 +552,13 @@ JSON-only timeframe properties (not settable via the Save as data stream modal):
 "defaultTimeframe": "none"         // new tiles default to "None"
 "requiresParameterTimeframe": true // timeframe params always injected even without user selection
 ```
+
+⚠️ **`defaultTimeframe` accepts exactly two values: `"none"` or `"dashboard"`.** It is not a timeframe enum — `"last7days"` and every other value from the list above fail validation with `Invalid value — expected one of: none, dashboard (path: defaultTimeframe)`. It chooses where a new tile's timeframe comes from, not which range it opens on:
+
+- `"dashboard"` (the default when omitted) — the tile inherits the dashboard's timeframe.
+- `"none"` — the tile **opens** on "None"; every other entry in `timeframes` stays selectable. This is not the same as `timeframes: false`, which removes timeframe support altogether — availability comes from `timeframes`, `defaultTimeframe` only picks the starting selection. Pair it with `supportsNoneTimeframe: true` so "None" is a valid option in the first place.
+
+**There is no way to make a new tile default to a specific range.** If a range is wrong for the stream, remove it from `timeframes` so it can't be selected at all — restricting the array is the only lever you have.
 
 ### Response size limit (~6MB)
 
@@ -968,7 +975,7 @@ context.config; // current stream parameters (values set by the user in the tile
 > | ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
 > | `id`                          | `string` | Internal graph node id                                                                                                           |
 > | `sourceId`                    | `string` | Source-side id (value from `objectMapping.id`)                                                                                   |
-> | `rawId`                       | `string` | The raw `objectMapping.id` value without the `sourceType~` prefix — usually what scripts want when calling the API for an object |
+> | `rawId`                       | `string` | The raw `objectMapping.id` value without the `sourceType/` prefix — usually what scripts want when calling the API for an object |
 > | `name`                        | `string` | Display name (alias of `displayName`)                                                                                            |
 > | `displayName`                 | `string` | Display name                                                                                                                     |
 > | `type`                        | `string` | The `sourceType`                                                                                                                 |

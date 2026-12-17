@@ -83,10 +83,12 @@ New plugins start at `<N>.0.0`, where `N` matches the `v<N>/` folder (`1.0.0` in
 | Change type | Bump |
 |---|---|
 | Bug fix, docs, icon, metadata tweak | PATCH (`1.0.x`) |
-| New stream, new optional config field, new default content | MINOR (`1.x.0`) |
-| Deleted/renamed stream, breaking config change | MAJOR (`x.0.0`) |
+| New stream, new optional config field, new default content, new correlation rule | MINOR (`1.x.0`) |
+| Deleted/renamed stream, deleted/renamed correlation rule, breaking config change | MAJOR (`x.0.0`) |
 
 Versions only matter at merge, so they are compared against `main`. A PR that modifies an existing plugin must end with a `version` higher than the one on `main` — that is **one bump for the whole PR, not one per commit**, so don't bump again on each review round. A brand-new plugin has nothing on `main` to compare against: leave it at `<N>.0.0`, matching its `v<N>/` folder, until it merges.
+
+**Deleting or renaming a shipped `correlationRules/*.json` file is a breaking change** ([why](../build-plugin/references/correlation-rules.md#file-layout)), so it follows the MAJOR rules below. Call it out in the PR description.
 
 **Breaking (MAJOR) changes — do not create a new major version without asking the user first.** It is often possible to avoid the break entirely. If a major version is genuinely needed:
 - Create a new versioned folder (e.g. `v2/`) rather than modifying `v1/`

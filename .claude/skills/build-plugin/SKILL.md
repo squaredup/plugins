@@ -48,7 +48,8 @@ Create a TaskCreate task for each phase. The flow deploys early and tests as it 
 - [ ] **Phase 4** — Write `metadata.json`, `ui.json`, `configValidation.json` + its backing stream — the deployable **shell** → [metadata.md](references/metadata.md), [ui.md](references/ui.md)
 - [ ] **Checkpoint A** — Deploy the shell and authenticate (invoke `deploy-plugin`, probe auth) → [checkpoints.md](references/checkpoints.md)
 - [ ] **Phase 5** — Write import definitions and import streams; test each in parallel sub-agents. Repeat per dependency level if any step `dependsOn` another → [index-defs.md](references/index-defs.md), [test-agent.md](references/test-agent.md)
-- [ ] **Checkpoint B** — Redeploy, then trigger + await the import via the CLI so objects exist → [checkpoints.md](references/checkpoints.md)
+- [ ] **Phase 5b** — Write `correlationRules/*.json` for the relationships planned in Phase 2 → [correlation-rules.md](references/correlation-rules.md)
+- [ ] **Checkpoint B** — Redeploy, then trigger + await the import via the CLI so objects exist (and correlation runs) → [checkpoints.md](references/checkpoints.md)
 - [ ] **Phase 6** — Build + test data streams in parallel sub-agents → [test-agent.md](references/test-agent.md), [data-streams.md](references/data-streams.md)
 - [ ] **Phase 7** — Build OOB default content in a sub-agent (it reads [oob-content.md](references/oob-content.md))
 - [ ] **Phase 8** — Write `custom_types.json` → [common-patterns.md](references/common-patterns.md)
@@ -81,7 +82,8 @@ This phase produces a written plan and a user-approval gate before any files are
 
 1. **Object types** — Every type that should appear in the SquaredUp graph. These go in `objectTypes` in `metadata.json` and as `sourceType` throughout.
 2. **Import steps** — Let the API shape dictate: one step returning many types, or separate steps per type. If an object type is only listable in the context of an already-imported parent (the API has "list X for parent Y" but no "list all X"), plan it as a **dependent step** instead — `dependsOn` the parent step and `scope` to its objects; see [index-defs.md](references/index-defs.md#scoped-dependent-steps).
-3. **Data streams** — For each object type, plan:
+3. **Relationships** — How the object types connect to each other (a device belongs to a site, an alert was raised by a device). Import definitions create objects only; edges come from **correlation rules**, which match a property on one object type against a property on another. For each relationship plan the **source type** (the side holding the foreign key), the **target type**, the **join key on each side**, and the **forward/reverse labels**. Then check each join key is either a built-in (`name`, `rawId` or `sourceType`, which need no mapping) or in that step's `objectMapping.properties` — an unmapped property can never be matched, and adding it later means a full re-index. Plan both scalar keys as the same type: matching is type-sensitive, and `rawId` is always a string, so a numeric foreign key has to be imported as a string. A string array declared with `"shape": ["array", { "itemShape": "string" }]` can join a scalar string when any member matches. See [correlation-rules.md](references/correlation-rules.md).
+4. **Data streams** — For each object type, plan:
     - A **summary/current state** stream (`"timeframes": false`, returns current values)
     - A **history/metrics** stream (supports timeframes, returns time-series rows)
     - Any **cross-object** streams scoped to a parent (e.g. alarms for an installation)
@@ -90,10 +92,10 @@ This phase produces a written plan and a user-approval gate before any files are
         - `false` when the endpoint exposes no time-range parameter — the user can't choose a range (returns a fixed snapshot or current values regardless).
         - An **array** when the endpoint accepts a range but aggregates coarsely: don't leave the default `true`, because a daily-granularity endpoint can't serve `last1hour`. Restrict `timeframes` to the smallest window the granularity supports and up (e.g. daily → `last7days`+).
         - `true` when the endpoint accepts a range at fine granularity and any timeframe works.
-4. **What's intentionally omitted** — API capabilities not being implemented, and why. Highest-value section for catching scope creep.
-5. **Authentication** — Auth mechanism and any UX concerns (token expiry, rate limits, hard-to-obtain credentials).
-6. **OOB dashboards** — A **top-level summary dashboard** plus **one perspective per object type** scoped via a dashboard variable.
-7. **sourceId format** — Use the raw API ID wherever possible.
+5. **What's intentionally omitted** — API capabilities not being implemented, and why. Highest-value section for catching scope creep.
+6. **Authentication** — Auth mechanism and any UX concerns (token expiry, rate limits, hard-to-obtain credentials).
+7. **OOB dashboards** — A **top-level summary dashboard** plus **one perspective per object type** scoped via a dashboard variable.
+8. **sourceId format** — Use the raw API ID wherever possible.
 
 ### Plan format
 
@@ -110,6 +112,14 @@ Post the plan as markdown with one `###` heading per item above. Short example:
 ### Import steps
 
 - `installations` — one step, returns both types
+
+### Relationships
+
+| Source (holds the key) | Target             | Join                              | Labels                       |
+| ---------------------- | ------------------ | --------------------------------- | ---------------------------- |
+| `My Device`            | `My Installation`  | `siteId` → `rawId`                | installed at / contains      |
+
+`siteId` must be mapped in the devices step's `objectMapping.properties`.
 
 ### Data streams
 
@@ -186,6 +196,8 @@ my-plugin/
       README.md                # REQUIRED: shown in-product when users add the plugin
     indexDefinitions/
       default.json
+    correlationRules/           # one file per relationship; filename is the rule name
+      relate-device-to-site.json
     dataStreams/
       myStream.json
       scripts/
@@ -216,7 +228,7 @@ my-plugin/
 
 Write `metadata.json`, `ui.json`, and — for any authenticated API — `configValidation.json` plus its backing data stream. Read [metadata.md](references/metadata.md), [data-streams.md](references/data-streams.md) and [ui.md](references/ui.md); for the validation step pattern read [common-patterns.md](references/common-patterns.md).
 
-This is the deployable **shell**: just enough to deploy, add to a tenant, and authenticate. The configValidation backing stream is a single **unscoped** call to a lightweight endpoint (e.g. `/me`) — it both validates the user's config on setup and serves as the auth probe in Checkpoint A. Don't write data streams or import definitions yet.
+This is the deployable **shell**: just enough to deploy, add to a tenant, and authenticate. The configValidation backing stream is a single **unscoped** call to a lightweight endpoint (e.g. `/me`) — it both validates the user's config on setup and serves as the auth probe in Checkpoint A. Don't write data streams or import definitions yet. Keep `indexDefinitions/` out of every deploy until Checkpoint B: adding a data source, or re-saving its credentials, starts an import straight away, so any import definitions already deployed would run before their streams are tested. If that happens — for example on a plugin that already has imports — fix the streams and re-index; the [re-indexing rule](#re-indexing-rule) covers it.
 
 ---
 
@@ -244,7 +256,7 @@ Write `indexDefinitions/default.json` and its import streams — these are coupl
 
 ### Dependent steps (`dependsOn` + `scope`)
 
-Skip this if the Phase 2 plan has no dependent steps — go straight to Checkpoint B.
+Skip this if the Phase 2 plan has no dependent steps — go to [Phase 5b](#phase-5b-correlation-rules-relationships), then Checkpoint B.
 
 A dependent step's stream is scoped (like a Phase 6 data stream), so it can't be tested until the objects its `scope.query` needs actually exist in the graph. Build one **dependency depth level at a time**:
 
@@ -266,18 +278,34 @@ Run this pass at the end of each Phase 5 build (the root pass, and each dependen
 
 ---
 
+## Phase 5b: Correlation rules (relationships)
+
+Skip only if the Phase 2 plan has no relationships. Write one `correlationRules/<ruleName>.json` per relationship — read [correlation-rules.md](references/correlation-rules.md). These live here, immediately after the import definitions and **before** Checkpoint B, for two reasons: the join keys they match are properties of the import you just wrote, and correlation is evaluated automatically after each successful import — so shipping the rules in Checkpoint B's redeploy means that same import produces the edges.
+
+Author them inline in the main agent (they're small, and they depend on the import mapping you're holding in context). For each planned relationship:
+
+1. **Confirm every join key exists on the object it is read from.** That is both sides of each condition, including a Bridge rule's bridge object and a Group rule's `objectGroup.property`. A condition can only match `name`, `rawId`, `sourceType`, or something in that step's `objectMapping.properties` — a column the stream returns but the step doesn't map does not exist on the object and will never match.
+2. **If a join key is missing, add it to `objectMapping.properties` now.** Adding it here is free if that step's objects haven't been imported yet; if they have (a dependent-step build where Checkpoint B already ran for a lower level), every existing object is now stale — apply the [re-indexing rule](#re-indexing-rule).
+3. **Write the rule** in the shape the relationship needs (Relate, Bridge or Group; see the reference). Source is the side holding the foreign key; always write both `forward` and `reverse` labels; `"operator": "equals"` on every condition. Never write `pluginId`, `ruleType`, `schemaVersion`, or condition `id`s — those are stamped for you.
+4. **Validate** — run `squaredup validate --json` from the plugin dir and confirm the summary's `Correlation Rules` count equals the number of files in `correlationRules/`, including any that were already there. An invalid rule fails the whole plugin validation, so fix any error before Checkpoint B.
+
+Edges can't be confirmed until Checkpoint B's import has run — verification is a step there.
+
+---
+
 ## Checkpoint B: Redeploy & run the first import
 
 Scoped data streams can't be tested until objects exist, which means the import steps must be live and an import must have run. The CLI triggers and tracks the import for you, so **drive it yourself — don't ask the user to run it in the UI.**
 
 1. **Redeploy** — invoke `deploy-plugin` again so the new import steps ship. The import definitions only take effect once this redeploy lands, so the import must run _after_ it.
-2. **Trigger** — `squaredup index --datasource-id <id> --no-wait --json`. `--no-wait` returns immediately with a `since` anchor (capture it) instead of blocking until the import finishes — you poll for completion in the next step. (Plain `squaredup index` now waits and prints progress itself, which can outlast an agent command timeout on a long import; `--no-wait` is the orchestration path.) If an import was already running it reports `alreadyRunning: true` and adopts that run — poll with the `since` it returns either way.
+2. **Trigger** — `squaredup index --datasource-id <id> --no-wait --json`. `--no-wait` returns immediately with a `since` anchor (capture it) instead of blocking until the import finishes — you poll for completion in the next step. (Plain `squaredup index` now waits and prints progress itself, which can outlast an agent command timeout on a long import; `--no-wait` is the orchestration path.) If an import was already running it reports `alreadyRunning: true` and adopts that run, which may have started before the redeploy: wait for it (step 3), then trigger again so the run you check has the new import steps and rules.
 3. **Wait** — poll `squaredup index-status --datasource-id <id> --since <since> --json` until `done` is `true`, passing the `since` from step 2. `succeeded: true` means objects are indexed; `succeeded: false` means the import failed — read the run-level `message` and the per-step `steps[]` (which step has `status: "failed"` and its `errorReason`) to pinpoint the break, fix that import stream, and re-trigger before continuing. Imports can take several minutes; use a generous timeout. See [checkpoints.md](references/checkpoints.md).
 4. **Confirm** — check objects landed with an **inline scope**: `squaredup objects --matches '{"sourceType":{"type":"equals","value":"<Object Type>"}}' --plugin-id <pluginId> --datasource-id <id> --json` should return a non-empty list. `<Object Type>` is a `sourceType` from the `objectTypes` you defined in `metadata.json` / `indexDefinitions/default.json`. Use `--matches` here, **not** `objects <stream>`: that form resolves a data stream file's `matches`, but no scoped data stream exists yet (those come in Phase 6) and the import streams written so far have no `matches` to resolve. For the same reason, pass **inline** JSON — `--matches @<importStream>.json` won't work, as an import stream's `matches` is `none`/absent.
+5. **Confirm relationships** — only if Phase 5b shipped correlation rules. Correlation is triggered automatically once the import succeeds, but fire-and-forget: it is _not_ part of the import status, so edges appear shortly **after** `index-status` reports done. The CLI has no edge-query command, so confirm in the tenant — ask the user to open an object of the source type and check its relationships — or use the SquaredUp MCP server's `graph_query` if one is connected. Zero edges from a rule that validated usually means an unmapped join key, join keys of different types, or a `types` string that doesn't match `objectTypes`; see the common-mistakes table in [correlation-rules.md](references/correlation-rules.md). Zero isn't proof of a bug, though: a correct rule makes no edges when the data holds nothing to relate, so check that a join-key value on one side exists on the other before rewriting the rule. For a rule edited since an earlier import, or one whose join-key values an import change altered, its edges from before the change are still there for up to 7 days, so they prove nothing: count only an edge that the rule as it is now, and no other rule (one in `correlationRules/`, or one deleted or renamed since the last import), could have made: one with the new labels, or joining a pair the old conditions or old values didn't. An edit that only narrows a rule (adds a condition and keeps the labels) makes no such edge, so step 5 can't confirm it: report it as unconfirmed, and expect the edges it now excludes to disappear within 7 days.
 
-### ⚠️ Re-indexing rule — a definition change leaves imported objects stale
+### Re-indexing rule
 
-The objects now in the graph are **frozen at import time**: any later edit to `indexDefinitions/*.json` or an import stream leaves every existing object **stale** until the datasource is re-imported — a property you map now is absent on every already-imported object.
+⚠️ **A definition change leaves imported objects stale.** The objects now in the graph are **frozen at import time**: any later edit to `indexDefinitions/*.json` or an import stream leaves every existing object **stale** until the datasource is re-imported — a property you map now is absent on every already-imported object.
 
 So before you **rely** on such a change — spawning Phase 6 sub-agents that reference a new property, building dashboards on it, or shipping a stream that scopes on it — **re-run the full Checkpoint B cycle and confirm the change itself landed**, not merely that the import succeeded. Only then may you tell Phase 6 sub-agents the property exists. The procedure — including checking the change is even needed before re-indexing — lives in [checkpoints.md](references/checkpoints.md). Skipping it is the root cause of the shipped `undefined === undefined` scope bug — see [testing.md](references/testing.md), "The two-object rule".
 
@@ -291,7 +319,7 @@ For each data stream in the Phase 2 plan, **spawn one build-mode sub-agent (all 
 
 Collect the reports, then **run [the reconciliation pass](#the-reconciliation-pass)** before Phase 7 — now across the data-stream reports. This is where a constraint one stream hit — a daily-granularity endpoint that 404s on `last1hour`, the ~6MB response cap that 500s on long timeframes — gets its `timeframes` fix propagated to **all** sibling streams on that endpoint, not just the one that found it.
 
-If resolving a contradiction means **adding or renaming a mapped property** in `indexDefinitions/*.json` (not just fixing a stream to use one that already exists), the imported objects are now stale — apply the [re-indexing rule](#re-indexing-rule--a-definition-change-leaves-imported-objects-stale) before re-spawning sub-agents that rely on the change.
+If resolving a contradiction means **adding or renaming a mapped property** in `indexDefinitions/*.json` (not just fixing a stream to use one that already exists), the imported objects are now stale — apply the [re-indexing rule](#re-indexing-rule) before re-spawning sub-agents that rely on the change.
 
 `test` sends the **local** stream config against the deployed plugin, so **no redeploy** is needed to test a new or edited stream (including the re-tests above) — only Checkpoints A and B and the final deploy redeploy.
 
@@ -322,7 +350,7 @@ Write `custom_types.json` — for this and other reusable patterns (built-in pro
 
 Then invoke the `deploy-plugin` skill for the final validate, version bump, and deploy.
 
-**Conditional final re-index.** If `indexDefinitions/*.json` or any import stream changed since the last successful import (the Checkpoint B run, or any re-index triggered by the [re-indexing rule](#re-indexing-rule--a-definition-change-leaves-imported-objects-stale)), the deployed tenant's objects are **stale** — they still match the **old** definition and won't pick up the new shape until the next scheduled import, up to `frequencyMinutes` away (default `720` = 12 hours). So after the final deploy lands, trigger + poll one more import (the [Checkpoint B](#checkpoint-b-redeploy--run-the-first-import) trigger/wait steps) so the deployed objects match the shipped definition. Skip only if no import definition or import stream has changed since the last import.
+**Conditional final re-index.** If `indexDefinitions/*.json` or any import stream changed since the last successful import (the Checkpoint B run, or any re-index triggered by the [re-indexing rule](#re-indexing-rule)), the deployed tenant's objects are **stale** — they still match the **old** definition and won't pick up the new shape until the next scheduled import, up to `frequencyMinutes` away (default `720` = 12 hours). So after the final deploy lands, trigger + poll one more import (the [Checkpoint B](#checkpoint-b-redeploy--run-the-first-import) trigger/wait steps) so the deployed objects match the shipped definition. The same applies to correlation rules: a rule file added, renamed or deleted since the last import only reaches the data source at its next import, so it needs this final import too. A rule that was only edited takes effect at the next correlation run, which that import also triggers. If the plugin has correlation rules, also repeat Checkpoint B's relationship check ([step 5](#checkpoint-b-redeploy--run-the-first-import)) after this import, whether a rule changed or only an import definition or stream did: a changed join key breaks a rule without failing the import, and import success doesn't show that the rules produced edges. Skip only if no import definition, import stream or correlation rule has changed since the last import.
 
 ---
 
