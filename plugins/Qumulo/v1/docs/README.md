@@ -107,6 +107,7 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 - **NFS Exports** and **SMB Shares**: one row for each export or share, with its path.
 - **NFS Export Usage** and **SMB Share Usage**: space used, files and directories for the exports or shares you select.
 - **Nodes**: one row for each node.
+- **Node Health**: the health of the nodes you select. SquaredUp also uses it to show health on your **Node** objects, for example in a live diagram.
 - **Performance**: latency, IOPS and throughput over time.
 - **Protection Status**: how many more node and drive failures the cluster can sustain.
 - **Replication Sources** and **Replication Targets**: one row for each replication relationship from or to this cluster.

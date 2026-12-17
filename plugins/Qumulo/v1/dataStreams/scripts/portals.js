@@ -88,3 +88,21 @@ result = portals.flatMap((p) =>
         remotePortalId: p.hub_id ?? null
     }))
 );
+
+// A SQL tile returns nothing at all if any table in it is empty, so a join can ask for one blank row.
+if (context.config.blankRowWhenEmpty && !result.length) {
+    result = [
+        {
+            path: null,
+            status: null,
+            access: null,
+            authorized: null,
+            remoteCluster: null,
+            remoteAddresses: null,
+            portalId: null,
+            remotePath: null,
+            cachedData: null,
+            remotePortalId: null
+        }
+    ];
+}

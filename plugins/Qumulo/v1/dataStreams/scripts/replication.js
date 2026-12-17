@@ -32,3 +32,28 @@ result = (data || []).map((r) => {
         lastError: r.error_from_last_job || r.end_reason || null
     };
 });
+
+// A SQL tile returns nothing at all if any table in it is empty, so a join can ask for one blank row.
+if (context.config.blankRowWhenEmpty && !result.length) {
+    result = [
+        {
+            sourcePath: null,
+            status: null,
+            sourceCluster: null,
+            targetCluster: null,
+            targetPath: null,
+            enabled: null,
+            mode: null,
+            queuedSnapshots: null,
+            running: null,
+            recoveryPoint: null,
+            lastJobDuration: null,
+            percentComplete: null,
+            secondsRemaining: null,
+            bytesRemaining: null,
+            throughput: null,
+            lastError: null,
+            id: null
+        }
+    ];
+}
