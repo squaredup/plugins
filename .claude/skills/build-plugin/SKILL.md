@@ -198,7 +198,7 @@ my-plugin/
       README.md                # REQUIRED: shown in-product when users add the plugin
     indexDefinitions/
       default.json
-    correlationRules/           # one file per relationship; filename is the stable rule name
+    correlationRules/           # one file per relationship; filename is the rule name
       relate-device-to-site.json
     dataStreams/
       myStream.json
