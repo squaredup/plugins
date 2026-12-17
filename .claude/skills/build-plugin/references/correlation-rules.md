@@ -216,6 +216,8 @@ Matching semantics:
 - **Exact and case-sensitive, and on most rules the type counts too.** In a rule whose conditions are all AND-ed and carry no expression, a number never equals a string: a `userId` imported as `1` does not match a `rawId` of `"1"`, and the rule reports zero edges with no error. The same goes for an array of numbers against a string. Add `conditionLogic` with `OR`, or a `sourceExpression`/`targetExpression` on the condition, and both sides are compared as strings instead, so the same keys match. Don't rely on that: a later edit that drops the expression or the `OR` would quietly lose the edges. `rawId` is always a string, even when the id column is a number, and an API's numeric foreign keys import as numbers. So import every join key as a string, converting only the values that are present: `row.userId == null ? undefined : String(row.userId)` in the import stream's script. A bare `String()` turns a missing key into `"null"`, which matches every other `"null"`. For an array, use `"itemShape": "string"` and convert each member the same way, dropping missing ones. If you can't change the import, add `"sourceExpression": "{{ String(value) }}"` to the condition. Use `{{ value.toLowerCase() }}` when the two sides differ in case, and `{{ value.trim() }}` if one side may carry stray whitespace.
 - **Array-valued properties match if any element matches** — a `tags` or `memberIds` array on either side works.
 - A missing value on either side never matches, not even another missing value. An empty string `""` does match another `""`, so map a missing key as missing rather than as an empty string.
+- **A join key computed by a `valueExpression` fails silently.** If the expression throws, the import still succeeds and drops the property, and the rule reports `edgesCreated: 0`. Run `squaredup test` on the import stream and check each join-key column's `value` isn't `__isNone` (its `raw` can look fine). Two traps cause most of these. First, `$['col']` reaches the expression as a JSON string unless `col` declares the `array` shape, so `.map` fails on it. Second, an expression can't return an array: `{{ }}` comma-joins it to `"1,2,3"`, which an array join key rejects as "Expected a serialised list". Return `JSON.stringify([...])` instead.
+- Two rules can relate the same pair of objects with different labels (a character's origin and current location can be the same place); both edges exist side by side.
 
 ---
 
@@ -248,7 +250,69 @@ There's no limit on the number of rules a plugin ships.
 
 So the sequence to see edges is always: deploy the rules → run an import → wait a moment. A rule added after the last import produces nothing until the next import completes. An *edited* rule is different: the data source reads the plugin's current version each time it evaluates, so an edit takes effect at the next correlation run. An edit doesn't remove the edges the rule made before it, though. If you change a rule's labels or what it joins, its old edges stay alongside the new ones, through correlation runs and re-imports, until a background sweep deletes correlation edges that no run has refreshed for 7 days.
 
-**Verifying:** the CLI has no edge-query command. Confirm rules deployed via the `Correlation Rules: N` count from `squaredup validate`, and confirm edges via the tenant UI — open an object and check its relationships/graph view — or with the SquaredUp MCP server's `graph_query` tool if one is connected.
+An edited rule can also be re-run on demand — see the iteration loop below — which is what makes authoring rules bearable: you do not need a fresh import for every fix to an existing rule.
+
+---
+
+## Verifying and iterating with the CLI
+
+Three commands cover the whole loop. All take `--json`, and `--datasource-id` makes them folder-independent.
+
+| Command | Answers |
+| --- | --- |
+| `squaredup correlate-status --datasource-id <id> --json` | Which rules are installed for this data source, and what did each last run do? `--since <epoch>` scopes `done` to a run newer than that anchor. |
+| `squaredup edges --datasource-id <id> --plugin-id <pluginId> --json` | Which edges exist on this data source's objects? `--rule <ruleName>` narrows to one rule; `--object <nodeId>` to one object. |
+| `squaredup correlate --datasource-id <id> --json` | Re-run the rules now and wait (5s polls, `--timeout` seconds, default 600). `--rule <ruleName>` runs one; `--no-wait` returns immediately with the `since` anchor to poll on. **Tenant admin only.** |
+
+**Confirming the rules installed.** `correlate-status` lists one entry per rule the data source has, keyed by `ruleName` — the filename you chose — so a file that isn't listed hasn't reached the data source. That is a stronger check than `validate`, which only proves the file parses. When to read the list, and why an empty one isn't a pass, is in [checkpoints.md](checkpoints.md#checkpoint-b-step-5-confirm-relationships), which has the whole confirmation procedure.
+
+```jsonc
+{
+  "done": true,
+  "succeeded": true,
+  "rules": [
+    { "ruleName": "relate-pod-to-node", "ruleId": "config-...", "status": "succeeded", "done": true, "succeeded": true,
+      "edgesCreated": 42, "verticesProcessed": 50, "errorCount": null, "limitExceeded": false,
+      "lastEvaluated": 1755500123456 },
+    { "ruleName": "relate-pod-to-namespace", "ruleId": "config-...", "status": "succeeded", "done": true, "succeeded": true,
+      "edgesCreated": 0, "verticesProcessed": 50, "errorCount": null, "limitExceeded": false,
+      "lastEvaluated": 1755500123456 }
+  ]
+}
+```
+
+Read it per rule, not just the top-level flags. `succeeded: true` means every rule *ran*, not that any of them matched: `relate-pod-to-namespace` above ran cleanly and produced nothing. `edgesCreated: 0` alongside a healthy `verticesProcessed` is the classic signature of a join key that doesn't match — take that rule to the common-mistakes table below. It is not *proof* of a bug, though: a correct rule reports zero against data that holds nothing to relate. The checks to run before rewriting it are in [checkpoints.md](checkpoints.md#checkpoint-b-step-5-confirm-relationships). `squaredup objects --json` shows only `id`, `name` and `sourceType`, so those checks filter on the property: `squaredup objects --matches '{"sourceType":{"type":"equals","value":"<Type>"},"<joinKey>":{"type":"equals","value":"<value>"}}' --plugin-id <pluginId> --datasource-id <id> --json`.
+
+**What `edgesCreated` counts.** Every pair the rule's latest run matched, including pairs that already had an edge. It doesn't count edges left by an earlier version of the rule, and when `limitExceeded` is `true` the rule stopped at the tenant edge limit, so `edgesCreated` is a floor.
+
+**Why the poll needs an anchor.** `done` without `--since` means "every rule has a finished status", which a *previous* run satisfies — so a rule that matched last import reads as a pass before this run has even started. `--since` is exclusive on `lastEvaluated`, exactly like `index-status --since` on `scheduledStart`, so only a run that finishes after the anchor counts. That is why the anchor is read before the trigger, and why an earlier run still in flight must finish first. Don't reuse the `since` from `index`: that is the previous import's start time, which the previous correlation run already cleared. How to take the anchor, poll, and handle a timeout or failure is in [checkpoints.md](checkpoints.md#checkpoint-b-step-5-confirm-relationships).
+
+**The iteration loop.** Correlation normally only runs after an import, but `correlate` re-runs it on demand, so fixing an existing rule costs a redeploy rather than a full re-index. Each run reads the plugin's current version of the rule, so a redeployed edit takes effect at once:
+
+1. Fix the rule file.
+2. Redeploy (invoke `deploy-plugin`) — rules ship with the plugin, so the fix isn't live until it lands.
+3. `squaredup correlate --datasource-id <id> --rule <ruleName> --json` — re-runs just that rule and waits for it, reporting `edgesCreated`.
+4. `squaredup edges --datasource-id <id> --plugin-id <pluginId> --rule <ruleName> --json` — look at the edges themselves, not just the count.
+
+Only step 2 is slow. **The loop only works for a rule the data source already has.** A new rule file, or a renamed one, reaches the data source only at its next import, so `correlate --rule` fails with `No correlation rule named "<ruleName>"` until you have run one (Checkpoint B's trigger and wait).
+
+**`correlate` adds edges; it never removes them.** Edges the previous version of a rule created stay in the graph, so after a fix that changes what a rule joins or its labels, `edges --rule <ruleName>` shows the old edges and the new ones together. A re-import doesn't clear them either: a background cleanup deletes correlation edges that no run has refreshed for 7 days. So judge a fix by the `edgesCreated` that `correlate` reports, and check it equals the number of pairs you expect from the data. A pair listed in `edges` doesn't prove the current version made it: `edges` shows no run or time per edge, so an edge from an earlier version looks the same. Use `edges` to check labels and direction, not as proof that the fix works.
+
+**This loop needs no re-index as long as the imported objects themselves are unchanged**: they are already in the graph, and correlation re-reads them. The moment the fix touches the *shape* of those objects — any edit to `indexDefinitions/*.json` or an import stream, whether that's adding a join key to `objectMapping.properties`, changing an existing mapping, or changing `id`/`name`/`type` — the objects in the graph are stale and correlation is reading the old values. Then the [re-indexing rule](../SKILL.md#re-indexing-rule) applies and you owe the full Checkpoint B cycle before trusting any correlation result.
+
+**Reading `edges`.** Each edge names both ends, so you can see whether the rule joined what you intended and in which direction:
+
+```jsonc
+{ "source": { "id": "node-...", "name": "web-01", "sourceType": "Pod" },
+  "target": { "id": "node-...", "name": "ip-10-0-1-4", "sourceType": "Node" },
+  "label": "runs on", "reverseLabel": "hosts", "origin": "plugin", "configId": "config-..." }
+```
+
+- Endpoints reading backwards means source and target are swapped in the rule.
+- An empty list while `correlate-status` reports `edgesCreated > 0` for that rule means the two are looking at different things — most often a `--datasource-id` that isn't the one the rule is scoped to.
+- `origin: "plugin"` confirms the edge came from a plugin rule rather than a user-authored or platform one.
+
+**If you aren't a tenant admin**, `correlate` returns "requires a tenant admin". `correlate-status` and `edges` still work, so you can confirm everything — you just have to trigger a fresh import (Checkpoint B) to re-run rules instead of calling `correlate`.
 
 ---
 
@@ -256,9 +320,10 @@ So the sequence to see edges is always: deploy the rules → run an import → w
 
 | Mistake                                                      | Symptom / fix                                                                                     |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Join key not in `objectMapping.properties`                    | Rule validates, zero edges forever. Map the property, then **re-index** — existing objects are stale. |
-| Rule written but no import run since                          | Zero edges. Trigger an import (Checkpoint B) after deploying rules.                                  |
+| Join key not in `objectMapping.properties`                    | `correlate-status` shows the rule ran with `edgesCreated: 0`. Map the property, then **re-index** — existing objects are stale. |
+| Rule written but no import run since                          | The rule is absent from `correlate-status`, or present with `status: "notRun"`. Redeploy if needed, then run an import — `correlate` can't run a rule the data source doesn't have yet. |
 | Join keys of different types (number vs string)               | Zero edges, no error. Most often a numeric foreign key against `rawId`, which is always a string. Import the key as a string, or add `"sourceExpression": "{{ String(value) }}"`. A rule with `OR` logic or an expression compares as strings and hides the problem until that part is removed. |
+| Join key from a failing `valueExpression`                     | Zero edges, and the import still succeeds. `squaredup test` shows the column's `value` as `__isNone`. Fix the expression; return arrays as `JSON.stringify([...])`. |
 | `types` doesn't match `objectTypes` exactly                   | Zero edges, no error. Copy the string from `metadata.json`.                                          |
 | `operator` omitted                                            | Validation failure — `equals` is required on every condition.                                        |
 | `reverse` label omitted                                       | The relationship reads identically in both directions. Always write both.                            |
