@@ -89,7 +89,7 @@ New plugins start at `<N>.0.0`, where `N` matches the `v<N>/` folder (`1.0.0` in
 
 Versions only matter at merge, so they are compared against `main`. A PR that modifies an existing plugin must end with a `version` higher than the one on `main` — that is **one bump for the whole PR, not one per commit**, so don't bump again on each review round. A brand-new plugin has nothing on `main` to compare against: leave it at `<N>.0.0`, matching its `v<N>/` folder, until it merges.
 
-**Deleting or renaming a `correlationRules/*.json` file is quietly destructive.** Rules are matched by filename across upgrades, so a removed or renamed file deletes that rule **and every edge it created** — each data source drops the rule at its next import after the deploy, and its edges are cleaned up within about half an hour. Relationships vanish from the graph, and anything built on them (perspectives, drilldowns, relationship-scoped tiles) goes quiet. It breaks no config or data stream contract, so it stays MINOR, but call it out in the PR description, and rename a rule file only when you intend to drop its edges.
+**Deleting or renaming a `correlationRules/*.json` file is quietly destructive** ([why](../build-plugin/references/correlation-rules.md#file-layout)). It breaks no config or data stream contract, so it stays MINOR, but call it out in the PR description.
 
 **Breaking (MAJOR) changes — do not create a new major version without asking the user first.** It is often possible to avoid the break entirely. If a major version is genuinely needed:
 - Create a new versioned folder (e.g. `v2/`) rather than modifying `v1/`

@@ -171,7 +171,7 @@ SquaredUp behaviour that reviews have repeatedly got wrong. Treat these as estab
 
 ### Correlation rules - (correlationRules/\*.json)
 
-- Filenames are the stable rule identity across plugin upgrades, so a rename deletes the old rule and every edge it created. Question any renamed file in a PR, and prefer kebab-case names describing the relationship (e.g. `relate-device-to-site.json`).
+- Filenames - Question any deleted or renamed rule file in a PR: the filename is the rule's identity. See [correlation-rules.md, File layout](.claude/skills/build-plugin/references/correlation-rules.md#file-layout). Prefer kebab-case names describing the relationship (e.g. `relate-device-to-site.json`).
 - Four shapes are authorable, recognised from the fields present rather than declared: **Relate** (the default), **Bridge** (has a `bridge` leg), **Group** (`target` is an `objectGroup`), and **Merge** (`labels.forward` is `"is"` in any case, with no `bridge` leg: `validate` rejects `"is"` on a Bridge rule). Merge marks two objects as the same thing (the platform adds a combined object linked to both by `is` edges) rather than relating them, so treat an unexplained `"is"` label as a mistake unless the author is deliberately deduplicating.
 - displayName - Name the relationship source-first, e.g. "Node runs Pod", "Device reports to Site". Mandatory in practice: it is what identifies the rule in the product.
 - labels - Both `forward` and `reverse` should be present. `reverse` defaults to the forward label when omitted, which reads wrongly in one direction (e.g. "Node scheduled on Pod").

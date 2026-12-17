@@ -16,7 +16,7 @@ my-plugin/
       relate-alert-to-device.json
 ```
 
-- **The filename (minus `.json`) is the `ruleName`** — the stable identifier used to match rules across plugin upgrades. Same filename on the next deploy = the rule is updated in place; a filename that disappears = the rule is removed: each data source drops it at its next import, and a background cleanup deletes its edges within about half an hour. **Renaming a file deletes the old rule and creates a new one**, so keep filenames stable once shipped.
+- **The filename (minus `.json`) is the `ruleName`** — the identifier used to match rules across plugin upgrades. Same filename on the next deploy = the rule is updated in place. A deleted file deletes the rule **and every edge it created**, so relationships vanish from the graph and anything built on them (perspectives, drilldowns, relationship-scoped tiles) goes quiet. **A renamed file is a deleted rule plus a new one**, so keep filenames stable once shipped. [Lifecycle](#lifecycle--when-edges-actually-appear) covers when each change takes effect.
 - Rules deploy automatically with the plugin — the CLI zips the whole plugin folder, and `squaredup validate` reports `Correlation Rules: N` in its summary.
 - One rule per file. There is no index or manifest to register them in.
 
@@ -243,7 +243,7 @@ There's no limit on the number of rules a plugin ships.
 ## Lifecycle — when edges actually appear
 
 1. **Deploy** — rules ship with the plugin and are stored against the plugin id. Deploying doesn't touch any data source.
-2. **Import** — at each import, the data source's list of rules is brought in line with the plugin's: a new or renamed rule is added, and a deleted one is dropped. A background cleanup then deletes the dropped rule's edges, within about half an hour — until then they still show in `edges`. The list is visible in Settings → Correlation → Data Source Rules. A data source created after the deploy gets the rules at its first import.
+2. **Import** — at each import, the data source's list of rules is brought in line with the plugin's: a new rule is added, and a deleted one is dropped. A background cleanup then deletes the dropped rule's edges, within about half an hour — until then they still show in `edges`. The list is visible in Settings → Correlation → Data Source Rules. A data source created after the deploy gets the rules at its first import.
 3. **Evaluation** — correlation runs automatically, fire-and-forget, **after each successful import** for that data source. It is not part of the import's success status, so edges appear shortly *after* `index-status` reports done. Organizations without the observability graph skip correlation entirely.
 
 So the sequence to see edges is always: deploy the rules → run an import → wait a moment. A rule added after the last import produces nothing until the next import completes. An *edited* rule is different: the data source reads the plugin's current version each time it evaluates, so an edit takes effect at the next correlation run. An edit doesn't remove the edges the rule made before it, though. If you change a rule's labels or what it joins, its old edges stay alongside the new ones, through correlation runs and re-imports, until a background sweep deletes correlation edges that no run has refreshed for 7 days.
@@ -264,7 +264,6 @@ So the sequence to see edges is always: deploy the rules → run an import → w
 | `reverse` label omitted                                       | The relationship reads identically in both directions. Always write both.                            |
 | Source/target swapped                                         | Edges exist but read backwards. Source is the side holding the foreign key.                          |
 | Changing a rule's labels or join keys                         | The old edges stay alongside the new ones for up to 7 days; neither a correlation run nor a re-import removes them. Get the labels right before the first import. |
-| Renaming a rule file to "tidy up"                             | Old rule dropped at each data source's next import and its edges deleted soon after; the new name only arrives with that import. Keep filenames stable. |
 | `pluginId` / `configs` / `id` written into the file           | Redundant at best; both `pluginId` and `configs` on one leg is a validation error, and a top-level `id` can mislabel the rule's edges. Leave them out. |
 | Expecting to correlate to another plugin's objects            | Not possible from a plugin rule — both legs are scoped to this plugin.                               |
 | One rule per object-type *pair* when a `types` array would do | Use an array: one Namespace→(Pod, Deployment, Service…) rule beats eight near-identical files.       |
