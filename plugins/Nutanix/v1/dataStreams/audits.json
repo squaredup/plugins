@@ -1,0 +1,88 @@
+{
+    "name": "audits",
+    "displayName": "Audits",
+    "description": "Prism Central's audit trail for the timeframe: who changed what, such as VM power, settings, disks and categories (sign-ins and API tokens left out unless included)",
+    "tags": ["Events"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/monitoring/v4.0/serviceability/audits",
+        "getArgs": [
+            {
+                "key": "$filter",
+                "value": "{{ ['creationTime gt ' + timeframe.start, 'creationTime lt ' + timeframe.end, (typeof include !== 'undefined' && include === 'all') ? null : (typeof include !== 'undefined' && include === 'signIns') ? \"auditType ne 'IAMAdministrationEventAudit'\" : \"auditType ne 'IAMAdministrationEventAudit' and auditType ne 'LoginInfoAudit'\", (typeof entity !== 'undefined' && entity && entity.length) ? '(' + entity.map(o => \"sourceEntity/extId eq '\" + [].concat(o.rawId)[0] + \"'\").join(' or ') + ')' : null, (typeof cluster !== 'undefined' && cluster && cluster.length) ? '(' + cluster.map(o => \"clusterReference/extId eq '\" + [].concat(o.rawId)[0] + \"'\").join(' or ') + ')' : null].filter(Boolean).join(' and ') }}"
+            },
+            { "key": "$orderby", "value": "creationTime desc" }
+        ],
+        "paging": {
+            "mode": "offset",
+            "pageSize": { "realm": "queryArg", "path": "$limit", "value": "100" },
+            "offset": {
+                "mode": "page",
+                "base": 0,
+                "rowCountIn": { "realm": "payloadArraySize", "path": "data" }
+            },
+            "out": { "realm": "queryArg", "path": "$page" }
+        },
+        "postRequestScript": "audits.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "include",
+            "label": "Include",
+            "defaultValue": "changes",
+            "options": [
+                { "value": "changes", "label": "Changes" },
+                { "value": "signIns", "label": "Changes and sign-ins" },
+                { "value": "all", "label": "All, including API tokens and sessions" }
+            ]
+        },
+        {
+            "type": "objects",
+            "name": "entity",
+            "label": "VM or host (optional)",
+            "objectLimit": 50,
+            "matches": { "sourceType": { "type": "oneOf", "values": ["VM", "Host"] } }
+        },
+        {
+            "type": "objects",
+            "name": "cluster",
+            "label": "Cluster (optional)",
+            "objectLimit": 50,
+            "matches": { "sourceType": { "type": "oneOf", "values": ["Cluster"] } }
+        }
+    ],
+    "metadata": [
+        { "name": "extId", "displayName": "ID", "shape": "string", "role": "id", "visible": false },
+        { "name": "title", "displayName": "Action", "shape": "string", "role": "label" },
+        {
+            "name": "status",
+            "displayName": "Status",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": ["SUCCEEDED"],
+                        "error": ["FAILED", "ABORTED"],
+                        "warning": ["CANCELED"]
+                    }
+                }
+            ]
+        },
+        { "name": "userName", "displayName": "User", "shape": "string" },
+        { "name": "userIpAddress", "displayName": "User IP address", "shape": "string", "visible": false },
+        { "name": "entityType", "displayName": "Entity type", "shape": "string" },
+        { "name": "entityName", "displayName": "Entity", "shape": "string", "sourceId": "vmExtId", "sourceType": "VM", "drilldown": { "pluginDashboardPath": "vm" } },
+        { "name": "entityExtId", "displayName": "Entity ID", "shape": "string", "visible": false },
+        { "name": "vmExtId", "displayName": "VM ID", "shape": "string", "sourceId": "vmExtId", "sourceType": "VM", "drilldown": { "pluginDashboardPath": "vm" }, "visible": false },
+        { "name": "clusterExtId", "displayName": "Cluster ID", "shape": "string", "sourceId": "clusterExtId", "sourceType": "Cluster", "drilldown": { "pluginDashboardPath": "cluster" }, "visible": false },
+        { "name": "clusterName", "displayName": "Cluster", "shape": "string", "sourceId": "clusterExtId", "sourceType": "Cluster", "drilldown": { "pluginDashboardPath": "cluster" } },
+        { "name": "auditType", "displayName": "Audit type", "shape": "string", "visible": false },
+        { "name": "operationType", "displayName": "Operation", "shape": "string", "visible": false },
+        { "name": "details", "displayName": "Details", "shape": ["array", { "itemShape": "string" }], "visible": false },
+        { "name": "creationTime", "displayName": "Time", "shape": "date", "role": "timestamp" }
+    ],
+    "timeframes": ["last1hour", "last12hours", "last24hours", "last7days"]
+}

@@ -1,0 +1,879 @@
+{
+    "name": "Data Protection",
+    "schemaVersion": "1.5",
+    "timeframe": "last7days",
+    "variables": [],
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 12,
+        "version": 1,
+        "contents": [
+            {
+                "i": "ddcfa1ad-6797-5bc0-abe8-845e6cef3333",
+                "x": 0,
+                "y": 0,
+                "w": 6,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Powered-On VMs by Newest Recovery Point",
+                    "description": "Powered-on AHV VMs by the age of their newest recovery point, whatever made it, and the share with one from the last 24 hours",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL), \"recoveryPoints\" AS (SELECT * FROM \"recoveryPointsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"recoveryPointsOdd\" WHERE \"extId\" IS NOT NULL), \"latest\" AS (SELECT \"vmExtId\", MIN(\"ageHours\") AS \"ageHours\", MAX(\"creationTime\") AS \"lastRecoveryPoint\", COUNT(*) AS \"recoveryPoints\" FROM \"recoveryPoints\" GROUP BY 1), \"f\" AS (SELECT v.\"extId\", v.\"name\", v.\"clusterName\", v.\"clusterExtId\", l.\"ageHours\", l.\"lastRecoveryPoint\", COALESCE(l.\"recoveryPoints\", 0) AS \"recoveryPoints\", v.\"powerState[Expanded].rawState\" = 'ON' AS \"isOn\", CASE WHEN v.\"powerState[Expanded].rawState\" = 'OFF' THEN 'Powered off' WHEN l.\"ageHours\" IS NULL THEN 'None in timeframe' WHEN l.\"ageHours\" < 24 THEN 'Under 24 hours' ELSE 'Older than 24 hours' END AS \"freshness\" FROM \"vms\" v LEFT JOIN \"latest\" l ON l.\"vmExtId\" = v.\"extId\" WHERE v.\"hypervisorType\" = 'AHV') SELECT COUNT(*) FILTER (WHERE \"isOn\" AND \"freshness\" = 'Under 24 hours') AS \"recent\", COUNT(*) FILTER (WHERE \"isOn\" AND \"freshness\" = 'Older than 24 hours') AS \"older\", COUNT(*) FILTER (WHERE \"isOn\" AND \"freshness\" = 'None in timeframe') AS \"none\", 100.0 * COUNT(*) FILTER (WHERE \"isOn\" AND \"freshness\" = 'Under 24 hours') / NULLIF(COUNT(*) FILTER (WHERE \"isOn\"), 0) AS \"percent\" FROM \"f\"",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "hypervisor": "ahv",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "hypervisor": "ahv",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "recoveryPointsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "even"
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "recoveryPointsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "odd"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "percent",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "recent",
+                                        "type": "quantitative",
+                                        "title": "Under 24 h",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "older",
+                                        "type": "quantitative",
+                                        "title": "Older",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "none",
+                                        "type": "quantitative",
+                                        "title": "None in timeframe",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "percent",
+                                        "type": "quantitative",
+                                        "title": "Under 24 h share",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 4
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "5c92c038-a4f7-56b7-ae90-a9c5397fbb30",
+                "x": 6,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Recovery Points",
+                    "description": "VM recovery points created in the timeframe, the share that are application-consistent, and any that did not complete",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"recoveryPoints\" AS (SELECT * FROM \"recoveryPointsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"recoveryPointsOdd\" WHERE \"extId\" IS NOT NULL) SELECT COUNT(*) AS \"points\", 100.0 * COUNT(*) FILTER (WHERE \"type\" = 'Application-consistent') / NULLIF(COUNT(*), 0) AS \"percent\", COUNT(*) FILTER (WHERE \"status[Expanded].rawState\" <> 'COMPLETE') AS \"incomplete\" FROM \"recoveryPoints\"",
+                            "tables": [
+                                {
+                                    "tableName": "recoveryPointsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "even"
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "recoveryPointsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "odd"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "percent",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "points",
+                                        "type": "quantitative",
+                                        "title": "Created",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "percent",
+                                        "type": "quantitative",
+                                        "title": "App-consistent",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "incomplete",
+                                        "type": "quantitative",
+                                        "title": "Not complete",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 3
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "e4a6871c-a19c-54f9-a209-3ad7da075987",
+                "x": 9,
+                "y": 0,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Protection Policies",
+                    "description": "Protection policies in Prism Central, and how many of their schedules replicate to another location",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT COUNT(DISTINCT \"extId\") AS \"policies\", COUNT(*) FILTER (WHERE \"replication\" <> 'Local only') AS \"replicated\" FROM \"protectionPolicies\"",
+                            "tables": [
+                                {
+                                    "tableName": "protectionPolicies",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[protectionPolicies]}}",
+                                            "name": "protectionPolicies",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "policies",
+                                        "type": "quantitative",
+                                        "title": "Policies",
+                                        "aggregate": "sum"
+                                    },
+                                    {
+                                        "field": "replicated",
+                                        "type": "quantitative",
+                                        "title": "Replicated schedules",
+                                        "aggregate": "sum"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 2
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "49cf3a2e-3290-5f00-a6ed-35a56319e23e",
+                "x": 0,
+                "y": 2,
+                "w": 4,
+                "h": 5,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Recovery Point Freshness",
+                    "description": "AHV VMs by the age of their newest recovery point in the timeframe, whatever made it: backup software, a protection policy or another source such as a manual snapshot. Powered-off VMs are counted apart",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL), \"recoveryPoints\" AS (SELECT * FROM \"recoveryPointsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"recoveryPointsOdd\" WHERE \"extId\" IS NOT NULL), \"latest\" AS (SELECT \"vmExtId\", MIN(\"ageHours\") AS \"ageHours\", MAX(\"creationTime\") AS \"lastRecoveryPoint\", COUNT(*) AS \"recoveryPoints\" FROM \"recoveryPoints\" GROUP BY 1), \"f\" AS (SELECT v.\"extId\", v.\"name\", v.\"clusterName\", v.\"clusterExtId\", l.\"ageHours\", l.\"lastRecoveryPoint\", COALESCE(l.\"recoveryPoints\", 0) AS \"recoveryPoints\", v.\"powerState[Expanded].rawState\" = 'ON' AS \"isOn\", CASE WHEN v.\"powerState[Expanded].rawState\" = 'OFF' THEN 'Powered off' WHEN l.\"ageHours\" IS NULL THEN 'None in timeframe' WHEN l.\"ageHours\" < 24 THEN 'Under 24 hours' ELSE 'Older than 24 hours' END AS \"freshness\" FROM \"vms\" v LEFT JOIN \"latest\" l ON l.\"vmExtId\" = v.\"extId\" WHERE v.\"hypervisorType\" = 'AHV') SELECT \"freshness\", COUNT(*) AS \"vms\" FROM \"f\" GROUP BY 1",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "hypervisor": "ahv",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "hypervisor": "ahv",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "recoveryPointsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "even"
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "recoveryPointsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "odd"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "pie",
+                            "encoding": {
+                                "label": {
+                                    "field": "freshness",
+                                    "type": "nominal"
+                                },
+                                "value": {
+                                    "field": "vms",
+                                    "type": "quantitative"
+                                }
+                            },
+                            "style": {
+                                "pieInnerRadius": 60,
+                                "pieDonutCenterValue": "total",
+                                "labelFontSize": 14,
+                                "mappedColors": {
+                                    "Under 24 hours": "#22c55e",
+                                    "Older than 24 hours": "#f59e0b",
+                                    "None in timeframe": "#ef4444",
+                                    "Powered off": "#94a3b8"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "3045f240-b391-5951-abd0-3e13aa80be46",
+                "x": 4,
+                "y": 2,
+                "w": 8,
+                "h": 5,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "VMs Without a Recent Recovery Point",
+                    "description": "Powered-on AHV VMs whose newest recovery point is more than 24 hours old, or that have none in the timeframe. VMs with none come first, then the oldest",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"vms\" AS (SELECT DISTINCT ON (\"extId\") * FROM (SELECT * FROM \"vmsEven\" UNION ALL SELECT * FROM \"vmsOdd\") WHERE \"extId\" IS NOT NULL), \"recoveryPoints\" AS (SELECT * FROM \"recoveryPointsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"recoveryPointsOdd\" WHERE \"extId\" IS NOT NULL), \"latest\" AS (SELECT \"vmExtId\", MIN(\"ageHours\") AS \"ageHours\", MAX(\"creationTime\") AS \"lastRecoveryPoint\", COUNT(*) AS \"recoveryPoints\" FROM \"recoveryPoints\" GROUP BY 1), \"f\" AS (SELECT v.\"extId\", v.\"name\", v.\"clusterName\", v.\"clusterExtId\", l.\"ageHours\", l.\"lastRecoveryPoint\", COALESCE(l.\"recoveryPoints\", 0) AS \"recoveryPoints\", v.\"powerState[Expanded].rawState\" = 'ON' AS \"isOn\", CASE WHEN v.\"powerState[Expanded].rawState\" = 'OFF' THEN 'Powered off' WHEN l.\"ageHours\" IS NULL THEN 'None in timeframe' WHEN l.\"ageHours\" < 24 THEN 'Under 24 hours' ELSE 'Older than 24 hours' END AS \"freshness\" FROM \"vms\" v LEFT JOIN \"latest\" l ON l.\"vmExtId\" = v.\"extId\" WHERE v.\"hypervisorType\" = 'AHV') SELECT \"name\" AS \"vm\", \"extId\" AS \"vmId\", \"clusterName\" AS \"cluster\", \"clusterExtId\" AS \"clusterId\", \"freshness\", \"lastRecoveryPoint\", \"ageHours\", \"recoveryPoints\" FROM \"f\" WHERE \"isOn\" AND \"freshness\" <> 'Under 24 hours' ORDER BY \"ageHours\" DESC NULLS FIRST, \"name\" LIMIT 200",
+                            "tables": [
+                                {
+                                    "tableName": "vmsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "hypervisor": "ahv",
+                                                "pages": "even"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "vmsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[vms]}}",
+                                            "name": "vms",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "addresses": "exclude",
+                                                "hypervisor": "ahv",
+                                                "pages": "odd"
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "recoveryPointsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "even"
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "recoveryPointsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "odd"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "vm",
+                                "sourceType": "VM",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "vmId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "vm"
+                                }
+                            },
+                            {
+                                "name": "vmId",
+                                "visible": false
+                            },
+                            {
+                                "name": "cluster",
+                                "sourceType": "Cluster",
+                                "sourceLookup": {
+                                    "property": "sourceId",
+                                    "configId": "{{configId}}",
+                                    "column": "clusterId"
+                                },
+                                "drilldown": {
+                                    "pluginDashboardPath": "cluster"
+                                }
+                            },
+                            {
+                                "name": "clusterId",
+                                "visible": false
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "vm",
+                                        "title": "VM",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "cluster",
+                                        "title": "Cluster",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "freshness",
+                                        "title": "Newest recovery point",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Under 24 hours": "#22c55e",
+                                                "Older than 24 hours": "#f59e0b",
+                                                "None in timeframe": "#ef4444",
+                                                "Powered off": "#94a3b8"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "field": "lastRecoveryPoint",
+                                        "title": "Created",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "ageHours",
+                                        "title": "Age",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " h"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "recoveryPoints",
+                                        "title": "In timeframe",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0
+                                        },
+                                        "align": "right"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "503995d4-285e-5094-a904-f104d5781001",
+                "x": 0,
+                "y": 7,
+                "w": 12,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Recovery Points by Hour Created",
+                    "description": "VM recovery points in the timeframe by the UTC hour they were created, and what made them. Backup software usually shows as one nightly window. It often replaces its recovery point each run, so older days hold few",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"recoveryPoints\" AS (SELECT * FROM \"recoveryPointsEven\" WHERE \"extId\" IS NOT NULL UNION ALL SELECT * FROM \"recoveryPointsOdd\" WHERE \"extId\" IS NOT NULL) SELECT LPAD(CAST(CAST(\"hour\" AS INTEGER) AS VARCHAR), 2, '0') || ':00' AS \"hour\", COUNT(*) FILTER (WHERE \"source\" = 'Backup software') AS \"Backup software\", COUNT(*) FILTER (WHERE \"source\" = 'Protection policy') AS \"Protection policy\", COUNT(*) FILTER (WHERE \"source\" = 'Other') AS \"Other\" FROM \"recoveryPoints\" GROUP BY 1 ORDER BY 1",
+                            "tables": [
+                                {
+                                    "tableName": "recoveryPointsEven",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "even"
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "recoveryPointsOdd",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[recoveryPoints]}}",
+                                            "name": "recoveryPoints",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "pages": "odd"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "hour",
+                                    "type": "nominal",
+                                    "title": "Hour (UTC)"
+                                },
+                                "y": [
+                                    {
+                                        "field": "Backup software",
+                                        "type": "quantitative",
+                                        "title": "Backup software"
+                                    },
+                                    {
+                                        "field": "Protection policy",
+                                        "type": "quantitative",
+                                        "title": "Protection policy"
+                                    },
+                                    {
+                                        "field": "Other",
+                                        "type": "quantitative",
+                                        "title": "Other"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "cartesianStack": "on",
+                                "cartesianBarBorderRadius": 4,
+                                "legendPosition": "bottom",
+                                "colors": [
+                                    "#3b82f6",
+                                    "#22c55e",
+                                    "#94a3b8"
+                                ],
+                                "cartesianShowVerticalGridLines": false
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "15afcd6c-b354-5e86-a8cc-38955a3b4ec2",
+                "x": 0,
+                "y": 11,
+                "w": 12,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Protection Policy Schedules",
+                    "description": "Each protection policy schedule with its recovery point objective, retention and the categories whose VMs it protects",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH \"pc\" AS (SELECT \"extId\", UNNEST(regexp_extract_all(CAST(\"categoryExtIds\" AS VARCHAR), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')) AS \"cat\" FROM \"protectionPolicies\"), \"names\" AS (SELECT pc.\"extId\", STRING_AGG(DISTINCT COALESCE(c.\"label\", pc.\"cat\"), ', ' ORDER BY COALESCE(c.\"label\", pc.\"cat\")) AS \"categories\" FROM \"pc\" LEFT JOIN \"categories\" c ON c.\"extId\" = pc.\"cat\" GROUP BY 1) SELECT p.\"name\" AS \"policy\", p.\"rpoSeconds\" / 60.0 AS \"rpoMinutes\", p.\"type\", p.\"localRetention\", p.\"remoteRetention\", p.\"replication\", n.\"categories\" FROM \"protectionPolicies\" p LEFT JOIN \"names\" n ON n.\"extId\" = p.\"extId\" ORDER BY 1, 2",
+                            "tables": [
+                                {
+                                    "tableName": "protectionPolicies",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[protectionPolicies]}}",
+                                            "name": "protectionPolicies",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "categories",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[categories]}}",
+                                            "name": "categories",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "policy",
+                                        "title": "Policy",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "rpoMinutes",
+                                        "title": "RPO",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 0,
+                                            "suffix": " min"
+                                        },
+                                        "align": "right"
+                                    },
+                                    {
+                                        "field": "type",
+                                        "title": "Consistency",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "localRetention",
+                                        "title": "Kept locally",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "remoteRetention",
+                                        "title": "Kept remotely",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "replication",
+                                        "title": "Replication",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "categories",
+                                        "title": "Categories",
+                                        "renderer": {
+                                            "type": "tag-list",
+                                            "separator": ", "
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

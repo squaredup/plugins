@@ -1,0 +1,66 @@
+{
+    "name": "recoveryPoints",
+    "displayName": "Recovery Points",
+    "description": "VM recovery points created in the timeframe, newest first, with what made them (backup software, a protection policy or another source such as a manual snapshot, inferred from its name), age and expiry (optionally filtered to VMs)",
+    "tags": ["Data Protection"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/dataprotection/v4.0/config/recovery-points",
+        "getArgs": [
+            {
+                "key": "$filter",
+                "value": "{{ ['creationTime gt ' + timeframe.start + ' and creationTime lt ' + timeframe.end, (typeof vm !== 'undefined' && vm && vm.length) ? '(' + vm.map(o => \"vmRecoveryPoints/any(v:v/vmExtId eq '\" + [].concat(o.rawId)[0] + \"')\").join(' or ') + ')' : null].filter(Boolean).join(' and ') }}"
+            },
+            { "key": "$orderby", "value": "creationTime desc" },
+            { "key": "$select", "value": "extId,name,creationTime,expirationTime,status,recoveryPointType,vmRecoveryPoints,sourceLocation,locationReferences" },
+            { "key": "$limit", "value": "100" },
+            { "key": "$page", "value": "{{ (typeof pages !== 'undefined' && pages === 'odd') ? '1' : '0' }}" }
+        ],
+        "paging": {
+            "mode": "nextUrl",
+            "in": { "realm": "payload", "path": "squaredupNextUrl" }
+        },
+        "postRequestScript": "recoveryPoints.js"
+    },
+    "matches": "none",
+    "ui": [
+        { "type": "objects", "name": "vm", "label": "VM (optional)", "objectLimit": 50, "matches": { "sourceType": { "type": "oneOf", "values": ["VM"] } } },
+        {
+            "type": "choiceChips",
+            "name": "pages",
+            "label": "Pages",
+            "defaultValue": "all",
+            "help": "Even or odd reads every other page of 100. A SQL tile can read both halves at once and join them with UNION ALL, which halves the time a long list takes through a relay agent. An empty half returns one row with no extId, so keep only rows WHERE extId IS NOT NULL",
+            "options": [{ "value": "all", "label": "All" }, { "value": "even", "label": "Even" }, { "value": "odd", "label": "Odd" }]
+        }
+    ],
+    "metadata": [
+        { "name": "extId", "displayName": "Recovery point ID", "shape": "string", "visible": false },
+        { "name": "name", "displayName": "Recovery point", "shape": "string", "visible": false },
+        { "name": "vmExtId", "displayName": "VM ID", "shape": "string", "sourceId": "vmExtId", "sourceType": "VM", "drilldown": { "pluginDashboardPath": "vm" }, "visible": false },
+        {
+            "name": "vmName",
+            "displayName": "VM",
+            "shape": "string",
+            "role": "label",
+            "sourceId": "vmExtId",
+            "sourceType": "VM",
+            "drilldown": { "pluginDashboardPath": "vm" },
+            "objectPropertyPath": "name",
+            "valueExpression": "{{ object ? [].concat(object.name)[0] : 'Not in VM list (' + String($['vmExtId']).slice(0, 8) + ')' }}"
+        },
+        { "name": "clusterExtId", "displayName": "Cluster ID", "shape": "string", "sourceId": "clusterExtId", "sourceType": "Cluster", "drilldown": { "pluginDashboardPath": "cluster" }, "visible": false },
+        { "name": "clusterName", "displayName": "Cluster", "shape": "string", "sourceId": "clusterExtId", "sourceType": "Cluster", "drilldown": { "pluginDashboardPath": "cluster" }, "objectPropertyPath": "name" },
+        { "name": "creationTime", "displayName": "Created", "shape": "date", "role": "timestamp" },
+        { "name": "day", "displayName": "Day", "shape": "string", "visible": false },
+        { "name": "hour", "displayName": "Hour (UTC)", "shape": "number", "visible": false },
+        { "name": "ageHours", "displayName": "Age (hours)", "shape": ["number", { "decimalPlaces": 1 }] },
+        { "name": "expirationTime", "displayName": "Expires", "shape": "date" },
+        { "name": "retentionDays", "displayName": "Kept for (days)", "shape": ["number", { "decimalPlaces": 1 }] },
+        { "name": "source", "displayName": "Made by", "shape": "string" },
+        { "name": "type", "displayName": "Consistency", "shape": "string" },
+        { "name": "status", "displayName": "Status", "shape": ["state", { "map": { "success": ["COMPLETE"] } }] },
+        { "name": "vmCategories", "displayName": "VM categories", "shape": ["array", { "itemShape": "string" }], "visible": false }
+    ]
+}

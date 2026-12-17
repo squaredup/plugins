@@ -1,0 +1,51 @@
+{
+    "name": "alertCounts",
+    "displayName": "Alert Count",
+    "description": "How many Prism Central alerts there are of one severity (open, or raised in the timeframe), counted by Prism Central in a single request",
+    "tags": ["Alerts"],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/monitoring/v4.0/serviceability/alerts",
+        "getArgs": [
+            {
+                "key": "$filter",
+                "value": "{{ [((typeof status !== 'undefined' && status === 'all') ? ((typeof timeframe !== 'undefined' && timeframe && timeframe.start) ? 'creationTime gt ' + timeframe.start + ' and creationTime lt ' + timeframe.end : null) : 'isResolved eq false'), (typeof severity !== 'undefined' && ['CRITICAL', 'WARNING', 'INFO'].includes(severity)) ? \"severity eq Monitoring.Common.Severity'\" + severity + \"'\" : null].filter(Boolean).join(' and ') || null }}"
+            },
+            { "key": "$limit", "value": "1" }
+        ],
+        "paging": { "mode": "none" },
+        "postRequestScript": "alertCounts.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "status",
+            "label": "Alerts",
+            "defaultValue": "open",
+            "options": [
+                { "value": "open", "label": "Open" },
+                { "value": "all", "label": "All raised in the timeframe" }
+            ]
+        },
+        {
+            "type": "choiceChips",
+            "name": "severity",
+            "label": "Severity",
+            "defaultValue": "CRITICAL",
+            "options": [
+                { "value": "CRITICAL", "label": "Critical" },
+                { "value": "WARNING", "label": "Warning" },
+                { "value": "INFO", "label": "Info" },
+                { "value": "all", "label": "All" }
+            ]
+        }
+    ],
+    "metadata": [
+        { "name": "severity", "displayName": "Severity", "shape": "string", "role": "label" },
+        { "name": "alerts", "displayName": "Alerts", "shape": "number", "role": "value" }
+    ],
+    "timeframes": true,
+    "supportsNoneTimeframe": true
+}
