@@ -256,7 +256,7 @@ Write `indexDefinitions/default.json` and its import streams — these are coupl
 
 ### Dependent steps (`dependsOn` + `scope`)
 
-Skip this if the Phase 2 plan has no dependent steps — go straight to Checkpoint B.
+Skip this if the Phase 2 plan has no dependent steps — go to [Phase 5b](#phase-5b-correlation-rules-relationships), then Checkpoint B.
 
 A dependent step's stream is scoped (like a Phase 6 data stream), so it can't be tested until the objects its `scope.query` needs actually exist in the graph. Build one **dependency depth level at a time**:
 
