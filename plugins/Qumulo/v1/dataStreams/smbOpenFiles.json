@@ -1,0 +1,52 @@
+{
+    "name": "smbOpenFiles",
+    "displayName": "SMB Open Files",
+    "description": "Files and folders that SMB clients have open, with the user, access and number of locks",
+    "tags": [
+        "Files"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/smb/files/",
+        "getArgs": [
+            {
+                "key": "resolve_paths",
+                "value": "true"
+            }
+        ],
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "500"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "paging.next"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "after"
+            }
+        },
+        "postRequestScript": "smbOpenFiles.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/qumuloError.js"
+        }
+    },
+    "matches": "none",
+    "metadata": [
+        { "name": "path", "displayName": "Path", "shape": "string", "role": "label" },
+        { "name": "type", "displayName": "Type", "shape": "string" },
+        { "name": "user", "displayName": "User", "shape": "string" },
+        { "name": "userClients", "displayName": "User's client addresses", "shape": "string" },
+        { "name": "access", "displayName": "Access", "shape": "string" },
+        { "name": "locks", "displayName": "Byte-range locks", "shape": ["number", { "decimalPlaces": 0}], "role": "value" },
+        { "name": "fileId", "displayName": "File ID", "shape": "string", "visible": false },
+        { "name": "handle", "displayName": "Handle", "shape": "string", "visible": false }
+    ],
+    "timeframes": false
+}

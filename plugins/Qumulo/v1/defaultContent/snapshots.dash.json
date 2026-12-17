@@ -1,0 +1,405 @@
+{
+    "name": "Snapshots",
+    "schemaVersion": "1.5",
+    "timeframe": "none",
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "b0e57482-3d8f-43de-a2dc-cf3aa8f8209b",
+                "x": 0,
+                "y": 0,
+                "w": 1,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Current Snapshots",
+                    "description": "Replication snapshots never expire",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT COUNT(\"id\") AS \"snapshots\", COUNT(\"id\") FILTER (WHERE \"expires\" IS NULL) AS \"neverExpire\" FROM \"snapshots\"",
+                            "tables": [
+                                {
+                                    "tableName": "snapshots",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[snapshots]}}",
+                                            "name": "snapshots",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "snapshots",
+                                        "type": "quantitative",
+                                        "title": "Snapshots"
+                                    },
+                                    {
+                                        "field": "neverExpire",
+                                        "type": "quantitative",
+                                        "title": "Never expire"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "scalarColumns": 1
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "4d675a49-5d55-47f7-a3ea-41494042d0fe",
+                "x": 1,
+                "y": 0,
+                "w": 1,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Snapshot Space",
+                    "description": "",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[clusterCapacity]}}",
+                        "name": "clusterCapacity",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "snapshots",
+                                        "type": "quantitative",
+                                        "title": "Snapshots"
+                                    }
+                                ]
+                            },
+                            "style": {}
+                        }
+                    }
+                }
+            },
+            {
+                "i": "fd18abb3-6de8-43b8-86fa-122f191c70e9",
+                "x": 2,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Snapshot Space Trend",
+                    "description": "Space used by snapshots over the last 30 days",
+                    "timeframe": "last30days",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[capacityHistory]}}",
+                        "name": "capacityHistory",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "line",
+                            "encoding": {
+                                "x": {
+                                    "field": "timestamp",
+                                    "type": "temporal"
+                                },
+                                "y": {
+                                    "field": "snapshots",
+                                    "type": "quantitative",
+                                    "title": "Snapshots"
+                                }
+                            },
+                            "style": {
+                                "legendPosition": "bottom",
+                                "cartesianLegendStyle": "table",
+                                "cartesianLegendStats": [
+                                    "last",
+                                    "avg",
+                                    "max"
+                                ],
+                                "cartesianSymbol": "none",
+                                "cartesianAreaGradient": true,
+                                "colors": [
+                                    "#8b5cf6"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "af3dcc0d-e727-4084-9abb-1606ec08fe0d",
+                "x": 0,
+                "y": 3,
+                "w": 4,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Snapshot Policies",
+                    "description": "When each policy takes snapshots, how many it has now and when it last took one",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT p.\"name\", p.\"path\", p.\"enabled\", p.\"schedule\", p.\"timezone\", p.\"keepFor\", COUNT(s.\"id\") AS \"snapshots\", MAX(s.\"created\") AS \"latest\" FROM \"policies\" p LEFT JOIN \"snapshots\" s ON s.\"policyId\" = p.\"id\" GROUP BY ALL ORDER BY p.\"name\"",
+                            "tables": [
+                                {
+                                    "tableName": "policies",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[snapshotPolicies]}}",
+                                            "name": "snapshotPolicies",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "snapshots",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[snapshots]}}",
+                                            "name": "snapshots",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "latest",
+                                "displayName": "Latest snapshot",
+                                "shape": "date"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Policy",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "path",
+                                        "title": "Directory",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "enabled",
+                                        "title": "Enabled",
+                                        "renderer": {
+                                            "type": "boolean"
+                                        },
+                                        "width": 90
+                                    },
+                                    {
+                                        "field": "schedule",
+                                        "title": "Schedule",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "keepFor",
+                                        "title": "Keep for",
+                                        "renderer": {
+                                            "type": "text"
+                                        },
+                                        "width": 110
+                                    },
+                                    {
+                                        "field": "snapshots",
+                                        "title": "Snapshots",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right",
+                                        "width": 110
+                                    },
+                                    {
+                                        "field": "latest",
+                                        "title": "Latest snapshot",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        },
+                                        "width": 150
+                                    },
+                                    {
+                                        "field": "timezone",
+                                        "title": "Time zone",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "846aba0e-6e94-42e9-a700-ee3f397ffe6b",
+                "x": 0,
+                "y": 7,
+                "w": 4,
+                "h": 7,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Snapshots",
+                    "description": "A snapshot without a policy was taken manually or by replication, or its policy has been deleted",
+                    "timeframe": "none",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[snapshots]}}",
+                        "name": "snapshots",
+                        "pluginConfigId": "{{configId}}",
+                        "sort": {
+                            "by": [
+                                [
+                                    "created",
+                                    "desc"
+                                ]
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Snapshot",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "path",
+                                        "title": "Directory",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "policyName",
+                                        "title": "Policy",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "created",
+                                        "title": "Created",
+                                        "renderer": {
+                                            "type": "date"
+                                        },
+                                        "width": 190
+                                    },
+                                    {
+                                        "field": "expires",
+                                        "title": "Expires",
+                                        "renderer": {
+                                            "type": "date"
+                                        },
+                                        "width": 190
+                                    },
+                                    {
+                                        "field": "locked",
+                                        "title": "Locked",
+                                        "renderer": {
+                                            "type": "boolean"
+                                        },
+                                        "width": 90
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

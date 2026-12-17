@@ -1,4 +1,4 @@
-Monitor your [Qumulo](https://qumulo.com) clusters in SquaredUp: capacity, latency, client connections, the health of nodes and disks, how much space SMB shares and NFS exports use, and which directories are closest to their quota, using the [Qumulo REST API](https://docs.qumulo.com/rest-api-guide/).
+Monitor your [Qumulo](https://qumulo.com) clusters in SquaredUp: capacity, latency, client connections, the health of nodes and disks, how much space SMB shares and NFS exports use, which directories are closest to their quota, the state of snapshots, replication and Cloud Data Fabric portals, and which files are open or locked, using the [Qumulo REST API](https://docs.qumulo.com/rest-api-guide/).
 
 ## Before you start
 
@@ -6,40 +6,58 @@ Monitor your [Qumulo](https://qumulo.com) clusters in SquaredUp: capacity, laten
 - For a cluster on a private network, add the data source through a SquaredUp relay agent. The relay agent machine must be able to reach the cluster on TCP port 8000, the Qumulo REST API port.
 - The plugin doesn't connect to Qumulo Nexus.
 
-## Create an access token
+## Create a role and an access token
 
-The plugin signs in with a Qumulo access token. Qumulo recommends a service account with limited privileges for this, rather than a person's or an administrator's account.
+The plugin signs in with a Qumulo access token. Qumulo recommends a service account with limited privileges for this, rather than a person's or an administrator's account. A token only works on the cluster that created it, so repeat these steps on each cluster.
 
-1. In the Qumulo Core Web UI, go to **Access > Local Users & Groups** and create a user, for example `squaredup`. You can use an Active Directory account instead.
-2. Go to **Access > Role Management**, click **Add Member** next to **Observers**, and add the account. Observers is a built-in, read-only role.
-3. To see Active Directory and LDAP latency, also create a role with the `PRIVILEGE_METRICS_READ` privilege and add the account to it. Observers doesn't include this privilege. Everything else works without it.
-4. As an administrator, create the token with the [`qq` command line](https://docs.qumulo.com/qq-cli-command-guide/auth/auth_create_access_token.html):
+### 1. Create a role
 
-    ```bash
-    qq auth_create_access_token local:squaredup
-    ```
-
-    For an Active Directory account, use `ad:squaredup`.
-5. Copy the token, which starts with `access-v1:`. Qumulo only shows it once.
-
-A token only works on the cluster that created it, so repeat these steps on each cluster. Qumulo allows two tokens per account. See [Qumulo's access token guide](https://docs.qumulo.com/administrator-guide/connecting-to-external-services/creating-using-access-tokens-to-authenticate-external-services-qumulo-core.html) for expiry times and replacing a token.
-
-### Use a custom role instead of Observers
-
-The account needs these privileges. All except `PRIVILEGE_METRICS_READ` are part of Observers.
+In the Qumulo Core Web UI, go to **Access > Role Management** and click **Create Role**. Name it, for example, `SquaredUp`, and select these privileges:
 
 | Privilege | Used for |
 | --- | --- |
-| `PRIVILEGE_FS_ATTRIBUTES_READ` | Cluster capacity, and the space used by a share or export |
-| `PRIVILEGE_CLUSTER_READ` | Nodes, disks and protection status |
-| `PRIVILEGE_ANALYTICS_READ` | Performance and capacity history |
-| `PRIVILEGE_SMB_SHARE_READ` | SMB shares |
-| `PRIVILEGE_NFS_EXPORT_READ` | NFS exports |
-| `PRIVILEGE_QUOTA_READ` | Directory quotas |
-| `PRIVILEGE_NETWORK_READ` | Client connections |
 | `PRIVILEGE_AD_READ` | Active Directory status |
+| `PRIVILEGE_ANALYTICS_READ` | Performance and capacity history |
+| `PRIVILEGE_CLUSTER_READ` | Nodes, disks and protection status |
+| `PRIVILEGE_FS_ATTRIBUTES_READ` | Cluster capacity, and the space used by a share or export |
+| `PRIVILEGE_FS_LOCK_READ` | File locks |
 | `PRIVILEGE_LDAP_READ` | LDAP status |
 | `PRIVILEGE_METRICS_READ` | Active Directory and LDAP latency |
+| `PRIVILEGE_NETWORK_READ` | Client connections |
+| `PRIVILEGE_NFS_EXPORT_READ` | NFS exports |
+| `PRIVILEGE_PORTAL_GLOBAL_READ` | Data cached by spoke portals |
+| `PRIVILEGE_PORTAL_HUB_READ` | Cloud Data Fabric portals from this cluster |
+| `PRIVILEGE_PORTAL_SPOKE_READ` | Cloud Data Fabric portals to this cluster |
+| `PRIVILEGE_QUOTA_READ` | Directory quotas |
+| `PRIVILEGE_REPLICATION_SOURCE_READ` | Replication from this cluster |
+| `PRIVILEGE_REPLICATION_TARGET_READ` | Replication to this cluster |
+| `PRIVILEGE_SMB_FILE_HANDLE_READ` | Files that SMB clients have open |
+| `PRIVILEGE_SMB_SESSION_READ` | SMB clients and users |
+| `PRIVILEGE_SMB_SHARE_READ` | SMB shares |
+| `PRIVILEGE_SNAPSHOT_POLICY_READ` | Snapshot policies |
+| `PRIVILEGE_SNAPSHOT_READ` | Snapshots |
+
+They are all read-only. Some have a similar name that ends in `WRITE`, so check that each one you select ends in `READ`.
+
+If you leave one out, the data next to it is unavailable. Without `PRIVILEGE_CLUSTER_READ`, `PRIVILEGE_NFS_EXPORT_READ` or `PRIVILEGE_SMB_SHARE_READ`, importing objects also fails and the data source shows an error.
+
+The built-in **Observers** role isn't enough by itself. It doesn't include `PRIVILEGE_METRICS_READ` or `PRIVILEGE_SMB_SESSION_READ`, and it allows more than the plugin needs.
+
+### 2. Create an account
+
+Go to **Access > Local Users & Groups** and create a user, for example `squaredup`. You can use an Active Directory account instead. Then go back to **Access > Role Management**, click **Add Member** next to the new role, and add the account.
+
+### 3. Create the access token
+
+As an administrator, create the token with the [`qq` command line](https://docs.qumulo.com/qq-cli-command-guide/auth/auth_create_access_token.html):
+
+```bash
+qq auth_create_access_token local:squaredup
+```
+
+For an Active Directory account, use `ad:squaredup`. Copy the token, which starts with `access-v1:`. Qumulo only shows it once.
+
+Qumulo allows two tokens per account. See [Qumulo's access token guide](https://docs.qumulo.com/administrator-guide/connecting-to-external-services/creating-using-access-tokens-to-authenticate-external-services-qumulo-core.html) for expiry times and replacing a token.
 
 ## Configuration
 
@@ -50,13 +68,13 @@ The account needs these privileges. All except `PRIVILEGE_METRICS_READ` are part
 
 If the relay agent doesn't trust the cluster's certificate, for example because it is self-signed, turn on **Ignore certificate errors**.
 
-When you save, the plugin checks that it can reach the cluster, that the token is accepted, and that the account can read capacity, nodes, quotas, SMB shares, NFS exports and metrics.
+When you save, the plugin checks that it can reach the cluster, that the token is accepted, and that the account has every privilege listed above. A warning names any that are missing.
 
 ## Troubleshooting
 
 - **The "Connect to the cluster" check fails**: the cluster can't be reached. Check the **Cluster address**, that port 8000 is open from the relay agent machine, and the certificate setting above.
 - **`Qumulo rejected the access token (HTTP 401)`**: the token is incomplete, expired, disabled, or from a different cluster.
-- **`The access token's account doesn't have permission for this request (HTTP 403)`**: add the account to the **Observers** role. If the message names `PRIVILEGE_METRICS_READ`, the account also needs a role with that privilege.
+- **`The access token's account doesn't have permission for this request (HTTP 403)`**: the message names the missing privilege. Add it to the account's role.
 
 ## What this plugin monitors
 
@@ -65,10 +83,14 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 | **Overview** | Capacity, node health, the used capacity trend and the quotas nearest their limit. |
 | **Performance** | Read, write and metadata latency, IOPS and throughput, and the latency and health of Active Directory and LDAP. |
 | **Hardware** | Node and disk status, and how many more drives or nodes can fail before the cluster stops being operational. |
-| **Connections** | Clients connected now, by node, protocol and IP address. |
+| **Connections** | Clients connected now, by node, protocol and IP address, and the files each SMB client has open. |
 | **SMB Shares** | Every SMB share with its space used and quota, and the shares that have no quota. |
 | **NFS Exports** | Every NFS export with its space used and quota, and the exports that have no quota. |
 | **Quotas** | Every directory quota with its space used and limit. |
+| **Snapshots** | Snapshot policies with their schedule and latest snapshot, every current snapshot, and the space snapshots use. |
+| **Replication** | Relationships to and from this cluster, with their status, recovery point, progress and last error. |
+| **Cloud Data Fabric** | Portals from this cluster (hub) and to this cluster (spoke), with their status, access, directories and cached data. |
+| **File Locks** | Files and folders that SMB clients have open, with the user, and the locks that SMB and NFS clients hold. |
 | **SMB Share**, **NFS Export** | One share or export: space used, quota, number of files and directories. |
 
 ## Data streams
@@ -80,11 +102,17 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 - **Cluster Capacity**: current capacity of the cluster.
 - **Directory Quotas**: one row for each directory quota, with its limit, usage and percentage used.
 - **Disks**: one row for each disk slot, with its health, type, model and capacity.
+- **File Locks**: one row for each lock of the type you choose, with its file, client and mode.
+- **Hub Portals** and **Spoke Portals**: one row for each directory shared through a Cloud Data Fabric portal.
 - **NFS Exports** and **SMB Shares**: one row for each export or share, with its path.
 - **NFS Export Usage** and **SMB Share Usage**: space used, files and directories for the exports or shares you select.
 - **Nodes**: one row for each node.
 - **Performance**: latency, IOPS and throughput over time.
 - **Protection Status**: how many more node and drive failures the cluster can sustain.
+- **Replication Sources** and **Replication Targets**: one row for each replication relationship from or to this cluster.
+- **SMB Open Files**: one row for each file or folder an SMB client has open, with the user and access.
+- **SMB Sessions**: one row for each open SMB session, with its client, user and number of open files.
+- **Snapshots** and **Snapshot Policies**: one row for each snapshot or policy.
 - **Version**: the Qumulo Core version and build.
 
 ## What gets indexed
@@ -101,5 +129,9 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 - **Performance history**: Qumulo keeps 24 hours of performance data, so longer timeframes aren't available. Values are averaged into at most 360 points.
 - **Active Directory and LDAP latency**: Qumulo reports running totals, so the latency is an average over every request since it began counting. It isn't the latest value, and there is no history.
 - **Client connections**: these are the connections open at that moment. Connections from a node to itself are left out. Any connection from SquaredUp is included, as a REST client.
+- **Open files**: these are for SMB clients only, because Qumulo doesn't list open files for NFS.
+- **Users of open files**: Qumulo doesn't record which client opened a file, only which user. The addresses shown are all those the user is connected from.
+- **Spoke portals**: some versions of Qumulo Core, such as 7.10.0, don't report the hub cluster's name or the hub directory's path. The hub's address and the directory's ID are shown instead.
+- **Replication**: object replication relationships, which copy to or from S3, aren't included.
 - **Capacity units**: SquaredUp calculates TB and PB in multiples of 1,024, while Qumulo uses multiples of 1,000. A capacity that Qumulo shows as 3.39 PB appears as 3.01 PB. Percentages are the same in both.
 - **Multiple clusters**: each dashboard shows one cluster.

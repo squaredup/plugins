@@ -1,0 +1,275 @@
+{
+    "name": "File Locks",
+    "schemaVersion": "1.5",
+    "timeframe": "none",
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "31fbd942-099d-42fd-aa3d-837a9c75786a",
+                "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 6,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "SMB Open Files",
+                    "description": "Files and folders that SMB clients have open now. Files with the most locks are listed first",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT \"path\", \"type\", \"user\", \"userClients\", STRING_AGG(DISTINCT \"access\", ', ' ORDER BY \"access\") AS \"access\", COUNT(*) AS \"opens\", SUM(\"locks\") AS \"locks\" FROM \"data\" GROUP BY \"path\", \"type\", \"user\", \"userClients\" ORDER BY \"locks\" DESC, \"path\"",
+                            "tables": [
+                                {
+                                    "tableName": "data",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[smbOpenFiles]}}",
+                                            "name": "smbOpenFiles",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "path",
+                                        "title": "Path",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "type",
+                                        "title": "Type",
+                                        "renderer": {
+                                            "type": "text"
+                                        },
+                                        "width": 90
+                                    },
+                                    {
+                                        "field": "user",
+                                        "title": "User",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "userClients",
+                                        "title": "User's client addresses",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "access",
+                                        "title": "Access",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "opens",
+                                        "title": "Times open",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right",
+                                        "width": 110
+                                    },
+                                    {
+                                        "field": "locks",
+                                        "title": "Byte-range locks",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right",
+                                        "width": 140
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "c11b4c0d-6c96-4a28-ba89-26d0f2092c83",
+                "x": 0,
+                "y": 6,
+                "w": 4,
+                "h": 6,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "File Locks",
+                    "description": "Locks that SMB and NFS clients hold on files now",
+                    "timeframe": "none",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "name": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT \"path\", \"lockType\", \"client\", \"clientName\", \"mode\", COUNT(*) AS \"locks\" FROM (SELECT 'SMB file' AS \"lockType\", \"path\", \"client\", \"clientName\", \"mode\" FROM \"smbFile\" WHERE \"path\" IS NOT NULL UNION ALL SELECT 'SMB byte range' AS \"lockType\", \"path\", \"client\", \"clientName\", \"mode\" FROM \"smbRange\" WHERE \"path\" IS NOT NULL UNION ALL SELECT 'NFSv3 byte range' AS \"lockType\", \"path\", \"client\", \"clientName\", \"mode\" FROM \"nfs3\" WHERE \"path\" IS NOT NULL UNION ALL SELECT 'NFSv4 byte range' AS \"lockType\", \"path\", \"client\", \"clientName\", \"mode\" FROM \"nfs4\" WHERE \"path\" IS NOT NULL) GROUP BY ALL ORDER BY \"path\", \"lockType\", \"client\"",
+                            "tables": [
+                                {
+                                    "tableName": "smbFile",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[fileLocks]}}",
+                                            "name": "fileLocks",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "lockType": "smb/share-mode",
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "smbRange",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[fileLocks]}}",
+                                            "name": "fileLocks",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "lockType": "smb/byte-range",
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "nfs3",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[fileLocks]}}",
+                                            "name": "fileLocks",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "lockType": "nlm/byte-range",
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "nfs4",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[fileLocks]}}",
+                                            "name": "fileLocks",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "lockType": "nfs4/byte-range",
+                                                "blankRowWhenEmpty": true
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "path",
+                                        "title": "Path",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "lockType",
+                                        "title": "Lock type",
+                                        "renderer": {
+                                            "type": "text"
+                                        },
+                                        "width": 150
+                                    },
+                                    {
+                                        "field": "client",
+                                        "title": "Client address",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "clientName",
+                                        "title": "Client name",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "mode",
+                                        "title": "Mode",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "locks",
+                                        "title": "Locks",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "right",
+                                        "width": 90
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableCellPadding": 6
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

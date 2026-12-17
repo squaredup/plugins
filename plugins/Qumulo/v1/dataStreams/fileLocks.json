@@ -1,0 +1,84 @@
+{
+    "name": "fileLocks",
+    "displayName": "File Locks",
+    "description": "Locks that SMB or NFS clients hold on files",
+    "tags": [
+        "Files"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/files/locks/{{lockType || 'smb/share-mode'}}/",
+        "paging": {
+            "mode": "token",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "limit",
+                "value": "500"
+            },
+            "in": {
+                "realm": "payload",
+                "path": "paging.next"
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "after"
+            }
+        },
+        "postRequestScript": "fileLocks.js",
+        "errorHandling": {
+            "type": "script",
+            "script": "errorHandling/qumuloError.js"
+        }
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "radio",
+            "name": "lockType",
+            "label": "Lock type",
+            "defaultValue": "smb/share-mode",
+            "validation": {
+                "required": true
+            },
+            "options": [
+                {
+                    "value": "smb/share-mode",
+                    "label": "SMB whole file (share mode)"
+                },
+                {
+                    "value": "smb/byte-range",
+                    "label": "SMB byte range"
+                },
+                {
+                    "value": "nlm/byte-range",
+                    "label": "NFSv3 byte range"
+                },
+                {
+                    "value": "nfs4/byte-range",
+                    "label": "NFSv4 byte range"
+                }
+            ]
+        },
+        {
+            "type": "toggle",
+            "name": "blankRowWhenEmpty",
+            "label": "Blank row when there are no locks",
+            "help": "Turn on when joining with SQL, which returns nothing if one of its tables is empty",
+            "defaultValue": false
+        }
+    ],
+    "metadata": [
+        { "name": "path", "displayName": "Path", "shape": "string", "role": "label" },
+        { "name": "client", "displayName": "Client address", "shape": "string" },
+        { "name": "clientName", "displayName": "Client name", "shape": "string" },
+        { "name": "mode", "displayName": "Mode", "shape": "string" },
+        { "name": "nodeAddress", "displayName": "Node address", "shape": "string" },
+        { "name": "offset", "displayName": "Offset", "shape": "string" },
+        { "name": "size", "displayName": "Size", "shape": "string" },
+        { "name": "snapshotId", "displayName": "Snapshot ID", "shape": "string", "visible": false },
+        { "name": "fileId", "displayName": "File ID", "shape": "string", "visible": false },
+        { "name": "ownerId", "displayName": "Owner ID", "shape": "string", "visible": false }
+    ],
+    "timeframes": false
+}
