@@ -77,6 +77,9 @@ Only if the plugin ships correlation rules. Correlation lands after the import, 
 squaredup correlate-status --datasource-id <id> --json --silent
 #    → { "rules": [ { "ruleName": "relate-pod-to-node", "lastEvaluated": 1755500000000, ... } ] }
 #      anchor = max(rules[].lastEvaluated), or 0 if the list is empty.
+#      If any rule's status is not succeeded, warnings, failed or notRun, an earlier run is still in flight:
+#      wait for it to finish before taking the anchor, or it can finish after it and pass the --since filter.
+#      Don't key this on "done": a rule that has never run reports done: false too, and only runs after the import.
 
 # 1. After index-status reports done: poll until every rule file is listed AND this run's correlation is done.
 squaredup correlate-status --datasource-id <id> --since <anchor> --json --silent
@@ -101,7 +104,7 @@ Notes:
 - **Read per rule, not just the top-level flags.** `succeeded: true` means every rule ran, not that any matched — a rule with `edgesCreated: 0` and a healthy `verticesProcessed` ran fine and matched nothing. That is usually a rule bug, but a correct rule reports zero on data that holds nothing to relate, so take a join-key value from one side and check the other side holds it (`squaredup objects --matches` with a filter on the join-key property, as in the re-index step below) before rewriting it. See the common-mistakes table in [correlation-rules.md](correlation-rules.md).
 - `limitExceeded: true` means the rule stopped at the tenant edge limit, so `edgesCreated` is a floor rather than the full match count.
 - `edges` needs `--plugin-id` as well as `--datasource-id`; `correlate-status` needs only the datasource.
-- `edges` lists at most 500 edges by default and sets `truncated: true` when there are more. Pass `--rule`, or `--limit` (at most 5000), before counting. If `truncated` is still `true`, the list is incomplete: report its length as a floor, not a total, and take the rule's full count from `edgesCreated` in `correlate-status`.
+- `edges` lists at most 500 edges by default and sets `truncated: true` when there are more. Pass `--rule`, or `--limit` (at most 5000), before counting. If `truncated` is still `true`, the list is incomplete: report its length as a floor, not a total. `edgesCreated` in `correlate-status` counts the pairs the latest run matched. It doesn't count edges left by earlier versions of a rule, and it is a floor when `limitExceeded` is `true`.
 - **An empty `edges` result is exit 0, not an error** — poll it the same way you poll `index-status`, rather than treating the first empty read as failure.
 - To re-run an edited rule without a fresh import (the authoring loop after fixing a rule), use `squaredup correlate` — **tenant admin only**. It can't run a rule the data source doesn't have yet, so a new or renamed rule still needs an import. Without admin, trigger another import instead. See [correlation-rules.md](correlation-rules.md).
 
