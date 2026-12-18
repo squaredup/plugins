@@ -131,6 +131,7 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 - **Performance history**: Qumulo keeps 24 hours of performance data, so longer timeframes aren't available. Values are averaged into at most 360 points.
 - **Active Directory and LDAP latency**: Qumulo reports running totals, so the latency is an average over every request since it began counting. It isn't the latest value, and there is no history.
 - **Client connections**: these are the connections open at that moment. Connections from a node to itself are left out. Any connection from SquaredUp is included, as a REST client.
+- **Home folder shares**: a share whose path ends in a variable such as `%U` shows the space used, contents and metadata of the folder that holds every user's folder.
 - **File locks**: these are the locks held at that moment. Some applications, such as Notepad, close a file as soon as they have read it, so it shows no lock while it's on screen. An open folder is listed under **SMB Open Files**, but may have no lock.
 - **Directory metadata**: everyone who can open the dashboard can see it, so check it has nothing private in it, such as contact details.
 - **Open files**: these are for SMB clients only, because Qumulo doesn't list open files for NFS.
