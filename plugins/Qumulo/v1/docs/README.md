@@ -31,11 +31,13 @@ In the Qumulo Core Web UI, go to **Access > Role Management** and click **Create
 | `PRIVILEGE_QUOTA_READ` | Directory quotas |
 | `PRIVILEGE_REPLICATION_SOURCE_READ` | Replication from this cluster |
 | `PRIVILEGE_REPLICATION_TARGET_READ` | Replication to this cluster |
+| `PRIVILEGE_ROLE_READ` | Roles and their members |
 | `PRIVILEGE_SMB_FILE_HANDLE_READ` | Files that SMB clients have open |
 | `PRIVILEGE_SMB_SESSION_READ` | SMB clients and users |
 | `PRIVILEGE_SMB_SHARE_READ` | SMB shares |
 | `PRIVILEGE_SNAPSHOT_POLICY_READ` | Snapshot policies |
 | `PRIVILEGE_SNAPSHOT_READ` | Snapshots |
+| `PRIVILEGE_TENANT_READ` | Tenants |
 
 They are all read-only. Some have a similar name that ends in `WRITE`, so check that each one you select ends in `READ`.
 
@@ -92,6 +94,7 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 | **Cloud Data Fabric** | Portals from this cluster (hub) and to this cluster (spoke), with their status, access, directories and cached data. |
 | **File Locks** | Files and folders that SMB clients have open, with the user, and the locks that SMB and NFS clients hold. |
 | **Directory Metadata** | The metadata set on the folders behind the shares and exports you select, and which keys they use. |
+| **Access** | Tenants and the services each one allows, every role with its number of members, and the users and groups in each role. |
 | **SMB Share**, **NFS Export** | One share or export: space used, quota, number of files and directories, and the metadata set on its folder. |
 
 ## Data streams
@@ -112,10 +115,13 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 - **Node Health**: the health of the nodes you select. SquaredUp also uses it to show health on your **Node** objects, for example in a live diagram.
 - **Performance**: latency, IOPS and throughput over time.
 - **Protection Status**: how many more node and drive failures the cluster can sustain.
+- **Roles**: one row for each role, with how many privileges it grants.
+- **Role Members**: the users and groups in the roles you select.
 - **Replication Sources** and **Replication Targets**: one row for each replication relationship from or to this cluster.
 - **SMB Open Files**: one row for each file or folder an SMB client has open, with the user and access.
 - **SMB Sessions**: one row for each open SMB session, with its client, user and number of open files.
 - **Snapshots** and **Snapshot Policies**: one row for each snapshot or policy.
+- **Tenants**: one row for each tenant, with the services it allows and its networks.
 - **Version**: the Qumulo Core version and build.
 
 ## What gets indexed
@@ -125,6 +131,7 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 | **Node** | `GET /v1/cluster/nodes/` | A node in the cluster. |
 | **SMB Share** | `GET /v2/smb/shares/` | An SMB share. |
 | **NFS Export** | `GET /v2/nfs/exports/` | An NFS export. |
+| **Role** | `GET /v1/auth/roles/` | A role, so its members can be listed. |
 
 ## Known limitations
 
@@ -132,6 +139,7 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 - **Performance history**: Qumulo keeps 24 hours of performance data, so longer timeframes aren't available. Values are averaged into at most 360 points.
 - **Active Directory and LDAP latency**: Qumulo reports running totals, so the latency is an average over every request since it began counting. It isn't the latest value, and there is no history.
 - **Client connections**: these are the connections open at that moment. Connections from a node to itself are left out. Any connection from SquaredUp is included, as a REST client.
+- **Roles and tenants without their privileges**: without `PRIVILEGE_ROLE_READ` no roles are imported and the **Access** dashboard shows errors for roles. Without `PRIVILEGE_TENANT_READ` its **Tenants** tile shows an error. The rest of the plugin still works.
 - **Home folder shares**: a share whose path ends in a variable such as `%U` shows the space used, contents and metadata of the folder that holds every user's folder.
 - **File locks**: these are the locks held at that moment. Some applications, such as Notepad, close a file as soon as they have read it, so it shows no lock while it's on screen. An open folder is listed under **SMB Open Files**, but may have no lock.
 - **Directory metadata for many shares**: SquaredUp asks Qumulo once for each share or export you select, so selecting hundreds at once is slow.
