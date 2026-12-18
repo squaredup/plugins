@@ -91,6 +91,7 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 | **Replication** | Relationships to and from this cluster, with their status, recovery point, progress and last error. |
 | **Cloud Data Fabric** | Portals from this cluster (hub) and to this cluster (spoke), with their status, access, directories and cached data. |
 | **File Locks** | Files and folders that SMB clients have open, with the user, and the locks that SMB and NFS clients hold. |
+| **Directory Metadata** | The metadata set on the folders behind the shares and exports you select, and which keys they use. |
 | **SMB Share**, **NFS Export** | One share or export: space used, quota, number of files and directories, and the metadata set on its folder. |
 
 ## Data streams
@@ -101,7 +102,7 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 - **Client Connections**: one row for each client connection, with its node, protocol and IP address.
 - **Cluster Capacity**: current capacity of the cluster.
 - **Directory Quotas**: one row for each directory quota, with its limit, usage and percentage used.
-- **Directory Metadata**: the metadata keys and values set on the folder behind each export or share you select.
+- **Directory Metadata**: the metadata keys and values set on the folder behind each share or export you select, with the share's name and path.
 - **Disks**: one row for each disk slot, with its health, type, model and capacity.
 - **File Locks**: one row for each lock of the type you choose, with its file, client and mode.
 - **Hub Portals** and **Spoke Portals**: one row for each directory shared through a Cloud Data Fabric portal.
@@ -133,6 +134,7 @@ When you save, the plugin checks that it can reach the cluster, that the token i
 - **Client connections**: these are the connections open at that moment. Connections from a node to itself are left out. Any connection from SquaredUp is included, as a REST client.
 - **Home folder shares**: a share whose path ends in a variable such as `%U` shows the space used, contents and metadata of the folder that holds every user's folder.
 - **File locks**: these are the locks held at that moment. Some applications, such as Notepad, close a file as soon as they have read it, so it shows no lock while it's on screen. An open folder is listed under **SMB Open Files**, but may have no lock.
+- **Directory metadata for many shares**: SquaredUp asks Qumulo once for each share or export you select, so selecting hundreds at once is slow.
 - **Directory metadata**: everyone who can open the dashboard can see it, so check it has nothing private in it, such as contact details.
 - **Open files**: these are for SMB clients only, because Qumulo doesn't list open files for NFS.
 - **Users of open files**: Qumulo doesn't record which client opened a file, only which user. The addresses shown are all those the user is connected from.

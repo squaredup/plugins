@@ -10,7 +10,12 @@ const decode = (value) => {
     }
 };
 
-result = entries.map((e) => ({ key: e.key, value: decode(e.value || ''), type: TYPES[e.type] || e.type }));
+// Each request is for one share or export. Its properties may arrive as one-item arrays.
+const one = (v) => (Array.isArray(v) ? v[0] : v);
+const share = context.objects?.[0] || {};
+const about = { share: one(share.name), shareType: one(share.sourceType), path: one(share.fsPath) };
+
+result = entries.map((e) => ({ ...about, key: e.key, value: decode(e.value || ''), type: TYPES[e.type] || e.type }));
 
 // paging.next is a link to the next page rather than a bare key, so take the "after" key out of it.
 // An empty page or a key that doesn't move on also ends paging, so a bad link can't loop.
