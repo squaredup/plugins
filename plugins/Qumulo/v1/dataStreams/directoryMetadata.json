@@ -1,0 +1,26 @@
+{
+    "name": "directoryMetadata",
+    "displayName": "Directory Metadata",
+    "description": "Metadata keys and values set on the folder behind an SMB share or NFS export",
+    "tags": ["Shares", "Metadata"],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "/v1/files/{{encodeURIComponent(object.fsPath)}}/user-metadata/",
+        "paging": {
+            "mode": "token",
+            "pageSize": { "realm": "queryArg", "path": "limit", "value": "500" },
+            "in": { "realm": "payload", "path": "paging.next" },
+            "out": { "realm": "queryArg", "path": "after" }
+        },
+        "postRequestScript": "directoryMetadata.js",
+        "errorHandling": { "type": "script", "script": "errorHandling/qumuloError.js" }
+    },
+    "matches": { "sourceType": { "type": "oneOf", "values": ["SMB Share", "NFS Export"] } },
+    "metadata": [
+        { "name": "key", "displayName": "Key", "shape": "string", "role": "label" },
+        { "name": "value", "displayName": "Value", "shape": "string" },
+        { "name": "type", "displayName": "Type", "shape": "string" }
+    ],
+    "timeframes": false
+}
