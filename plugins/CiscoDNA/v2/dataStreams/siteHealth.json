@@ -16,7 +16,6 @@
                 "value": "{{ siteType && siteType !== 'all' ? siteType : undefined }}"
             }
         ],
-        "pathToData": "response",
         "paging": {
             "mode": "offset",
             "pageSize": {
@@ -41,7 +40,8 @@
             "type": "path",
             "realm": "payload",
             "path": "response.message"
-        }
+        },
+        "postRequestScript": "siteHealth.js"
     },
     "ui": [
         {
@@ -73,7 +73,10 @@
             "shape": "string",
             "role": "label",
             "sourceId": "siteId",
-            "sourceType": "Site"
+            "sourceType": "Site",
+            "drilldown": {
+                "pluginDashboardPath": "site"
+            }
         },
         {
             "name": "siteId",
@@ -91,6 +94,31 @@
             "name": "parentSiteName",
             "displayName": "Parent",
             "shape": "string"
+        },
+        {
+            "name": "healthState",
+            "displayName": "Health",
+            "computed": true,
+            "valueExpression": "{{ typeof $['networkHealthAverage'] !== 'number' ? 'unknown' : $['networkHealthAverage'] >= 90 ? 'success' : $['networkHealthAverage'] >= 70 ? 'warning' : 'error' }}",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "success"
+                        ],
+                        "warning": [
+                            "warning"
+                        ],
+                        "error": [
+                            "error"
+                        ],
+                        "unknown": [
+                            "unknown"
+                        ]
+                    }
+                }
+            ]
         },
         {
             "name": "networkHealthAverage",

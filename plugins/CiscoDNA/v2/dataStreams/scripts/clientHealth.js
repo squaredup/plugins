@@ -4,7 +4,7 @@
 const typeLabels = { ALL: "All", WIRED: "Wired", WIRELESS: "Wireless" };
 const details = (data?.response ?? []).flatMap((r) => r?.scoreDetail ?? []);
 
-result = details.map((d) => {
+const rows = details.map((d) => {
     const counts = {};
     for (const s of d?.scoreList ?? []) {
         counts[String(s?.scoreCategory?.value ?? "").toUpperCase()] = s?.clientCount ?? null;
@@ -21,3 +21,15 @@ result = details.map((d) => {
         noDataCount: counts.NODATA ?? null
     };
 });
+
+// The ALL row comes without its own split by health, so fill it from the wired and wireless rows.
+const all = rows.find((r) => r.clientType === "All");
+const parts = rows.filter((r) => r !== all);
+if (all && parts.length) {
+    for (const key of ["goodCount", "fairCount", "poorCount", "idleCount", "noDataCount"]) {
+        if (all[key] === null && parts.every((p) => typeof p[key] === "number")) {
+            all[key] = parts.reduce((sum, p) => sum + p[key], 0);
+        }
+    }
+}
+result = rows;

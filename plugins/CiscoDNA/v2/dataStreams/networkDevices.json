@@ -11,6 +11,10 @@
         "endpointPath": "/dna/intent/api/v1/network-device",
         "getArgs": [
             {
+                "key": "id",
+                "value": "{{ typeof device !== 'undefined' && device && device.length ? device.map((o) => String([].concat(o.rawId)[0])).join(',') : undefined }}"
+            },
+            {
                 "key": "family",
                 "value": "{{ family && family !== 'all' ? family : undefined }}"
             },
@@ -109,6 +113,20 @@
             "label": "Host name",
             "help": "Supports `.*` wildcards, for example `bldg-.*`",
             "placeholder": "All host names"
+        },
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Network Device"
+                    ]
+                }
+            },
+            "objectLimit": 50
         }
     ],
     "matches": "none",
@@ -120,7 +138,9 @@
             "role": "label",
             "sourceId": "id",
             "sourceType": "Network Device",
-            "valueExpression": "{{ $['hostname'] || $['managementIpAddress'] || $['id'] }}"
+            "drilldown": {
+                "pluginDashboardPath": "network-device"
+            }
         },
         {
             "name": "id",
@@ -130,8 +150,10 @@
             "visible": false
         },
         {
-            "name": "reachabilityStatus",
-            "displayName": "Reachability",
+            "name": "reachabilityState",
+            "displayName": "Reachability State",
+            "computed": true,
+            "valueExpression": "{{ $['reachabilityStatus'] }}",
             "shape": [
                 "state",
                 {
@@ -149,6 +171,11 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "reachabilityStatus",
+            "displayName": "Reachability",
+            "shape": "string"
         },
         {
             "name": "family",
@@ -201,18 +228,25 @@
         {
             "name": "associatedWlcIp",
             "displayName": "Associated WLC",
-            "shape": "string",
-            "valueExpression": "{{ $['associatedWlcIp'] || null }}"
+            "shape": "string"
         },
         {
             "name": "uptimeSeconds",
+            "displayName": "Uptime Seconds",
+            "shape": "number",
+            "visible": false
+        },
+        {
+            "name": "uptime",
             "displayName": "Uptime",
             "shape": [
                 "seconds",
                 {
                     "formatDuration": true
                 }
-            ]
+            ],
+            "computed": true,
+            "valueExpression": "{{ typeof $['uptimeSeconds'] === 'number' && $['uptimeSeconds'] >= 0 ? $['uptimeSeconds'] : null }}"
         },
         {
             "name": "bootDateTime",
@@ -239,15 +273,29 @@
         },
         {
             "name": "reachabilityFailureReason",
+            "displayName": "Reachability Failure Reason (Raw)",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "failureReason",
             "displayName": "Reachability Failure Reason",
             "shape": "string",
-            "valueExpression": "{{ ['NA', 'null', ''].includes($['reachabilityFailureReason']) ? null : $['reachabilityFailureReason'] }}"
+            "computed": true,
+            "valueExpression": "{{ typeof $['reachabilityFailureReason'] === 'string' && !['NA', 'null', ''].includes($['reachabilityFailureReason']) ? $['reachabilityFailureReason'] : null }}"
         },
         {
             "name": "errorDescription",
+            "displayName": "Error Description (Raw)",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "errorDetail",
             "displayName": "Error Description",
             "shape": "string",
-            "valueExpression": "{{ ['NA', 'null', ''].includes($['errorDescription']) ? null : $['errorDescription'] }}"
+            "computed": true,
+            "valueExpression": "{{ typeof $['errorDescription'] === 'string' && !['NA', 'null', ''].includes($['errorDescription']) ? $['errorDescription'] : null }}"
         },
         {
             "name": "snmpLocation",
