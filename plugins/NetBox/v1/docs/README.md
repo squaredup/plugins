@@ -92,7 +92,7 @@ The plugin works with **NetBox Community**, **NetBox Enterprise**, and **NetBox 
 | **Prefix** | `GET /api/ipam/prefixes/` | An IPv4 or IPv6 prefix, in a VRF or the global table. |
 | **Circuit** | `GET /api/circuits/circuits/` | A carrier circuit. |
 
-Each object is identified by its NetBox ID and keeps key properties such as status, site, role and tenant. Each also keeps a link back to the object in NetBox.
+Each object is identified by its NetBox ID and keeps key properties such as status, site, role and tenant. The NetBox tenant is in the **tenantName** property. Each also keeps a link back to the object in NetBox.
 
 Each object also keeps its NetBox tags in the **netboxTags** property, with one value per tag. To build a Collection from a tag, filter the objects on **NetboxTags** and pick the tag. Then bind that Collection to the matching list stream's object filter (see **Selected objects and Collections** above) to see the live custom fields of every object in it.
 
