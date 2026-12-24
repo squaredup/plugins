@@ -45,15 +45,24 @@ const loginProblem = (d) => {
     return null;
 };
 
-const byDevice = {};
+// An alert can clear between the two reads. Resolved is read last, so it wins and the alert counts once.
+const alerts = new Map();
 for (const status of ["Open", "Resolved"]) {
-    for (const alert of await readAlerts(status)) {
-        const stats = (byDevice[alert.device_id] ??= { open: 0, month: 0, year: 0, last: null });
-        stats.year += 1;
-        if (status === "Open") stats.open += 1;
-        if (Date.parse(alert.triggered_at) >= now - 30 * DAY) stats.month += 1;
-        if (!stats.last || alert.triggered_at > stats.last) stats.last = alert.triggered_at;
+    for (const alert of await readAlerts(status)) alerts.set(alert.id, { ...alert, open: status === "Open" });
+}
+
+// Some alerts have no device, such as the collector going offline.
+let collectorOpenAlerts = 0;
+const byDevice = {};
+for (const alert of alerts.values()) {
+    const stats = (byDevice[alert.device_id] ??= { open: 0, month: 0, year: 0, last: null });
+    stats.year += 1;
+    if (alert.open) {
+        stats.open += 1;
+        collectorOpenAlerts += 1;
     }
+    if (Date.parse(alert.triggered_at) >= now - 30 * DAY) stats.month += 1;
+    if (!stats.last || alert.triggered_at > stats.last) stats.last = alert.triggered_at;
 }
 
 result = [].concat(data || []).map((d) => ({
@@ -68,6 +77,7 @@ result = [].concat(data || []).map((d) => ({
     alertsLast30Days: byDevice[d.id]?.month || 0,
     alertsLast365Days: byDevice[d.id]?.year || 0,
     lastAlert: byDevice[d.id]?.last,
+    collectorOpenAlerts,
     collectorId,
     collectorName: collector?.name ?? null,
 }));

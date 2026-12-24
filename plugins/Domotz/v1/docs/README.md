@@ -109,4 +109,3 @@ Used by the plugin itself, and hidden from the data stream list:
 - **New objects appear after the next import.** Until then, tiles show the ID of a new device, collector or alert rule instead of its name. Devices hidden or removed in Domotz also show as an ID.
 - **Some sensitive details are left out.** Domotz includes SNMP community strings (passwords) in device data, email addresses in alert rules, and command output in script logs. The plugin does not show or import them.
 - **Not included:** configuration backups, applications, power outlets, IP conflicts, VPN sessions, and managing custom integration scripts.
-- **Read-only.** The plugin never changes anything in Domotz.

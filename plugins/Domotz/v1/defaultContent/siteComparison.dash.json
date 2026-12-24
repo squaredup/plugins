@@ -24,7 +24,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "WITH v AS (SELECT \"collectorId\", COUNT(*) AS n, COUNT(*) FILTER (WHERE \"status\" = 'error') AS off, SUM(\"openAlerts\") AS o, SUM(\"alertsLast30Days\") AS m FROM \"coverage\" GROUP BY 1) SELECT u.\"collector\" AS \"site\", c.\"organizationName\" AS \"organization\", CASE WHEN c.\"status\" = 'success' THEN 'Online' ELSE 'Offline' END AS \"status\", u.\"uptime\" AS \"uptime\", u.\"targetStatus[Expanded].rawState\" AS \"target\", u.\"downtimeSeconds\" AS \"downtime\", u.\"outages\" AS \"outages\", CASE WHEN c.\"status\" = 'success' THEN CAST(v.off AS VARCHAR) || ' of ' || CAST(v.n AS VARCHAR) ELSE 'Unknown' END AS \"offline\", v.o AS \"open\", CAST(v.m AS DOUBLE) / NULLIF(v.n, 0) AS \"perDevice\" FROM \"uptime\" u LEFT JOIN \"collectors\" c ON c.\"id\" = u.\"collectorId\" LEFT JOIN v ON v.\"collectorId\" = u.\"collectorId\" ORDER BY u.\"uptime\"",
+                            "sql": "WITH v AS (SELECT \"collectorId\", COUNT(*) AS n, COUNT(*) FILTER (WHERE \"status\" = 'error') AS off, MAX(\"collectorOpenAlerts\") AS o, SUM(\"alertsLast30Days\") AS m FROM \"coverage\" GROUP BY 1) SELECT u.\"collector\" AS \"site\", c.\"organizationName\" AS \"organization\", CASE WHEN c.\"status\" = 'success' THEN 'Online' ELSE 'Offline' END AS \"status\", u.\"uptime\" AS \"uptime\", u.\"targetStatus[Expanded].rawState\" AS \"target\", u.\"downtimeSeconds\" AS \"downtime\", u.\"outages\" AS \"outages\", CASE WHEN c.\"status\" = 'success' THEN CAST(v.off AS VARCHAR) || ' of ' || CAST(v.n AS VARCHAR) ELSE 'Unknown' END AS \"offline\", v.o AS \"open\", CAST(v.m AS DOUBLE) / NULLIF(v.n, 0) AS \"perDevice\" FROM \"uptime\" u LEFT JOIN \"collectors\" c ON c.\"id\" = u.\"collectorId\" LEFT JOIN v ON v.\"collectorId\" = u.\"collectorId\" ORDER BY u.\"uptime\"",
                             "tables": [
                                 {
                                     "tableName": "uptime",
@@ -224,7 +224,7 @@
                         "id": "{{dataStreams.[internetSpeed]}}",
                         "name": "internetSpeed",
                         "pluginConfigId": "{{configId}}",
-                        "sql": "SELECT \"collectorName\" AS \"site\", MEDIAN(\"download\") AS \"download\", QUANTILE_CONT(\"download\", 0.1) AS \"slowDownload\", QUANTILE_CONT(\"download\", 0.1) * 100 / NULLIF(MEDIAN(\"download\"), 0) AS \"consistency\", MEDIAN(\"upload\") AS \"upload\", QUANTILE_CONT(\"upload\", 0.1) AS \"slowUpload\", COUNT(*) AS \"tests\" FROM \"dataset\" GROUP BY 1 ORDER BY \"consistency\"",
+                        "sql": "SELECT \"collectorName\" AS \"site\", MEDIAN(\"download\") AS \"download\", QUANTILE_CONT(\"download\", 0.1) AS \"slowDownload\", QUANTILE_CONT(\"download\", 0.1) * 100 / NULLIF(MEDIAN(\"download\"), 0) AS \"consistency\", MEDIAN(\"upload\") AS \"upload\", QUANTILE_CONT(\"upload\", 0.1) AS \"slowUpload\", COUNT(*) AS \"tests\" FROM \"dataset\" GROUP BY 1, \"collectorId\" ORDER BY \"consistency\"",
                         "metadata": [
                             {
                                 "name": "download",
@@ -347,7 +347,7 @@
                         "id": "{{dataStreams.[internetSpeed]}}",
                         "name": "internetSpeed",
                         "pluginConfigId": "{{configId}}",
-                        "sql": "SELECT STRFTIME(DATE_TRUNC('day', \"timestamp\"), '%Y-%m-%dT%H:%M:%SZ') AS \"day\", \"collectorName\" AS \"site\", AVG(\"download\") AS \"download\" FROM \"dataset\" GROUP BY ALL ORDER BY \"day\"",
+                        "sql": "SELECT STRFTIME(DATE_TRUNC('day', \"timestamp\"), '%Y-%m-%dT%H:%M:%SZ') AS \"day\", \"site\", AVG(\"download\") AS \"download\" FROM (SELECT *, CASE WHEN MIN(\"collectorId\") OVER n <> MAX(\"collectorId\") OVER n THEN \"collectorName\" || ' (' || \"collectorId\" || ')' ELSE \"collectorName\" END AS \"site\" FROM \"dataset\" WINDOW n AS (PARTITION BY \"collectorName\")) GROUP BY ALL ORDER BY \"day\"",
                         "metadata": [
                             {
                                 "name": "download",
@@ -410,7 +410,7 @@
                         "id": "{{dataStreams.[collectorMetrics]}}",
                         "name": "collectorMetrics",
                         "pluginConfigId": "{{configId}}",
-                        "sql": "SELECT \"collectorName\" AS \"site\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'unloaded_latency') AS \"latency\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'loaded_latency_download') AS \"busyLatency\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'unloaded_jitter') AS \"jitter\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'unloaded_packet_loss') AS \"loss\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'loaded_packet_loss') AS \"busyLoss\" FROM \"dataset\" GROUP BY 1 ORDER BY \"busyLoss\" DESC NULLS LAST",
+                        "sql": "SELECT \"collectorName\" AS \"site\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'unloaded_latency') AS \"latency\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'loaded_latency_download') AS \"busyLatency\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'unloaded_jitter') AS \"jitter\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'unloaded_packet_loss') AS \"loss\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'loaded_packet_loss') AS \"busyLoss\" FROM \"dataset\" GROUP BY 1, \"collectorId\" ORDER BY \"busyLoss\" DESC NULLS LAST",
                         "metadata": [
                             {
                                 "name": "latency",

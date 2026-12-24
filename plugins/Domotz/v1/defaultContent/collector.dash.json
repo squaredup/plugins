@@ -82,7 +82,7 @@
                         "id": "datastream-sql",
                         "dataSourceConfig": {
                             "version": "2.0",
-                            "sql": "SELECT CASE WHEN ANY_VALUE(c.\"status\") = 'success' THEN CAST(COUNT(*) FILTER (WHERE d.\"status\" = 'success') AS VARCHAR) || ' of ' || CAST(COUNT(*) AS VARCHAR) ELSE 'Unknown since ' || STRFTIME(ANY_VALUE(c.\"lastStatusChange\"), '%-d %b %Y') END AS \"online\" FROM \"devices\" d JOIN \"collectors\" c ON c.\"id\" = d.\"collectorId\"",
+                            "sql": "SELECT CASE WHEN ANY_VALUE(c.\"status\") = 'success' THEN CAST(COUNT(*) FILTER (WHERE d.\"status\" = 'success') AS VARCHAR) || ' of ' || CAST(COUNT(d.\"id\") AS VARCHAR) ELSE 'Unknown since ' || STRFTIME(ANY_VALUE(c.\"lastStatusChange\"), '%-d %b %Y') END AS \"online\" FROM \"collectors\" c LEFT JOIN \"devices\" d ON c.\"id\" = d.\"collectorId\"",
                             "tables": [
                                 {
                                     "tableName": "collectors",
@@ -297,7 +297,7 @@
                         "id": "{{dataStreams.[internetSpeed]}}",
                         "name": "internetSpeed",
                         "pluginConfigId": "{{configId}}",
-                        "sql": "SELECT \"collectorName\" AS \"site\", MEDIAN(\"download\") AS \"download\", QUANTILE_CONT(\"download\", 0.1) AS \"slowDownload\", QUANTILE_CONT(\"download\", 0.1) * 100 / NULLIF(MEDIAN(\"download\"), 0) AS \"consistency\", MEDIAN(\"upload\") AS \"upload\", QUANTILE_CONT(\"upload\", 0.1) AS \"slowUpload\", COUNT(*) AS \"tests\" FROM \"dataset\" GROUP BY 1 ORDER BY \"consistency\"",
+                        "sql": "SELECT \"collectorName\" AS \"site\", MEDIAN(\"download\") AS \"download\", QUANTILE_CONT(\"download\", 0.1) AS \"slowDownload\", QUANTILE_CONT(\"download\", 0.1) * 100 / NULLIF(MEDIAN(\"download\"), 0) AS \"consistency\", MEDIAN(\"upload\") AS \"upload\", QUANTILE_CONT(\"upload\", 0.1) AS \"slowUpload\", COUNT(*) AS \"tests\" FROM \"dataset\" GROUP BY 1, \"collectorId\" ORDER BY \"consistency\"",
                         "metadata": [
                             {
                                 "name": "download",
@@ -401,7 +401,7 @@
                                 "variable": "{{variables.[Domotz Collector]}}"
                             }
                         },
-                        "sql": "WITH a AS (SELECT *, CASE WHEN \"triggeredAt\" <= LAG(\"triggeredAt\") OVER (PARTITION BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY \"triggeredAt\") + INTERVAL 1 HOUR THEN 1 ELSE 0 END AS \"repeat\", CASE WHEN \"durationSeconds\" <= 300 THEN 1 ELSE 0 END AS \"brief\" FROM \"dataset\"), g AS (SELECT \"alertRule\" AS \"rule\", COALESCE(\"device\", \"collector\") AS \"device\", COUNT(*) AS \"alerts\", COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS \"share\", AVG(\"repeat\") * 100 AS \"repeatPct\", MEDIAN(\"durationSeconds\") AS \"typical\", COUNT(*) FILTER (WHERE \"status\" = 'error') * 100.0 / COUNT(*) AS \"openPct\" FROM a GROUP BY 1, 2) SELECT *, CASE WHEN \"alerts\" < 5 THEN 'Too few alerts to judge' WHEN \"openPct\" >= 50 THEN 'Check why alerts are not clearing' WHEN \"typical\" <= 300 THEN 'Add a delay to skip brief spikes' WHEN \"repeatPct\" >= 50 THEN 'Raise the threshold or fix the cause' ELSE 'No change suggested' END AS \"advice\" FROM g ORDER BY \"alerts\" DESC LIMIT 10",
+                        "sql": "WITH a AS (SELECT *, CASE WHEN \"triggeredAt\" <= LAG(\"triggeredAt\") OVER (PARTITION BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY \"triggeredAt\") + INTERVAL 1 HOUR THEN 1 ELSE 0 END AS \"repeat\", CASE WHEN \"durationSeconds\" <= 300 THEN 1 ELSE 0 END AS \"brief\" FROM \"dataset\"), g AS (SELECT \"alertRule\" AS \"rule\", COALESCE(\"device\", \"collector\") AS \"device\", COUNT(*) AS \"alerts\", COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS \"share\", AVG(\"repeat\") * 100 AS \"repeatPct\", MEDIAN(\"durationSeconds\") AS \"typical\", COUNT(*) FILTER (WHERE \"status\" = 'error') * 100.0 / COUNT(*) AS \"openPct\" FROM a GROUP BY 1, 2, \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\")) SELECT *, CASE WHEN \"alerts\" < 5 THEN 'Too few alerts to judge' WHEN \"openPct\" >= 50 THEN 'Check why alerts are not clearing' WHEN \"typical\" <= 300 THEN 'Add a delay to skip brief spikes' WHEN \"repeatPct\" >= 50 THEN 'Raise the threshold or fix the cause' ELSE 'No change suggested' END AS \"advice\" FROM g ORDER BY \"alerts\" DESC LIMIT 10",
                         "metadata": [
                             {
                                 "name": "alerts",
@@ -545,7 +545,7 @@
                         "id": "{{dataStreams.[siteDeviceMetrics]}}",
                         "name": "siteDeviceMetrics",
                         "pluginConfigId": "{{configId}}",
-                        "sql": "SELECT \"device\", \"label\", MAX(\"numericValue\") AS \"usage\", MAX(\"updatedAt\") AS \"updated\" FROM \"dataset\" WHERE \"unit\" = '%' AND \"numericValue\" IS NOT NULL AND REGEXP_MATCHES(LOWER(\"label\"), 'usage|used|utili[sz]ation') AND NOT REGEXP_MATCHES(LOWER(\"label\"), 'traffic|cdrom') AND \"updatedAt\" > NOW() - INTERVAL 7 DAY GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 20",
+                        "sql": "SELECT \"device\", \"label\", MAX(\"numericValue\") AS \"usage\", MAX(\"updatedAt\") AS \"updated\" FROM \"dataset\" WHERE \"unit\" = '%' AND \"numericValue\" IS NOT NULL AND REGEXP_MATCHES(LOWER(\"label\"), 'usage|used|utili[sz]ation') AND NOT REGEXP_MATCHES(LOWER(\"label\"), 'traffic|cdrom') AND \"updatedAt\" > NOW() - INTERVAL 7 DAY GROUP BY 1, 2, \"deviceId\" ORDER BY 3 DESC LIMIT 20",
                         "metadata": [
                             {
                                 "name": "usage",
@@ -778,7 +778,7 @@
                                 "variable": "{{variables.[Domotz Collector]}}"
                             }
                         },
-                        "sql": "SELECT \"alertRule\" AS \"rule\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\", COUNT(DISTINCT \"deviceId\") AS \"devices\", COUNT(DISTINCT \"collectorId\") AS \"sites\", MIN(\"triggeredAt\") AS \"oldest\", MAX(\"triggeredAt\") AS \"newest\" FROM \"dataset\" GROUP BY 1 ORDER BY 2 DESC LIMIT 25"
+                        "sql": "SELECT \"alertRule\" AS \"rule\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\", COUNT(DISTINCT \"deviceId\") AS \"devices\", COUNT(DISTINCT \"collectorId\") AS \"sites\", MIN(\"triggeredAt\") AS \"oldest\", MAX(\"triggeredAt\") AS \"newest\" FROM \"dataset\" GROUP BY 1, \"alertRuleId\" ORDER BY 2 DESC LIMIT 25"
                     },
                     "variables": [
                         "{{variables.[Domotz Collector]}}"

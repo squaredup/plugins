@@ -325,7 +325,7 @@
                         "id": "{{dataStreams.[alerts]}}",
                         "name": "alerts",
                         "pluginConfigId": "{{configId}}",
-                        "sql": "WITH a AS (SELECT *, CASE WHEN \"triggeredAt\" <= LAG(\"triggeredAt\") OVER (PARTITION BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY \"triggeredAt\") + INTERVAL 1 HOUR THEN 1 ELSE 0 END AS \"repeat\", CASE WHEN \"durationSeconds\" <= 300 THEN 1 ELSE 0 END AS \"brief\" FROM \"dataset\"), g AS (SELECT \"alertRule\" AS \"rule\", COALESCE(\"device\", \"collector\") AS \"device\", \"collector\" AS \"site\", COUNT(*) AS \"alerts\", COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS \"share\", AVG(\"repeat\") * 100 AS \"repeatPct\", MEDIAN(\"durationSeconds\") AS \"typical\", COUNT(*) FILTER (WHERE \"status\" = 'error') * 100.0 / COUNT(*) AS \"openPct\" FROM a GROUP BY 1, 2, 3) SELECT *, CASE WHEN \"alerts\" < 5 THEN 'Too few alerts to judge' WHEN \"openPct\" >= 50 THEN 'Check why alerts are not clearing' WHEN \"typical\" <= 300 THEN 'Add a delay to skip brief spikes' WHEN \"repeatPct\" >= 50 THEN 'Raise the threshold or fix the cause' ELSE 'No change suggested' END AS \"advice\" FROM g ORDER BY \"alerts\" DESC LIMIT 10",
+                        "sql": "WITH a AS (SELECT *, CASE WHEN \"triggeredAt\" <= LAG(\"triggeredAt\") OVER (PARTITION BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY \"triggeredAt\") + INTERVAL 1 HOUR THEN 1 ELSE 0 END AS \"repeat\", CASE WHEN \"durationSeconds\" <= 300 THEN 1 ELSE 0 END AS \"brief\" FROM \"dataset\"), g AS (SELECT \"alertRule\" AS \"rule\", COALESCE(\"device\", \"collector\") AS \"device\", \"collector\" AS \"site\", COUNT(*) AS \"alerts\", COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS \"share\", AVG(\"repeat\") * 100 AS \"repeatPct\", MEDIAN(\"durationSeconds\") AS \"typical\", COUNT(*) FILTER (WHERE \"status\" = 'error') * 100.0 / COUNT(*) AS \"openPct\" FROM a GROUP BY 1, 2, 3, \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\"), \"collectorId\") SELECT *, CASE WHEN \"alerts\" < 5 THEN 'Too few alerts to judge' WHEN \"openPct\" >= 50 THEN 'Check why alerts are not clearing' WHEN \"typical\" <= 300 THEN 'Add a delay to skip brief spikes' WHEN \"repeatPct\" >= 50 THEN 'Raise the threshold or fix the cause' ELSE 'No change suggested' END AS \"advice\" FROM g ORDER BY \"alerts\" DESC LIMIT 10",
                         "metadata": [
                             {
                                 "name": "alerts",
@@ -473,7 +473,7 @@
                         "id": "{{dataStreams.[openAlerts]}}",
                         "name": "openAlerts",
                         "pluginConfigId": "{{configId}}",
-                        "sql": "SELECT \"alertRule\" AS \"rule\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\", COUNT(DISTINCT \"deviceId\") AS \"devices\", COUNT(DISTINCT \"collectorId\") AS \"sites\", MIN(\"triggeredAt\") AS \"oldest\", MAX(\"triggeredAt\") AS \"newest\" FROM \"dataset\" GROUP BY 1 ORDER BY 2 DESC LIMIT 25"
+                        "sql": "SELECT \"alertRule\" AS \"rule\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\", COUNT(DISTINCT \"deviceId\") AS \"devices\", COUNT(DISTINCT \"collectorId\") AS \"sites\", MIN(\"triggeredAt\") AS \"oldest\", MAX(\"triggeredAt\") AS \"newest\" FROM \"dataset\" GROUP BY 1, \"alertRuleId\" ORDER BY 2 DESC LIMIT 25"
                     },
                     "timeframe": "none",
                     "vizSpec": {
