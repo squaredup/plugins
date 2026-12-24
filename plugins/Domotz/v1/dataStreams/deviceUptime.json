@@ -1,0 +1,82 @@
+{
+    "name": "deviceUptime",
+    "displayName": "Device Uptime",
+    "description": "Uptime percentage, downtime and outage count of a device",
+    "tags": [
+        "Uptime"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.collectorId}}/device/{{object.rawId}}/uptime",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "deviceUptime.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Device"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "uptime",
+            "displayName": "Uptime",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "downtimeSeconds",
+            "displayName": "Downtime",
+            "shape": "seconds"
+        },
+        {
+            "name": "onlineSeconds",
+            "displayName": "Time online",
+            "shape": "seconds"
+        },
+        {
+            "name": "outages",
+            "displayName": "Outages",
+            "shape": "number"
+        },
+        {
+            "name": "collectorUptime",
+            "displayName": "Collector uptime",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ]
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ]
+}

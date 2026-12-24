@@ -1,0 +1,549 @@
+{
+    "name": "Overview",
+    "schemaVersion": "1.5",
+    "timeframe": "last7days",
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "082dc7a1-bc52-4759-a838-4704651fbc67",
+                "x": 0,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Collector Status",
+                    "description": "Whether each collector is online now",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[collectors]}}",
+                        "name": "collectors",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "statusGrid",
+                            "encoding": {
+                                "label": {
+                                    "field": "name",
+                                    "type": "nominal"
+                                },
+                                "status": {
+                                    "field": "status",
+                                    "type": "nominal"
+                                }
+                            },
+                            "style": {
+                                "statusGridColumnsPerRow": 3,
+                                "statusGridMaxBlockHeight": 120,
+                                "statusGridSecondaryTemplate": "{{{{raw}}}}{{organizationName}}{{{{/raw}}}}"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "26d8ecdf-44da-48f7-a951-4cd6e95170c1",
+                "x": 2,
+                "y": 0,
+                "w": 1,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Alerts",
+                    "description": "Alerts triggered in the selected timeframe, and how many of them are still open",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alerts]}}",
+                        "name": "alerts",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT COUNT(*) AS \"raised\", COUNT(*) FILTER (WHERE \"status\" = 'error') AS \"open\" FROM \"dataset\""
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "raised",
+                                        "type": "quantitative",
+                                        "title": "Triggered"
+                                    },
+                                    {
+                                        "field": "open",
+                                        "type": "quantitative",
+                                        "title": "Still open"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "abd0cb8a-5ca1-42a0-a609-f5f70f6b0248",
+                "x": 3,
+                "y": 0,
+                "w": 1,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Open Alerts by Severity",
+                    "description": "Alerts triggered in the selected timeframe that are still open",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alerts]}}",
+                        "name": "alerts",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "status": "Open"
+                        },
+                        "sql": "SELECT COALESCE(\"severity[Expanded].rawState\", 'No severity') AS \"severity\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\" FROM \"dataset\" GROUP BY 1 ORDER BY 2 DESC"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "pie",
+                            "encoding": {
+                                "label": {
+                                    "field": "severity",
+                                    "type": "nominal"
+                                },
+                                "value": {
+                                    "field": "alerts",
+                                    "type": "quantitative"
+                                }
+                            },
+                            "style": {
+                                "pieInnerRadius": 60,
+                                "pieDonutCenterValue": "total",
+                                "labelFontSize": 16,
+                                "pieLegendStyle": "table",
+                                "mappedColors": {
+                                    "Critical": "#dc2626",
+                                    "High": "#f97316",
+                                    "Warning": "#eab308",
+                                    "Info": "#3b82f6",
+                                    "No severity": "#9ca3af"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "953a4034-6e41-4cd1-aefd-b1cb98615c97",
+                "x": 0,
+                "y": 3,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Alerts Over Time",
+                    "description": "Alerts triggered each day, split by severity",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alerts]}}",
+                        "name": "alerts",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT STRFTIME(DATE_TRUNC('day', \"triggeredAt\"), '%Y-%m-%dT%H:%M:%SZ') AS \"day\", COALESCE(\"severity[Expanded].rawState\", 'No severity') AS \"severity\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\" FROM \"dataset\" GROUP BY ALL ORDER BY \"day\""
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "day",
+                                    "type": "temporal",
+                                    "title": "Day"
+                                },
+                                "y": {
+                                    "field": "alerts",
+                                    "type": "quantitative",
+                                    "title": "Alerts"
+                                },
+                                "series": {
+                                    "field": "severity",
+                                    "type": "nominal"
+                                }
+                            },
+                            "style": {
+                                "cartesianStack": "on",
+                                "mappedColors": {
+                                    "Critical": "#dc2626",
+                                    "High": "#f97316",
+                                    "Warning": "#eab308",
+                                    "Info": "#3b82f6",
+                                    "No severity": "#9ca3af"
+                                },
+                                "legendPosition": "bottom"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "26f9075f-a4bd-43be-8904-b0296a890b1e",
+                "x": 2,
+                "y": 3,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Collector Uptime",
+                    "description": "Uptime, downtime and outage count per collector, lowest uptime first",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[collectorUptime]}}",
+                        "name": "collectorUptime",
+                        "pluginConfigId": "{{configId}}",
+                        "sort": {
+                            "by": [
+                                [
+                                    "uptime",
+                                    "asc"
+                                ]
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "collector",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "uptime",
+                                        "title": "Uptime",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 95,
+                                                    "color": "#ef4444"
+                                                },
+                                                {
+                                                    "to": 99,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#22c55e"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "downtimeSeconds",
+                                        "title": "Downtime",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "outages",
+                                        "title": "Outages",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "b52bfef3-4dfd-4673-a17c-6b23be436927",
+                "x": 0,
+                "y": 6,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Noisiest Devices",
+                    "description": "The 10 devices that triggered the most alerts",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alerts]}}",
+                        "name": "alerts",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"device\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\" FROM \"dataset\" WHERE \"device\" IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "device",
+                                    "type": "nominal",
+                                    "title": "Device"
+                                },
+                                "y": {
+                                    "field": "alerts",
+                                    "type": "quantitative",
+                                    "title": "Alerts"
+                                }
+                            },
+                            "style": {
+                                "cartesianHorizontal": true,
+                                "showLabels": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "20701c6a-5fbf-4bc0-a25b-82736f17d931",
+                "x": 2,
+                "y": 6,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Open Alerts",
+                    "description": "Alerts triggered in the selected timeframe that are still open, newest first",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alerts]}}",
+                        "name": "alerts",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "status": "Open"
+                        },
+                        "sort": {
+                            "by": [
+                                [
+                                    "triggeredAt",
+                                    "desc"
+                                ]
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "triggeredAt",
+                                        "title": "Triggered",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "alertRule",
+                                        "title": "Alert rule",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "severity",
+                                        "title": "Severity",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    },
+                                    {
+                                        "field": "device",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "collector",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "f6f6d0e1-d4dc-4192-a4a4-afb913dd6259",
+                "x": 0,
+                "y": 10,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Collector Map",
+                    "description": "Where each collector is, coloured by its current status",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[collectors]}}",
+                        "name": "collectors",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "geoMap",
+                            "encoding": {
+                                "latitude": {
+                                    "field": "latitude",
+                                    "type": "quantitative"
+                                },
+                                "longitude": {
+                                    "field": "longitude",
+                                    "type": "quantitative"
+                                },
+                                "label": {
+                                    "field": "name",
+                                    "type": "nominal"
+                                },
+                                "status": {
+                                    "field": "status",
+                                    "type": "nominal"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "38693e8e-d978-4c89-9439-bddeba6df2d2",
+                "x": 2,
+                "y": 10,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Recent Activity",
+                    "description": "Sign-ins, configuration changes and remote sessions from the Domotz audit log",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[auditLog]}}",
+                        "name": "auditLog",
+                        "pluginConfigId": "{{configId}}",
+                        "sort": {
+                            "by": [
+                                [
+                                    "timestamp",
+                                    "desc"
+                                ]
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "timestamp",
+                                        "title": "Time",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "operation",
+                                        "title": "Operation",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "outcome",
+                                        "title": "Outcome",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    },
+                                    {
+                                        "field": "actor",
+                                        "title": "Actor",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "target",
+                                        "title": "Target",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

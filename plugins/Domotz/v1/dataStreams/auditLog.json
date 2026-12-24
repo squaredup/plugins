@@ -1,0 +1,190 @@
+{
+    "name": "auditLog",
+    "displayName": "Audit Log",
+    "description": "Actions performed in the Domotz account, with who performed them and the outcome",
+    "tags": [
+        "Audit"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "audit-log",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            },
+            {
+                "key": "outcome",
+                "value": "{{outcome || null}}"
+            }
+        ],
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "page_size",
+                "value": "100"
+            },
+            "offset": {
+                "mode": "page",
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "audit_logs"
+                },
+                "base": 0
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page_number"
+            }
+        },
+        "postRequestScript": "auditLog.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "choiceChips",
+            "name": "outcome",
+            "label": "Outcome",
+            "options": [
+                {
+                    "value": "SUCCESS",
+                    "label": "Success"
+                },
+                {
+                    "value": "FAILURE",
+                    "label": "Failure"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "operation",
+            "displayName": "Operation",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "category",
+            "displayName": "Category",
+            "shape": "string"
+        },
+        {
+            "name": "actor",
+            "displayName": "User",
+            "shape": "string"
+        },
+        {
+            "name": "outcome",
+            "displayName": "Outcome",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "SUCCESS"
+                        ],
+                        "error": [
+                            "FAILURE"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "target",
+            "displayName": "Target",
+            "shape": "string"
+        },
+        {
+            "name": "targetType",
+            "displayName": "Target type",
+            "shape": "string",
+            "formatExpression": "{{ $['targetType'] ? $['targetType'].charAt(0) + $['targetType'].slice(1).toLowerCase().replace(/_/g, ' ') : '' }}"
+        },
+        {
+            "name": "description",
+            "displayName": "Description",
+            "shape": "string"
+        },
+        {
+            "name": "source",
+            "displayName": "Source",
+            "shape": "string",
+            "formatExpression": "{{ ({ WEB_APP: 'Web app', PUBLIC_API: 'Public API', MCP: 'MCP', BACKOFFICE: 'Back office', MANUAL: 'Manual' })[$['source']] || $['source'] }}"
+        },
+        {
+            "name": "sourceIp",
+            "displayName": "Source IP",
+            "shape": "string"
+        },
+        {
+            "name": "collector",
+            "displayName": "Collector",
+            "shape": "string",
+            "sourceId": "collectorId",
+            "sourceType": "Collector",
+            "drilldown": {
+                "pluginDashboardPath": "collector"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['collectorId'] === 'string' ? 'Collector ' + $['collectorId'] : null) }}"
+        },
+        {
+            "name": "device",
+            "displayName": "Device",
+            "shape": "string",
+            "sourceId": "deviceId",
+            "sourceType": "Device",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['deviceId'] === 'string' ? 'Device ' + $['deviceId'] : null) }}"
+        },
+        {
+            "name": "id",
+            "displayName": "Entry ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        },
+        {
+            "name": "collectorId",
+            "displayName": "Collector ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": true,
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "timestamp",
+                    "desc"
+                ]
+            ]
+        }
+    }
+}

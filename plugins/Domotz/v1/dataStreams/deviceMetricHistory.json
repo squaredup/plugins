@@ -1,0 +1,82 @@
+{
+    "name": "deviceMetricHistory",
+    "displayName": "Device Metric History",
+    "description": "Recorded values of one device metric over time",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.collectorId}}/device/{{object.rawId}}/variable/{{[].concat(metric).map((m) => m?.value ?? m)[0]}}/history",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "deviceMetricHistory.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Device"
+            ]
+        }
+    },
+    "objectLimit": 1,
+    "ui": [
+        {
+            "type": "autocomplete",
+            "name": "metric",
+            "label": "Metric",
+            "placeholder": "Select a metric",
+            "isMulti": false,
+            "allowCustomValues": false,
+            "validation": {
+                "required": true
+            },
+            "data": {
+                "source": "dataStream",
+                "dataStreamName": "deviceMetricPicker",
+                "dataSourceConfig": {}
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "numericValue",
+            "displayName": "Value",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "value",
+            "displayName": "Recorded value",
+            "shape": "string"
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ]
+}

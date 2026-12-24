@@ -1,0 +1,110 @@
+{
+    "name": "collectorUptime",
+    "displayName": "Collector Uptime",
+    "description": "Uptime percentage, downtime and outage count for each collector",
+    "tags": [
+        "Uptime"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/uptime",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "collectorUptime.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "collector",
+            "label": "Collector(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Collector"
+                    ]
+                }
+            }
+        }
+    ],
+    "metadata": [
+        {
+            "name": "collector",
+            "displayName": "Collector",
+            "shape": "string",
+            "sourceId": "collectorId",
+            "sourceType": "Collector",
+            "drilldown": {
+                "pluginDashboardPath": "collector"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['collectorId'] === 'string' ? 'Collector ' + $['collectorId'] : null) }}",
+            "role": "label"
+        },
+        {
+            "name": "uptime",
+            "displayName": "Uptime",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "downtimeSeconds",
+            "displayName": "Downtime",
+            "shape": "seconds"
+        },
+        {
+            "name": "onlineSeconds",
+            "displayName": "Time online",
+            "shape": "seconds"
+        },
+        {
+            "name": "outages",
+            "displayName": "Outages",
+            "shape": "number"
+        },
+        {
+            "name": "collectorId",
+            "displayName": "Collector ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "uptime",
+                    "asc"
+                ]
+            ]
+        }
+    }
+}
