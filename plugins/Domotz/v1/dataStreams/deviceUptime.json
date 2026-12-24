@@ -1,0 +1,128 @@
+{
+    "name": "deviceUptime",
+    "displayName": "Device Uptime",
+    "description": "Uptime percentage, downtime and outage count of a device",
+    "tags": [
+        "Uptime"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.collectorId}}/device/{{object.rawId}}/uptime",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "deviceUptime.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Device"
+            ]
+        }
+    },
+    "ui": [
+        {
+            "type": "number",
+            "name": "target",
+            "label": "Uptime target (%)",
+            "defaultValue": 99.9,
+            "min": 0,
+            "max": 100,
+            "help": "Sets how much downtime is allowed. For example, 99.9 allows about 43 minutes in 30 days."
+        }
+    ],
+    "metadata": [
+        {
+            "name": "uptime",
+            "displayName": "Uptime",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "downtimeSeconds",
+            "displayName": "Downtime",
+            "shape": "seconds"
+        },
+        {
+            "name": "onlineSeconds",
+            "displayName": "Time online",
+            "shape": "seconds"
+        },
+        {
+            "name": "outages",
+            "displayName": "Outages",
+            "shape": "number"
+        },
+        {
+            "name": "collectorUptime",
+            "displayName": "Collector uptime",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ]
+        },
+        {
+            "name": "targetStatus",
+            "displayName": "Uptime target",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "Met"
+                        ],
+                        "warning": [
+                            "At risk"
+                        ],
+                        "error": [
+                            "Missed"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "allowedDowntimeSeconds",
+            "displayName": "Allowed downtime",
+            "shape": "seconds"
+        },
+        {
+            "name": "allowanceUsed",
+            "displayName": "Downtime allowance used",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ]
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ]
+}

@@ -1,0 +1,154 @@
+{
+    "name": "collectorUptime",
+    "displayName": "Collector Uptime",
+    "description": "Uptime percentage, downtime and outage count for each collector",
+    "tags": [
+        "Uptime"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/uptime",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "collectorUptime.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "collector",
+            "label": "Collector(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Collector"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "number",
+            "name": "target",
+            "label": "Uptime target (%)",
+            "defaultValue": 99.9,
+            "min": 0,
+            "max": 100,
+            "help": "Sets how much downtime is allowed. For example, 99.9 allows about 43 minutes in 30 days."
+        }
+    ],
+    "metadata": [
+        {
+            "name": "collector",
+            "displayName": "Collector",
+            "shape": "string",
+            "sourceId": "collectorId",
+            "sourceType": "Collector",
+            "drilldown": {
+                "pluginDashboardPath": "collector"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['collectorId'] === 'string' ? 'Collector ' + $['collectorId'] : null) }}",
+            "role": "label"
+        },
+        {
+            "name": "uptime",
+            "displayName": "Uptime",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "downtimeSeconds",
+            "displayName": "Downtime",
+            "shape": "seconds"
+        },
+        {
+            "name": "onlineSeconds",
+            "displayName": "Time online",
+            "shape": "seconds"
+        },
+        {
+            "name": "outages",
+            "displayName": "Outages",
+            "shape": "number"
+        },
+        {
+            "name": "targetStatus",
+            "displayName": "Uptime target",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "Met"
+                        ],
+                        "warning": [
+                            "At risk"
+                        ],
+                        "error": [
+                            "Missed"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "allowedDowntimeSeconds",
+            "displayName": "Allowed downtime",
+            "shape": "seconds"
+        },
+        {
+            "name": "allowanceUsed",
+            "displayName": "Downtime allowance used",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ]
+        },
+        {
+            "name": "collectorId",
+            "displayName": "Collector ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "uptime",
+                    "asc"
+                ]
+            ]
+        }
+    }
+}

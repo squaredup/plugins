@@ -1,0 +1,81 @@
+{
+    "name": "collectorMetricPicker",
+    "displayName": "Collector Metric Picker",
+    "description": "Metrics of a collector that have history",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.rawId}}/variable",
+        "getArgs": [
+            {
+                "key": "has_history",
+                "value": "true"
+            }
+        ],
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "page_size",
+                "value": "100"
+            },
+            "offset": {
+                "mode": "page",
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "."
+                },
+                "base": 0
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page_number"
+            }
+        },
+        "postRequestScript": "collectorMetrics.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Collector"
+            ]
+        }
+    },
+    "visibility": {
+        "type": "hidden"
+    },
+    "metadata": [
+        {
+            "name": "id",
+            "displayName": "ID",
+            "shape": "string",
+            "role": "value",
+            "visible": false
+        },
+        {
+            "name": "label",
+            "displayName": "Label",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "unit",
+            "displayName": "Unit",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "metricLabel",
+            "displayName": "Metric",
+            "shape": "string",
+            "role": "label",
+            "computed": true,
+            "valueExpression": "{{ typeof $['unit'] === 'string' && $['unit'] ? $['label'] + ' (' + $['unit'] + ')' : $['label'] }}"
+        }
+    ],
+    "timeframes": false
+}

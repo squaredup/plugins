@@ -1,0 +1,105 @@
+{
+    "name": "deviceEvents",
+    "displayName": "Device Events",
+    "description": "Status, IP address and configuration changes of a device",
+    "tags": [
+        "Events"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.collectorId}}/device/{{object.rawId}}/history/network/event",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "deviceEvents.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Device"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "type",
+            "displayName": "Event",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "UP"
+                        ],
+                        "error": [
+                            "DOWN"
+                        ],
+                        "unknown": [
+                            "CREATED",
+                            "IP_CHANGE",
+                            "CONFIGURATION_CHANGE"
+                        ]
+                    }
+                }
+            ],
+            "role": "label"
+        },
+        {
+            "name": "oldIp",
+            "displayName": "Previous IP address(es)",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "newIp",
+            "displayName": "New IP address(es)",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "timestamp",
+                    "desc"
+                ]
+            ]
+        }
+    }
+}

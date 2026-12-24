@@ -1,0 +1,142 @@
+{
+    "name": "deviceResponseTimes",
+    "displayName": "Device Response Times",
+    "description": "Latest response time and packet loss of each device on a collector, with its weekly baseline",
+    "tags": [
+        "Performance"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.rawId}}/device/rtd",
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "deviceResponseTimes.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Collector"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "device",
+            "displayName": "Device",
+            "shape": "string",
+            "sourceId": "device_id",
+            "sourceType": "Device",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['device_id'] === 'string' ? 'Device ' + $['device_id'] : null) }}",
+            "role": "label"
+        },
+        {
+            "name": "latest_median",
+            "displayName": "Latest median",
+            "shape": [
+                "milliseconds",
+                {
+                    "decimalPlaces": 1
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "packetLoss",
+            "displayName": "Packet loss",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ],
+            "computed": true,
+            "valueExpression": "{{ $['latest_sent_packet_count'] ? ($['latest_lost_packet_count'] / $['latest_sent_packet_count']) * 100 : null }}"
+        },
+        {
+            "name": "avg_median",
+            "displayName": "Weekly average median",
+            "shape": [
+                "milliseconds",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "avg_min",
+            "displayName": "Weekly average minimum",
+            "shape": [
+                "milliseconds",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "avg_max",
+            "displayName": "Weekly average maximum",
+            "shape": [
+                "milliseconds",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "latest_lost_packet_count",
+            "displayName": "Packets lost",
+            "shape": "number"
+        },
+        {
+            "name": "latest_sent_packet_count",
+            "displayName": "Packets sent",
+            "shape": "number"
+        },
+        {
+            "name": "timestamp",
+            "displayName": "Measured",
+            "shape": "date"
+        },
+        {
+            "name": "collectorName",
+            "displayName": "Collector",
+            "shape": "string",
+            "sourceId": "collectorId",
+            "sourceType": "Collector",
+            "drilldown": {
+                "pluginDashboardPath": "collector"
+            }
+        },
+        {
+            "name": "collectorId",
+            "displayName": "Collector ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "device_id",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false,
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "latest_median",
+                    "desc"
+                ]
+            ]
+        }
+    }
+}

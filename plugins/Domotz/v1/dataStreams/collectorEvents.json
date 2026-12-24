@@ -1,0 +1,83 @@
+{
+    "name": "collectorEvents",
+    "displayName": "Collector Events",
+    "description": "Status and connection changes of a collector",
+    "tags": [
+        "Events"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.rawId}}/history/network/event",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Collector"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "type",
+            "displayName": "Event",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "success": [
+                            "UP",
+                            "CONNECTION_RECOVERED"
+                        ],
+                        "error": [
+                            "DOWN"
+                        ],
+                        "warning": [
+                            "CONNECTION_LOST"
+                        ]
+                    }
+                }
+            ],
+            "role": "label"
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "timestamp",
+                    "desc"
+                ]
+            ]
+        }
+    }
+}

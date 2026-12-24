@@ -1,0 +1,104 @@
+{
+    "name": "deviceResponseTimeHistory",
+    "displayName": "Device Response Time History",
+    "description": "Response time and packet loss of a device over time",
+    "tags": [
+        "Performance"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.collectorId}}/device/{{object.rawId}}/history/rtd",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        }
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Device"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "median",
+            "displayName": "Median",
+            "shape": [
+                "milliseconds",
+                {
+                    "decimalPlaces": 1
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "min",
+            "displayName": "Minimum",
+            "shape": [
+                "milliseconds",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "max",
+            "displayName": "Maximum",
+            "shape": [
+                "milliseconds",
+                {
+                    "decimalPlaces": 1
+                }
+            ]
+        },
+        {
+            "name": "packetLoss",
+            "displayName": "Packet loss",
+            "shape": [
+                "percent",
+                {
+                    "decimalPlaces": 2
+                }
+            ],
+            "computed": true,
+            "valueExpression": "{{ $['sent_packet_count'] ? ($['lost_packet_count'] / $['sent_packet_count']) * 100 : null }}"
+        },
+        {
+            "name": "lost_packet_count",
+            "displayName": "Packets lost",
+            "shape": "number"
+        },
+        {
+            "name": "sent_packet_count",
+            "displayName": "Packets sent",
+            "shape": "number"
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ]
+}

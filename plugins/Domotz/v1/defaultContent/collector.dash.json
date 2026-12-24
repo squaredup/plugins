@@ -1,0 +1,1268 @@
+{
+    "name": "Collector",
+    "schemaVersion": "1.5",
+    "timeframe": "last30days",
+    "variables": [
+        "{{variables.[Domotz Collector]}}"
+    ],
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "717fdff0-c056-4341-aeef-cf1401c2e017",
+                "x": 0,
+                "y": 0,
+                "w": 1,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Status",
+                    "description": "Whether this collector is online now",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[collectors]}}",
+                        "name": "collectors",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "collector": {
+                                "scope": "{{scopes.[Domotz Collectors]}}",
+                                "workspace": "{{workspaceId}}",
+                                "variable": "{{variables.[Domotz Collector]}}"
+                            }
+                        }
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "statusGrid",
+                            "encoding": {
+                                "label": {
+                                    "field": "name",
+                                    "type": "nominal"
+                                },
+                                "status": {
+                                    "field": "status",
+                                    "type": "nominal"
+                                }
+                            },
+                            "style": {
+                                "statusGridColumnsPerRow": 1,
+                                "statusGridMaxBlockHeight": 120,
+                                "statusGridSecondaryTemplate": "{{{{raw}}}}{{organizationName}}{{{{/raw}}}}"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "58fd41e4-06eb-46b5-b019-8d1136285e8c",
+                "x": 1,
+                "y": 0,
+                "w": 1,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Devices Online",
+                    "description": "Devices that are online now. This is unknown while the collector is offline, because Domotz keeps the last status it saw",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT CASE WHEN ANY_VALUE(c.\"status\") = 'success' THEN CAST(COUNT(*) FILTER (WHERE d.\"status\" = 'success') AS VARCHAR) || ' of ' || CAST(COUNT(d.\"id\") AS VARCHAR) ELSE 'Unknown since ' || STRFTIME(ANY_VALUE(c.\"lastStatusChange\"), '%-d %b %Y') END AS \"online\" FROM \"collectors\" c LEFT JOIN \"devices\" d ON c.\"id\" = d.\"collectorId\"",
+                            "tables": [
+                                {
+                                    "tableName": "collectors",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectors]}}",
+                                            "name": "collectors",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "collector": {
+                                                    "scope": "{{scopes.[Domotz Collectors]}}",
+                                                    "workspace": "{{workspaceId}}",
+                                                    "variable": "{{variables.[Domotz Collector]}}"
+                                                }
+                                            }
+                                        },
+                                        "timeframe": "none",
+                                        "variables": [
+                                            "{{variables.[Domotz Collector]}}"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "tableName": "devices",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[devices]}}",
+                                            "name": "devices",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "scope": {
+                                            "scope": "{{scopes.[Domotz Collectors]}}",
+                                            "workspace": "{{workspaceId}}",
+                                            "variable": "{{variables.[Domotz Collector]}}"
+                                        },
+                                        "timeframe": "none",
+                                        "variables": [
+                                            "{{variables.[Domotz Collector]}}"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "online",
+                                        "type": "nominal",
+                                        "title": "Devices online"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "c9538f09-e971-4d72-9b7f-bf80fe04dc1b",
+                "x": 2,
+                "y": 0,
+                "w": 2,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Uptime Against Target",
+                    "description": "Uptime over the selected timeframe, and how the downtime compares with what a 99.9% target allows",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[collectorUptime]}}",
+                        "name": "collectorUptime",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "target": 99.9,
+                            "collector": {
+                                "scope": "{{scopes.[Domotz Collectors]}}",
+                                "workspace": "{{workspaceId}}",
+                                "variable": "{{variables.[Domotz Collector]}}"
+                            }
+                        }
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "uptime",
+                                        "type": "quantitative",
+                                        "title": "Uptime"
+                                    },
+                                    {
+                                        "field": "downtimeSeconds",
+                                        "type": "quantitative",
+                                        "title": "Downtime"
+                                    },
+                                    {
+                                        "field": "allowedDowntimeSeconds",
+                                        "type": "quantitative",
+                                        "title": "Allowed at 99.9%"
+                                    },
+                                    {
+                                        "field": "outages",
+                                        "type": "quantitative",
+                                        "title": "Outages"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "b10ddafb-8dfd-472e-b84d-4082fe5ae6b6",
+                "x": 0,
+                "y": 2,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Internet Speed",
+                    "description": "Download and upload speeds from the collector's scheduled speed tests",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[internetSpeed]}}",
+                        "name": "internetSpeed",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Collector]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "line",
+                            "encoding": {
+                                "x": {
+                                    "field": "timestamp",
+                                    "type": "temporal",
+                                    "title": "Time"
+                                },
+                                "y": [
+                                    {
+                                        "field": "download",
+                                        "type": "quantitative",
+                                        "title": "Download"
+                                    },
+                                    {
+                                        "field": "upload",
+                                        "type": "quantitative",
+                                        "title": "Upload"
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "legendPosition": "bottom",
+                                "cartesianAreaGradient": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "47054adb-62b0-487a-91b8-dc9f0a91cc79",
+                "x": 2,
+                "y": 2,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Speed Consistency",
+                    "description": "Typical speeds against the slowest 10% of speed tests",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[internetSpeed]}}",
+                        "name": "internetSpeed",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"collectorName\" AS \"site\", MEDIAN(\"download\") AS \"download\", QUANTILE_CONT(\"download\", 0.1) AS \"slowDownload\", QUANTILE_CONT(\"download\", 0.1) * 100 / NULLIF(MEDIAN(\"download\"), 0) AS \"consistency\", MEDIAN(\"upload\") AS \"upload\", QUANTILE_CONT(\"upload\", 0.1) AS \"slowUpload\", COUNT(*) AS \"tests\" FROM \"dataset\" GROUP BY 1, \"collectorId\" ORDER BY \"consistency\"",
+                        "metadata": [
+                            {
+                                "name": "download",
+                                "displayName": "Typical download",
+                                "shape": "bitspersecondmetric"
+                            },
+                            {
+                                "name": "slowDownload",
+                                "displayName": "Slowest 10% of downloads",
+                                "shape": "bitspersecondmetric"
+                            },
+                            {
+                                "name": "consistency",
+                                "displayName": "Download consistency",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "upload",
+                                "displayName": "Typical upload",
+                                "shape": "bitspersecondmetric"
+                            },
+                            {
+                                "name": "slowUpload",
+                                "displayName": "Slowest 10% of uploads",
+                                "shape": "bitspersecondmetric"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Collector]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "download",
+                                        "type": "quantitative",
+                                        "title": "Typical download"
+                                    },
+                                    {
+                                        "field": "slowDownload",
+                                        "type": "quantitative",
+                                        "title": "Slowest 10% of downloads"
+                                    },
+                                    {
+                                        "field": "upload",
+                                        "type": "quantitative",
+                                        "title": "Typical upload"
+                                    },
+                                    {
+                                        "field": "slowUpload",
+                                        "type": "quantitative",
+                                        "title": "Slowest 10% of uploads"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "428a2194-1c4b-4827-86b5-050e4bf9d7f8",
+                "x": 0,
+                "y": 5,
+                "w": 4,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Noisiest Alerts",
+                    "description": "The rule and device pairs behind most of this collector's alerts, with what to change",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alerts]}}",
+                        "name": "alerts",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "collector": {
+                                "scope": "{{scopes.[Domotz Collectors]}}",
+                                "workspace": "{{workspaceId}}",
+                                "variable": "{{variables.[Domotz Collector]}}"
+                            }
+                        },
+                        "sql": "WITH a AS (SELECT *, CASE WHEN \"triggeredAt\" <= LAG(\"triggeredAt\") OVER (PARTITION BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY \"triggeredAt\") + INTERVAL 1 HOUR THEN 1 ELSE 0 END AS \"repeat\", CASE WHEN \"durationSeconds\" <= 300 THEN 1 ELSE 0 END AS \"brief\" FROM \"dataset\"), g AS (SELECT \"alertRule\" AS \"rule\", COALESCE(\"device\", \"collector\") AS \"device\", COUNT(*) AS \"alerts\", COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS \"share\", AVG(\"repeat\") * 100 AS \"repeatPct\", MEDIAN(\"durationSeconds\") AS \"typical\", COUNT(*) FILTER (WHERE \"status\" = 'error') * 100.0 / COUNT(*) AS \"openPct\" FROM a GROUP BY 1, 2, \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\")) SELECT *, CASE WHEN \"alerts\" < 5 THEN 'Too few alerts to judge' WHEN \"openPct\" >= 50 THEN 'Check why alerts are not clearing' WHEN \"typical\" <= 300 THEN 'Add a delay to skip brief spikes' WHEN \"repeatPct\" >= 50 THEN 'Raise the threshold or fix the cause' ELSE 'No change suggested' END AS \"advice\" FROM g ORDER BY \"alerts\" DESC LIMIT 10",
+                        "metadata": [
+                            {
+                                "name": "alerts",
+                                "displayName": "Alerts",
+                                "shape": "number"
+                            },
+                            {
+                                "name": "share",
+                                "displayName": "Share of alerts",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "repeatPct",
+                                "displayName": "Repeats within an hour",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "typical",
+                                "displayName": "Typical duration",
+                                "shape": "seconds"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "rule",
+                                        "title": "Alert rule",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "device",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "alerts",
+                                        "title": "Alerts",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#6366f1"
+                                        }
+                                    },
+                                    {
+                                        "field": "share",
+                                        "title": "Share of alerts",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "repeatPct",
+                                        "title": "Repeats within an hour",
+                                        "renderer": {
+                                            "type": "number",
+                                            "thresholds": [
+                                                {
+                                                    "to": 25,
+                                                    "color": "#16a34a"
+                                                },
+                                                {
+                                                    "to": 50,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "typical",
+                                        "title": "Typical duration",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "advice",
+                                        "title": "Suggested action",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Check why alerts are not clearing": "#dc2626",
+                                                "Add a delay to skip brief spikes": "#6366f1",
+                                                "Raise the threshold or fix the cause": "#f97316"
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableWrapText": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "b7a86327-41e4-4c10-9dad-c097f8fb5cd9",
+                "x": 0,
+                "y": 9,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Highest Usage",
+                    "description": "CPU, memory and disk usage that changed in the last 7 days, highest first, across every device at this site",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[siteDeviceMetrics]}}",
+                        "name": "siteDeviceMetrics",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"device\", \"label\", MAX(\"numericValue\") AS \"usage\", MAX(\"updatedAt\") AS \"updated\" FROM \"dataset\" WHERE \"unit\" = '%' AND \"numericValue\" IS NOT NULL AND REGEXP_MATCHES(LOWER(\"label\"), 'usage|used|utili[sz]ation') AND NOT REGEXP_MATCHES(LOWER(\"label\"), 'traffic|cdrom') AND \"updatedAt\" > NOW() - INTERVAL 7 DAY GROUP BY 1, 2, \"deviceId\" ORDER BY 3 DESC LIMIT 20",
+                        "metadata": [
+                            {
+                                "name": "usage",
+                                "displayName": "Usage",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Collector]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "device",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "label",
+                                        "title": "Metric",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "usage",
+                                        "title": "Usage",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 80,
+                                                    "color": "#16a34a"
+                                                },
+                                                {
+                                                    "to": 90,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 9999,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "updated",
+                                        "title": "Updated",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "6ced4577-3dc7-4779-8e9c-6c9b6a366594",
+                "x": 2,
+                "y": 9,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Slower Than Usual",
+                    "description": "Devices whose response time in the last 24 hours is at least 50% above their weekly average and over 5 ms",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[deviceResponseTimes]}}",
+                        "name": "deviceResponseTimes",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"device\", \"collectorName\" AS \"site\", \"latest_median\" AS \"latest\", \"avg_median\" AS \"usual\", (\"latest_median\" / \"avg_median\" - 1) * 100 AS \"change\", \"packetLoss\" AS \"loss\" FROM \"dataset\" WHERE \"avg_median\" > 0 AND \"latest_median\" > 5 AND \"latest_median\" >= \"avg_median\" * 1.5 AND \"timestamp\" > NOW() - INTERVAL 1 DAY ORDER BY \"change\" DESC LIMIT 20",
+                        "metadata": [
+                            {
+                                "name": "latest",
+                                "displayName": "Latest",
+                                "shape": [
+                                    "milliseconds",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "usual",
+                                "displayName": "Weekly average",
+                                "shape": [
+                                    "milliseconds",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "change",
+                                "displayName": "Slower by",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "loss",
+                                "displayName": "Packet loss",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Collector]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "device",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "latest",
+                                        "title": "Latest",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "usual",
+                                        "title": "Weekly average",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "change",
+                                        "title": "Slower by",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#f97316"
+                                        }
+                                    },
+                                    {
+                                        "field": "loss",
+                                        "title": "Packet loss",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "32469396-f607-4142-a599-e7e9c832656c",
+                "x": 0,
+                "y": 13,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Open Alerts by Rule",
+                    "description": "What is behind the open alerts, however long ago they started, with the oldest and newest for each rule",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[openAlerts]}}",
+                        "name": "openAlerts",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "collector": {
+                                "scope": "{{scopes.[Domotz Collectors]}}",
+                                "workspace": "{{workspaceId}}",
+                                "variable": "{{variables.[Domotz Collector]}}"
+                            }
+                        },
+                        "sql": "SELECT \"alertRule\" AS \"rule\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\", COUNT(DISTINCT \"deviceId\") AS \"devices\", COUNT(DISTINCT \"collectorId\") AS \"sites\", MIN(\"triggeredAt\") AS \"oldest\", MAX(\"triggeredAt\") AS \"newest\" FROM \"dataset\" GROUP BY 1, \"alertRuleId\" ORDER BY 2 DESC LIMIT 25"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "rule",
+                                        "title": "Alert rule",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "alerts",
+                                        "title": "Open alerts",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#f97316"
+                                        }
+                                    },
+                                    {
+                                        "field": "devices",
+                                        "title": "Devices",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "oldest",
+                                        "title": "Oldest",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "newest",
+                                        "title": "Newest",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "1331ab0f-3240-401a-a7f2-e3a880d62425",
+                "x": 2,
+                "y": 13,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Critical Connection Points",
+                    "description": "Switches and routers that at least 3 other devices connect through. Mark them as Vital in Domotz so an outage stands out",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[devices]}}",
+                        "name": "devices",
+                        "pluginConfigId": "{{configId}}",
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "connectedDevices",
+                                    "operation": "greaterthan",
+                                    "value": "2"
+                                }
+                            ]
+                        },
+                        "sort": {
+                            "by": [
+                                [
+                                    "connectedDevices",
+                                    "desc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Collector]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "connectedDevices",
+                                        "title": "Connected devices",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#6366f1"
+                                        }
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    },
+                                    {
+                                        "field": "importance",
+                                        "title": "Importance",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "VITAL": "#16a34a",
+                                                "FLOATING": "#f59e0b"
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "38385fb2-800a-4554-9da0-8179fbdb6856",
+                "x": 0,
+                "y": 17,
+                "w": 1,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Collector Events",
+                    "description": "When this collector went offline, reconnected or lost its connection",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[collectorEvents]}}",
+                        "name": "collectorEvents",
+                        "pluginConfigId": "{{configId}}",
+                        "sort": {
+                            "by": [
+                                [
+                                    "timestamp",
+                                    "desc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Collector]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "timestamp",
+                                        "title": "Time",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "type",
+                                        "title": "Event",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "250e36f6-fa66-4d6c-a857-a9e2311f5435",
+                "x": 1,
+                "y": 17,
+                "w": 1,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "TCP Services",
+                    "description": "Whether each monitored TCP port is reachable",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[tcpServices]}}",
+                        "name": "tcpServices",
+                        "pluginConfigId": "{{configId}}",
+                        "sort": {
+                            "by": [
+                                [
+                                    "status",
+                                    "asc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Collector]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "device",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "port",
+                                        "title": "Port",
+                                        "renderer": {
+                                            "type": "number"
+                                        },
+                                        "align": "left"
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "60519ba0-bfdb-4697-8639-9b4f1580e393",
+                "x": 2,
+                "y": 17,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Failing Scripts",
+                    "description": "Custom integration scripts that failed in the selected timeframe. A failing script stops collecting its metrics, so alerts on them stop too",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[scriptFailures]}}",
+                        "name": "scriptFailures",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"script\", CAST(COUNT(*) AS DOUBLE) AS \"failures\", COUNT(DISTINCT \"deviceId\") AS \"devices\", MODE(\"errorMessage\") AS \"error\", MAX(\"timestamp\") AS \"last\" FROM \"dataset\" GROUP BY 1 ORDER BY 2 DESC LIMIT 20"
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Collector]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "script",
+                                        "title": "Script",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "failures",
+                                        "title": "Failures",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#ef4444"
+                                        }
+                                    },
+                                    {
+                                        "field": "devices",
+                                        "title": "Devices",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "error",
+                                        "title": "Most common error",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "last",
+                                        "title": "Last failure",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "e2b0ac97-435d-49c5-b84d-339d7266641c",
+                "x": 0,
+                "y": 21,
+                "w": 4,
+                "h": 5,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Devices",
+                    "description": "Every device this collector monitors, with the last status Domotz saw",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[devices]}}",
+                        "name": "devices",
+                        "pluginConfigId": "{{configId}}",
+                        "sort": {
+                            "by": [
+                                [
+                                    "status",
+                                    "asc"
+                                ],
+                                [
+                                    "name",
+                                    "asc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Collector]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Collector]}}"
+                    ],
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    },
+                                    {
+                                        "field": "lastStatusChange",
+                                        "title": "Last status change",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "type",
+                                        "title": "Type",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "vendor",
+                                        "title": "Make",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "model",
+                                        "title": "Model",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "ipAddresses",
+                                        "title": "IP addresses",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "importance",
+                                        "title": "Importance",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "VITAL": "#6366f1"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "field": "connectedDevices",
+                                        "title": "Connected devices",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

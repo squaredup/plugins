@@ -1,0 +1,111 @@
+{
+    "name": "deviceMetrics",
+    "displayName": "Device Metrics",
+    "description": "Current value of every metric Domotz collects from a device",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.collectorId}}/device/{{object.rawId}}/variable",
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "page_size",
+                "value": "1000"
+            },
+            "offset": {
+                "mode": "page",
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "."
+                },
+                "base": 0
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page_number"
+            }
+        },
+        "postRequestScript": "deviceMetrics.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Device"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "label",
+            "displayName": "Metric",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "value",
+            "displayName": "Value",
+            "shape": "string"
+        },
+        {
+            "name": "numericValue",
+            "displayName": "Numeric value",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "unit",
+            "displayName": "Unit",
+            "shape": "string",
+            "role": "unitLabel"
+        },
+        {
+            "name": "source",
+            "displayName": "Source",
+            "shape": "string",
+            "formatExpression": "{{ ({'snmp': 'SNMP', 'custom-driver': 'Custom driver', 'system': 'System', 'device_tcp_sensor': 'TCP sensor', 'device_oid_sensor': 'SNMP sensor', 'software': 'Software'})[$['source']] || $['source'] }}"
+        },
+        {
+            "name": "path",
+            "displayName": "Path",
+            "shape": "string"
+        },
+        {
+            "name": "metric",
+            "displayName": "Metric type",
+            "shape": "string"
+        },
+        {
+            "name": "hasHistory",
+            "displayName": "Has history",
+            "shape": "boolean"
+        },
+        {
+            "name": "updatedAt",
+            "displayName": "Updated",
+            "shape": "date"
+        },
+        {
+            "name": "id",
+            "displayName": "ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        }
+    ],
+    "timeframes": false,
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "label",
+                    "asc"
+                ]
+            ]
+        }
+    }
+}

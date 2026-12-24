@@ -1,0 +1,141 @@
+{
+    "name": "siteDeviceMetrics",
+    "displayName": "Site Device Metrics",
+    "description": "Current value of every metric on every device of a collector, to compare devices",
+    "tags": [
+        "Metrics"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "agent/{{object.rawId}}/device/variable",
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "page_size",
+                "value": "1000"
+            },
+            "offset": {
+                "mode": "page",
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "."
+                },
+                "base": 0
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page_number"
+            }
+        },
+        "postRequestScript": "siteDeviceMetrics.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Collector"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "device",
+            "displayName": "Device",
+            "shape": "string",
+            "sourceId": "deviceId",
+            "sourceType": "Device",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['deviceId'] === 'string' ? 'Device ' + $['deviceId'] : null) }}",
+            "role": "label"
+        },
+        {
+            "name": "label",
+            "displayName": "Metric",
+            "shape": "string"
+        },
+        {
+            "name": "value",
+            "displayName": "Value",
+            "shape": "string"
+        },
+        {
+            "name": "numericValue",
+            "displayName": "Numeric value",
+            "shape": "number",
+            "role": "value"
+        },
+        {
+            "name": "unit",
+            "displayName": "Unit",
+            "shape": "string",
+            "role": "unitLabel"
+        },
+        {
+            "name": "source",
+            "displayName": "Source",
+            "shape": "string",
+            "formatExpression": "{{ ({'snmp': 'SNMP', 'custom-driver': 'Custom driver', 'system': 'System', 'device_tcp_sensor': 'TCP sensor', 'device_oid_sensor': 'SNMP sensor', 'software': 'Software'})[$['source']] || $['source'] }}"
+        },
+        {
+            "name": "path",
+            "displayName": "Path",
+            "shape": "string"
+        },
+        {
+            "name": "metric",
+            "displayName": "Metric type",
+            "shape": "string"
+        },
+        {
+            "name": "updatedAt",
+            "displayName": "Updated",
+            "shape": "date"
+        },
+        {
+            "name": "collectorName",
+            "displayName": "Collector",
+            "shape": "string",
+            "sourceId": "collectorId",
+            "sourceType": "Collector",
+            "drilldown": {
+                "pluginDashboardPath": "collector"
+            }
+        },
+        {
+            "name": "collectorId",
+            "displayName": "Collector ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "id",
+            "displayName": "ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false,
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "label",
+                    "asc"
+                ]
+            ]
+        }
+    }
+}

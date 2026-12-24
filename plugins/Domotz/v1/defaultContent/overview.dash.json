@@ -1,0 +1,538 @@
+{
+    "name": "Overview",
+    "schemaVersion": "1.5",
+    "timeframe": "last30days",
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "082dc7a1-bc52-4759-a838-4704651fbc67",
+                "x": 0,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Collector Status",
+                    "description": "Whether each collector is online now",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[collectors]}}",
+                        "name": "collectors",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "statusGrid",
+                            "encoding": {
+                                "label": {
+                                    "field": "name",
+                                    "type": "nominal"
+                                },
+                                "status": {
+                                    "field": "status",
+                                    "type": "nominal"
+                                }
+                            },
+                            "style": {
+                                "statusGridColumnsPerRow": 3,
+                                "statusGridMaxBlockHeight": 120,
+                                "statusGridSecondaryTemplate": "{{{{raw}}}}{{organizationName}}{{{{/raw}}}}"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "5489bac0-908e-4400-a6bd-a6057b8fbffd",
+                "x": 2,
+                "y": 0,
+                "w": 2,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Alert Noise",
+                    "description": "How many alerts triggered, how many repeated an alert from the same rule and device within the hour, and how many cleared themselves within 5 minutes, with the share from the 5 noisiest rule and device pairs",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alerts]}}",
+                        "name": "alerts",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "WITH a AS (SELECT *, CASE WHEN \"triggeredAt\" <= LAG(\"triggeredAt\") OVER (PARTITION BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY \"triggeredAt\") + INTERVAL 1 HOUR THEN 1 ELSE 0 END AS \"repeat\", CASE WHEN \"durationSeconds\" <= 300 THEN 1 ELSE 0 END AS \"brief\" FROM \"dataset\"), p AS (SELECT COUNT(*) AS n FROM a GROUP BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY n DESC LIMIT 5) SELECT COUNT(*) AS \"alerts\", AVG(\"repeat\") * 100 AS \"repeatPct\", AVG(\"brief\") * 100 AS \"briefPct\", (SELECT SUM(n) FROM p) * 100.0 / NULLIF(COUNT(*), 0) AS \"topPct\" FROM a",
+                        "metadata": [
+                            {
+                                "name": "alerts",
+                                "displayName": "Alerts",
+                                "shape": "number"
+                            },
+                            {
+                                "name": "repeatPct",
+                                "displayName": "Repeats within an hour",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "briefPct",
+                                "displayName": "Cleared within 5 minutes",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "topPct",
+                                "displayName": "From the 5 noisiest",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "alerts",
+                                        "type": "quantitative",
+                                        "title": "Alerts"
+                                    },
+                                    {
+                                        "field": "repeatPct",
+                                        "type": "quantitative",
+                                        "title": "Repeats within an hour"
+                                    },
+                                    {
+                                        "field": "briefPct",
+                                        "type": "quantitative",
+                                        "title": "Cleared within 5 minutes"
+                                    },
+                                    {
+                                        "field": "topPct",
+                                        "type": "quantitative",
+                                        "title": "From the 5 noisiest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "4f181917-5886-442f-be7b-fabeb25344b9",
+                "x": 0,
+                "y": 3,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Uptime Against Target",
+                    "description": "Uptime of each collector against a 99.9% target, worst first. \"At risk\" means over 80% of the allowed downtime is used",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[collectorUptime]}}",
+                        "name": "collectorUptime",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "target": 99.9
+                        },
+                        "sort": {
+                            "by": [
+                                [
+                                    "uptime",
+                                    "asc"
+                                ]
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "collector",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "uptime",
+                                        "title": "Uptime",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 95,
+                                                    "color": "#ef4444"
+                                                },
+                                                {
+                                                    "to": 99.9,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#22c55e"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "targetStatus",
+                                        "title": "99.9% target",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    },
+                                    {
+                                        "field": "downtimeSeconds",
+                                        "title": "Downtime",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "allowedDowntimeSeconds",
+                                        "title": "Allowed",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "outages",
+                                        "title": "Outages",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "9f1d2f48-8531-4473-85f3-7846d53457cb",
+                "x": 2,
+                "y": 3,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Age of Open Alerts",
+                    "description": "How long alerts have been open, however long ago they started. Old open alerts are often faults nobody is working on",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[openAlerts]}}",
+                        "name": "openAlerts",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT CASE WHEN \"daysOpen\" < 1 THEN 'Under 1 day' WHEN \"daysOpen\" < 7 THEN '1 to 7 days' WHEN \"daysOpen\" < 30 THEN '7 to 30 days' ELSE 'Over 30 days' END AS \"age\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\" FROM \"dataset\" GROUP BY 1 ORDER BY MIN(\"daysOpen\")"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "bar",
+                            "encoding": {
+                                "x": {
+                                    "field": "age",
+                                    "type": "nominal",
+                                    "title": "Open for"
+                                },
+                                "y": {
+                                    "field": "alerts",
+                                    "type": "quantitative",
+                                    "title": "Alerts"
+                                },
+                                "series": {
+                                    "field": "age",
+                                    "type": "nominal"
+                                }
+                            },
+                            "style": {
+                                "showLabels": true,
+                                "mappedColors": {
+                                    "Under 1 day": "#3b82f6",
+                                    "1 to 7 days": "#eab308",
+                                    "7 to 30 days": "#f97316",
+                                    "Over 30 days": "#dc2626"
+                                },
+                                "cartesianStack": "on",
+                                "legendPosition": "none"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "d451b0c3-bafd-42d3-911e-9b6caf0f3a69",
+                "x": 0,
+                "y": 7,
+                "w": 4,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Noisiest Alerts",
+                    "description": "The rule and device pairs behind most alerts, with what to change",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alerts]}}",
+                        "name": "alerts",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "WITH a AS (SELECT *, CASE WHEN \"triggeredAt\" <= LAG(\"triggeredAt\") OVER (PARTITION BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY \"triggeredAt\") + INTERVAL 1 HOUR THEN 1 ELSE 0 END AS \"repeat\", CASE WHEN \"durationSeconds\" <= 300 THEN 1 ELSE 0 END AS \"brief\" FROM \"dataset\"), g AS (SELECT \"alertRule\" AS \"rule\", COALESCE(\"device\", \"collector\") AS \"device\", \"collector\" AS \"site\", COUNT(*) AS \"alerts\", COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS \"share\", AVG(\"repeat\") * 100 AS \"repeatPct\", MEDIAN(\"durationSeconds\") AS \"typical\", COUNT(*) FILTER (WHERE \"status\" = 'error') * 100.0 / COUNT(*) AS \"openPct\" FROM a GROUP BY 1, 2, 3, \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\"), \"collectorId\") SELECT *, CASE WHEN \"alerts\" < 5 THEN 'Too few alerts to judge' WHEN \"openPct\" >= 50 THEN 'Check why alerts are not clearing' WHEN \"typical\" <= 300 THEN 'Add a delay to skip brief spikes' WHEN \"repeatPct\" >= 50 THEN 'Raise the threshold or fix the cause' ELSE 'No change suggested' END AS \"advice\" FROM g ORDER BY \"alerts\" DESC LIMIT 10",
+                        "metadata": [
+                            {
+                                "name": "alerts",
+                                "displayName": "Alerts",
+                                "shape": "number"
+                            },
+                            {
+                                "name": "share",
+                                "displayName": "Share of alerts",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "repeatPct",
+                                "displayName": "Repeats within an hour",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "typical",
+                                "displayName": "Typical duration",
+                                "shape": "seconds"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "rule",
+                                        "title": "Alert rule",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "device",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "site",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "alerts",
+                                        "title": "Alerts",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#6366f1"
+                                        }
+                                    },
+                                    {
+                                        "field": "share",
+                                        "title": "Share of alerts",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "repeatPct",
+                                        "title": "Repeats within an hour",
+                                        "renderer": {
+                                            "type": "number",
+                                            "thresholds": [
+                                                {
+                                                    "to": 25,
+                                                    "color": "#16a34a"
+                                                },
+                                                {
+                                                    "to": 50,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "typical",
+                                        "title": "Typical duration",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "advice",
+                                        "title": "Suggested action",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Check why alerts are not clearing": "#dc2626",
+                                                "Add a delay to skip brief spikes": "#6366f1",
+                                                "Raise the threshold or fix the cause": "#f97316"
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableWrapText": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "635ab575-fdbe-4f0e-8df0-3af858d11044",
+                "x": 0,
+                "y": 11,
+                "w": 4,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Open Alerts by Rule",
+                    "description": "What is behind the open alerts, however long ago they started, with the oldest and newest for each rule",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[openAlerts]}}",
+                        "name": "openAlerts",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"alertRule\" AS \"rule\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\", COUNT(DISTINCT \"deviceId\") AS \"devices\", COUNT(DISTINCT \"collectorId\") AS \"sites\", MIN(\"triggeredAt\") AS \"oldest\", MAX(\"triggeredAt\") AS \"newest\" FROM \"dataset\" GROUP BY 1, \"alertRuleId\" ORDER BY 2 DESC LIMIT 25"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "rule",
+                                        "title": "Alert rule",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "alerts",
+                                        "title": "Open alerts",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#f97316"
+                                        }
+                                    },
+                                    {
+                                        "field": "devices",
+                                        "title": "Devices",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "sites",
+                                        "title": "Collectors",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "oldest",
+                                        "title": "Oldest",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "newest",
+                                        "title": "Newest",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}
