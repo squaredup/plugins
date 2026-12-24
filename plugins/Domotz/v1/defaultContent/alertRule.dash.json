@@ -11,18 +11,116 @@
         "version": 1,
         "contents": [
             {
-                "i": "2ab97c18-f392-4e65-8187-87c55af25ab4",
+                "i": "28c4efb5-d57f-4a56-99a3-91970aec805c",
                 "x": 0,
                 "y": 0,
-                "w": 2,
-                "h": 3,
+                "w": 4,
+                "h": 2,
                 "moved": false,
                 "static": false,
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Alerts",
-                    "description": "Alerts triggered in the selected timeframe, and how many of them are still open",
+                    "title": "Rule Details",
+                    "description": "What this rule checks, how many devices or collectors it applies to, and how many contact channels it notifies",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alertRuleDetails]}}",
+                        "name": "alertRuleDetails",
+                        "pluginConfigId": "{{configId}}"
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Alert Rules]}}",
+                        "workspace": "{{workspaceId}}",
+                        "variable": "{{variables.[Domotz Alert Rule]}}"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Alert Rule]}}"
+                    ],
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Alert rule",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    },
+                                    {
+                                        "field": "severity",
+                                        "title": "Severity",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    },
+                                    {
+                                        "field": "metric",
+                                        "title": "Metric",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "condition",
+                                        "title": "Condition",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "appliedTo",
+                                        "title": "Applied to",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "contactChannels",
+                                        "title": "Contact channels",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "createdAt",
+                                        "title": "Created",
+                                        "renderer": {
+                                            "type": "date"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "eb485e1f-b586-4e51-bd57-fe74f8feb6e9",
+                "x": 0,
+                "y": 2,
+                "w": 3,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Alert Noise",
+                    "description": "How many alerts triggered, how many repeated an alert from the same rule and device within the hour, and how many cleared themselves within 5 minutes",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -37,7 +135,47 @@
                                 "variable": "{{variables.[Domotz Alert Rule]}}"
                             }
                         },
-                        "sql": "SELECT COUNT(*) AS \"raised\", COUNT(*) FILTER (WHERE \"status\" = 'error') AS \"open\" FROM \"dataset\""
+                        "sql": "WITH a AS (SELECT *, CASE WHEN \"triggeredAt\" <= LAG(\"triggeredAt\") OVER (PARTITION BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY \"triggeredAt\") + INTERVAL 1 HOUR THEN 1 ELSE 0 END AS \"repeat\", CASE WHEN \"durationSeconds\" <= 300 THEN 1 ELSE 0 END AS \"brief\" FROM \"dataset\"), p AS (SELECT COUNT(*) AS n FROM a GROUP BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY n DESC LIMIT 5) SELECT COUNT(*) AS \"alerts\", AVG(\"repeat\") * 100 AS \"repeatPct\", AVG(\"brief\") * 100 AS \"briefPct\", (SELECT SUM(n) FROM p) * 100.0 / NULLIF(COUNT(*), 0) AS \"topPct\" FROM a",
+                        "metadata": [
+                            {
+                                "name": "alerts",
+                                "displayName": "Alerts",
+                                "shape": "number"
+                            },
+                            {
+                                "name": "repeatPct",
+                                "displayName": "Repeats within an hour",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "briefPct",
+                                "displayName": "Cleared within 5 minutes",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "topPct",
+                                "displayName": "From the 5 noisiest",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "variables": [
                         "{{variables.[Domotz Alert Rule]}}"
@@ -49,14 +187,19 @@
                             "encoding": {
                                 "values": [
                                     {
-                                        "field": "raised",
+                                        "field": "alerts",
                                         "type": "quantitative",
-                                        "title": "Triggered"
+                                        "title": "Alerts"
                                     },
                                     {
-                                        "field": "open",
+                                        "field": "repeatPct",
                                         "type": "quantitative",
-                                        "title": "Still open"
+                                        "title": "Repeats within an hour"
+                                    },
+                                    {
+                                        "field": "briefPct",
+                                        "type": "quantitative",
+                                        "title": "Cleared within 5 minutes"
                                     }
                                 ]
                             }
@@ -65,18 +208,18 @@
                 }
             },
             {
-                "i": "48499cd0-7719-4c60-a62f-576625a05758",
-                "x": 2,
-                "y": 0,
-                "w": 2,
-                "h": 3,
+                "i": "8415e642-f3c6-4e78-9f42-b5923d2af284",
+                "x": 3,
+                "y": 2,
+                "w": 1,
+                "h": 2,
                 "moved": false,
                 "static": false,
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Alerts by Device",
-                    "description": "The 10 devices that triggered this rule the most",
+                    "title": "Time to Resolve",
+                    "description": "How long this rule's alerts took to clear",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -91,7 +234,17 @@
                                 "variable": "{{variables.[Domotz Alert Rule]}}"
                             }
                         },
-                        "sql": "SELECT COALESCE(\"device\", \"collector\") AS \"device\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\" FROM \"dataset\" GROUP BY 1 ORDER BY 2 DESC LIMIT 10"
+                        "sql": "SELECT MEDIAN(\"durationSeconds\") AS \"typical\" FROM \"dataset\"",
+                        "metadata": [
+                            {
+                                "name": "typical",
+                                "displayName": "Typical",
+                                "shape": "seconds"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "variables": [
                         "{{variables.[Domotz Alert Rule]}}"
@@ -99,40 +252,33 @@
                     "vizSpec": {
                         "version": "1.0",
                         "visualization": {
-                            "chartType": "bar",
+                            "chartType": "scalar",
                             "encoding": {
-                                "x": {
-                                    "field": "device",
-                                    "type": "nominal",
-                                    "title": "Device"
-                                },
-                                "y": {
-                                    "field": "alerts",
-                                    "type": "quantitative",
-                                    "title": "Alerts"
-                                }
-                            },
-                            "style": {
-                                "cartesianHorizontal": true,
-                                "showLabels": true
+                                "values": [
+                                    {
+                                        "field": "typical",
+                                        "type": "quantitative",
+                                        "title": "Typical"
+                                    }
+                                ]
                             }
                         }
                     }
                 }
             },
             {
-                "i": "e2ceb22b-d4bd-438c-bf05-35d812895cf7",
+                "i": "6377e753-ac37-471c-ae41-8d7d4dbe74d9",
                 "x": 0,
-                "y": 3,
+                "y": 4,
                 "w": 4,
-                "h": 3,
+                "h": 4,
                 "moved": false,
                 "static": false,
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Alerts Over Time",
-                    "description": "Alerts triggered each day, split by severity",
+                    "title": "Noisiest Devices",
+                    "description": "The devices that trigger this rule the most, with what to change",
                     "activePluginConfigIds": [
                         "{{configId}}"
                     ],
@@ -147,7 +293,42 @@
                                 "variable": "{{variables.[Domotz Alert Rule]}}"
                             }
                         },
-                        "sql": "SELECT STRFTIME(DATE_TRUNC('day', \"triggeredAt\"), '%Y-%m-%dT%H:%M:%SZ') AS \"day\", COALESCE(\"severity[Expanded].rawState\", 'No severity') AS \"severity\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\" FROM \"dataset\" GROUP BY ALL ORDER BY \"day\""
+                        "sql": "WITH a AS (SELECT *, CASE WHEN \"triggeredAt\" <= LAG(\"triggeredAt\") OVER (PARTITION BY \"alertRuleId\", COALESCE(\"deviceId\", \"collectorId\") ORDER BY \"triggeredAt\") + INTERVAL 1 HOUR THEN 1 ELSE 0 END AS \"repeat\", CASE WHEN \"durationSeconds\" <= 300 THEN 1 ELSE 0 END AS \"brief\" FROM \"dataset\"), g AS (SELECT COALESCE(\"device\", \"collector\") AS \"device\", \"collector\" AS \"site\", COUNT(*) AS \"alerts\", COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS \"share\", AVG(\"repeat\") * 100 AS \"repeatPct\", MEDIAN(\"durationSeconds\") AS \"typical\", COUNT(*) FILTER (WHERE \"status\" = 'error') * 100.0 / COUNT(*) AS \"openPct\" FROM a GROUP BY 1, 2) SELECT *, CASE WHEN \"alerts\" < 5 THEN 'Too few alerts to judge' WHEN \"openPct\" >= 50 THEN 'Check why alerts are not clearing' WHEN \"typical\" <= 300 THEN 'Add a delay to skip brief spikes' WHEN \"repeatPct\" >= 50 THEN 'Raise the threshold or fix the cause' ELSE 'No change suggested' END AS \"advice\" FROM g ORDER BY \"alerts\" DESC LIMIT 15",
+                        "metadata": [
+                            {
+                                "name": "alerts",
+                                "displayName": "Alerts",
+                                "shape": "number"
+                            },
+                            {
+                                "name": "share",
+                                "displayName": "Share of alerts",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "repeatPct",
+                                "displayName": "Repeats within an hour",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "typical",
+                                "displayName": "Typical duration",
+                                "shape": "seconds"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
                     },
                     "variables": [
                         "{{variables.[Domotz Alert Rule]}}"
@@ -155,33 +336,142 @@
                     "vizSpec": {
                         "version": "1.0",
                         "visualization": {
-                            "chartType": "bar",
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "device",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "site",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "alerts",
+                                        "title": "Alerts",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#6366f1"
+                                        }
+                                    },
+                                    {
+                                        "field": "share",
+                                        "title": "Share of alerts",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "repeatPct",
+                                        "title": "Repeats within an hour",
+                                        "renderer": {
+                                            "type": "number",
+                                            "thresholds": [
+                                                {
+                                                    "to": 25,
+                                                    "color": "#16a34a"
+                                                },
+                                                {
+                                                    "to": 50,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "typical",
+                                        "title": "Typical duration",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "advice",
+                                        "title": "Suggested action",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Check why alerts are not clearing": "#dc2626",
+                                                "Add a delay to skip brief spikes": "#6366f1",
+                                                "Raise the threshold or fix the cause": "#f97316"
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            "style": {
+                                "richTableWrapText": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "2ac4385a-8e56-41f9-bdc3-eb99fea89cab",
+                "x": 0,
+                "y": 8,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "When Alerts Trigger",
+                    "description": "Alerts by day of the week and hour of the day (UTC), to show patterns such as backups or alerts outside working hours",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[alerts]}}",
+                        "name": "alerts",
+                        "pluginConfigId": "{{configId}}",
+                        "dataSourceConfig": {
+                            "alertRule": {
+                                "scope": "{{scopes.[Domotz Alert Rules]}}",
+                                "workspace": "{{workspaceId}}",
+                                "variable": "{{variables.[Domotz Alert Rule]}}"
+                            }
+                        },
+                        "sql": "WITH g AS (SELECT d, h FROM RANGE(1, 8) t(d), RANGE(0, 24) u(h)), a AS (SELECT ISODOW(\"triggeredAt\") AS d, HOUR(\"triggeredAt\") AS h, COUNT(*) AS n FROM \"dataset\" GROUP BY 1, 2) SELECT LPAD(CAST(g.h AS VARCHAR), 2, '0') || ':00' AS \"hour\", ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][g.d] AS \"day\", CAST(COALESCE(a.n, 0) AS DOUBLE) AS \"alerts\" FROM g LEFT JOIN a ON a.d = g.d AND a.h = g.h ORDER BY g.d DESC, g.h"
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Alert Rule]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "heatmap",
                             "encoding": {
                                 "x": {
-                                    "field": "day",
-                                    "type": "temporal",
-                                    "title": "Day"
+                                    "field": "hour",
+                                    "type": "nominal"
                                 },
                                 "y": {
+                                    "field": "day",
+                                    "type": "nominal"
+                                },
+                                "color": {
                                     "field": "alerts",
                                     "type": "quantitative",
                                     "title": "Alerts"
-                                },
-                                "series": {
-                                    "field": "severity",
-                                    "type": "nominal"
                                 }
                             },
                             "style": {
-                                "cartesianStack": "on",
-                                "mappedColors": {
-                                    "Critical": "#dc2626",
-                                    "High": "#f97316",
-                                    "Warning": "#eab308",
-                                    "Info": "#3b82f6",
-                                    "No severity": "#9ca3af"
-                                },
-                                "legendPosition": "bottom"
+                                "colorScheme": "squaredUpBlue",
+                                "heatmapCellBorderWidth": 2,
+                                "heatmapCellBorderRadius": 2
                             }
                         }
                     }
@@ -189,10 +479,10 @@
             },
             {
                 "i": "97758184-d186-42c8-8ce1-a8c53fc973d3",
-                "x": 0,
-                "y": 6,
-                "w": 4,
-                "h": 5,
+                "x": 2,
+                "y": 8,
+                "w": 2,
+                "h": 4,
                 "moved": false,
                 "static": false,
                 "z": 0,
@@ -241,13 +531,6 @@
                                         }
                                     },
                                     {
-                                        "field": "severity",
-                                        "title": "Severity",
-                                        "renderer": {
-                                            "type": "status"
-                                        }
-                                    },
-                                    {
                                         "field": "status",
                                         "title": "Status",
                                         "renderer": {
@@ -257,13 +540,6 @@
                                     {
                                         "field": "device",
                                         "title": "Device",
-                                        "renderer": {
-                                            "type": "text"
-                                        }
-                                    },
-                                    {
-                                        "field": "collector",
-                                        "title": "Collector",
                                         "renderer": {
                                             "type": "text"
                                         }

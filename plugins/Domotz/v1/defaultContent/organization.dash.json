@@ -1,7 +1,7 @@
 {
     "name": "Organization",
     "schemaVersion": "1.5",
-    "timeframe": "last7days",
+    "timeframe": "last30days",
     "variables": [
         "{{variables.[Domotz Organization]}}"
     ],
@@ -14,8 +14,8 @@
                 "i": "fd90778e-1f07-4f53-887a-8e0d0d2cba8a",
                 "x": 0,
                 "y": 0,
-                "w": 2,
-                "h": 4,
+                "w": 1,
+                "h": 3,
                 "moved": false,
                 "static": false,
                 "z": 0,
@@ -57,7 +57,7 @@
                                 }
                             },
                             "style": {
-                                "statusGridColumnsPerRow": 2,
+                                "statusGridColumnsPerRow": 1,
                                 "statusGridMaxBlockHeight": 120,
                                 "statusGridSecondaryTemplate": "{{{{raw}}}}{{timezone}}{{{{/raw}}}}"
                             }
@@ -66,9 +66,295 @@
                 }
             },
             {
-                "i": "c1ac6453-a16d-4b9c-9bdc-7fc5a02ca1df",
-                "x": 2,
+                "i": "bd3c3649-f69b-4072-8f65-a80a8b2caca0",
+                "x": 1,
                 "y": 0,
+                "w": 3,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Service Summary",
+                    "description": "Average uptime across this organization's collectors, how many met a 99.9% target, and their total downtime and outages",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT AVG(u.\"uptime\") AS \"uptime\", CAST(COUNT(*) FILTER (WHERE u.\"targetStatus\" <> 'error') AS VARCHAR) || ' of ' || CAST(COUNT(*) AS VARCHAR) AS \"met\", SUM(u.\"downtimeSeconds\") AS \"downtime\", SUM(u.\"outages\") AS \"outages\" FROM \"uptime\" u JOIN \"collectors\" c ON c.\"id\" = u.\"collectorId\"",
+                            "tables": [
+                                {
+                                    "tableName": "uptime",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectorUptime]}}",
+                                            "name": "collectorUptime",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "target": 99.9
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "collectors",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectors]}}",
+                                            "name": "collectors",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "organization": {
+                                                    "scope": "{{scopes.[Domotz Organizations]}}",
+                                                    "workspace": "{{workspaceId}}",
+                                                    "variable": "{{variables.[Domotz Organization]}}"
+                                                }
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "uptime",
+                                "displayName": "Average uptime",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "downtime",
+                                "displayName": "Downtime",
+                                "shape": "seconds"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Organization]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "uptime",
+                                        "type": "quantitative",
+                                        "title": "Average uptime"
+                                    },
+                                    {
+                                        "field": "met",
+                                        "type": "nominal",
+                                        "title": "Met 99.9% target"
+                                    },
+                                    {
+                                        "field": "downtime",
+                                        "type": "quantitative",
+                                        "title": "Downtime"
+                                    },
+                                    {
+                                        "field": "outages",
+                                        "type": "quantitative",
+                                        "title": "Outages"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "940df4c8-b48e-4d91-9114-69fe10cce659",
+                "x": 0,
+                "y": 3,
+                "w": 4,
+                "h": 3,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Uptime Against Target",
+                    "description": "Uptime of each collector in this organization against a 99.9% target, worst first",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT u.\"collector\" AS \"site\", CASE WHEN c.\"status\" = 'success' THEN 'Online' ELSE 'Offline' END AS \"status\", u.\"uptime\" AS \"uptime\", u.\"targetStatus[Expanded].rawState\" AS \"target\", u.\"downtimeSeconds\" AS \"downtime\", u.\"allowedDowntimeSeconds\" AS \"allowed\", u.\"outages\" AS \"outages\" FROM \"uptime\" u JOIN \"collectors\" c ON c.\"id\" = u.\"collectorId\" ORDER BY u.\"uptime\"",
+                            "tables": [
+                                {
+                                    "tableName": "uptime",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectorUptime]}}",
+                                            "name": "collectorUptime",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "target": 99.9
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "collectors",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectors]}}",
+                                            "name": "collectors",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "organization": {
+                                                    "scope": "{{scopes.[Domotz Organizations]}}",
+                                                    "workspace": "{{workspaceId}}",
+                                                    "variable": "{{variables.[Domotz Organization]}}"
+                                                }
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "uptime",
+                                "displayName": "Uptime",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "downtime",
+                                "displayName": "Downtime",
+                                "shape": "seconds"
+                            },
+                            {
+                                "name": "allowed",
+                                "displayName": "Allowed downtime",
+                                "shape": "seconds"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Organization]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "site",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Now",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Online": "#16a34a",
+                                                "Offline": "#dc2626"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "field": "uptime",
+                                        "title": "Uptime",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 95,
+                                                    "color": "#ef4444"
+                                                },
+                                                {
+                                                    "to": 99.9,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#22c55e"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "target",
+                                        "title": "99.9% target",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Met": "#16a34a",
+                                                "At risk": "#f59e0b",
+                                                "Missed": "#dc2626"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "field": "downtime",
+                                        "title": "Downtime",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "allowed",
+                                        "title": "Allowed downtime",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "outages",
+                                        "title": "Outages",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "f45ec0b9-a545-454c-890c-dd8849a1e3db",
+                "x": 0,
+                "y": 6,
                 "w": 2,
                 "h": 4,
                 "moved": false,
@@ -76,48 +362,219 @@
                 "z": 0,
                 "config": {
                     "_type": "tile/data-stream",
-                    "title": "Collector Map",
-                    "description": "Where each collector is, coloured by its current status",
-                    "activePluginConfigIds": [
-                        "{{configId}}"
-                    ],
+                    "title": "Alert Response",
+                    "description": "Alerts for this organization by severity, with how many were resolved and how long that took",
                     "dataStream": {
-                        "id": "{{dataStreams.[collectors]}}",
-                        "name": "collectors",
-                        "pluginConfigId": "{{configId}}",
+                        "id": "datastream-sql",
                         "dataSourceConfig": {
-                            "organization": {
-                                "scope": "{{scopes.[Domotz Organizations]}}",
-                                "workspace": "{{workspaceId}}",
-                                "variable": "{{variables.[Domotz Organization]}}"
+                            "version": "2.0",
+                            "sql": "SELECT COALESCE(a.\"severity[Expanded].rawState\", 'No severity') AS \"severity\", COUNT(*) AS \"alerts\", COUNT(*) FILTER (WHERE a.\"status\" = 'success') * 100.0 / COUNT(*) AS \"resolved\", MEDIAN(a.\"durationSeconds\") AS \"typical\" FROM \"alerts\" a JOIN \"collectors\" c ON c.\"id\" = a.\"collectorId\" GROUP BY 1 ORDER BY MIN(CASE a.\"severity[Expanded].rawState\" WHEN 'Critical' THEN 1 WHEN 'High' THEN 2 WHEN 'Warning' THEN 3 WHEN 'Info' THEN 4 ELSE 5 END)",
+                            "tables": [
+                                {
+                                    "tableName": "alerts",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[alerts]}}",
+                                            "name": "alerts",
+                                            "pluginConfigId": "{{configId}}"
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "collectors",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectors]}}",
+                                            "name": "collectors",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "organization": {
+                                                    "scope": "{{scopes.[Domotz Organizations]}}",
+                                                    "workspace": "{{workspaceId}}",
+                                                    "variable": "{{variables.[Domotz Organization]}}"
+                                                }
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "resolved",
+                                "displayName": "Resolved",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "typical",
+                                "displayName": "Typical time to resolve",
+                                "shape": "seconds"
+                            },
+                            {
+                                "pattern": ".*"
                             }
+                        ]
+                    },
+                    "variables": [
+                        "{{variables.[Domotz Organization]}}"
+                    ],
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "severity",
+                                        "title": "Severity",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Critical": "#dc2626",
+                                                "High": "#f97316",
+                                                "Warning": "#eab308",
+                                                "Info": "#3b82f6",
+                                                "No severity": "#9ca3af"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "field": "alerts",
+                                        "title": "Triggered",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "resolved",
+                                        "title": "Resolved",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "color": "#16a34a"
+                                        }
+                                    },
+                                    {
+                                        "field": "typical",
+                                        "title": "Typical time to resolve",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "87286e32-ec3d-4104-9b93-a51b3f86ca36",
+                "x": 2,
+                "y": 6,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Most Common Issues",
+                    "description": "The alert rules that triggered most for this organization",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT a.\"alertRule\" AS \"rule\", CAST(COUNT(*) AS DOUBLE) AS \"alerts\", COUNT(DISTINCT a.\"deviceId\") AS \"devices\", MAX(a.\"triggeredAt\") AS \"last\" FROM \"alerts\" a JOIN \"collectors\" c ON c.\"id\" = a.\"collectorId\" GROUP BY 1 ORDER BY 2 DESC LIMIT 10",
+                            "tables": [
+                                {
+                                    "tableName": "alerts",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[alerts]}}",
+                                            "name": "alerts",
+                                            "pluginConfigId": "{{configId}}"
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "collectors",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectors]}}",
+                                            "name": "collectors",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "organization": {
+                                                    "scope": "{{scopes.[Domotz Organizations]}}",
+                                                    "workspace": "{{workspaceId}}",
+                                                    "variable": "{{variables.[Domotz Organization]}}"
+                                                }
+                                            }
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
                         }
                     },
                     "variables": [
                         "{{variables.[Domotz Organization]}}"
                     ],
-                    "timeframe": "none",
                     "vizSpec": {
                         "version": "1.0",
                         "visualization": {
-                            "chartType": "geoMap",
+                            "chartType": "richTable",
                             "encoding": {
-                                "latitude": {
-                                    "field": "latitude",
-                                    "type": "quantitative"
-                                },
-                                "longitude": {
-                                    "field": "longitude",
-                                    "type": "quantitative"
-                                },
-                                "label": {
-                                    "field": "name",
-                                    "type": "nominal"
-                                },
-                                "status": {
-                                    "field": "status",
-                                    "type": "nominal"
-                                }
+                                "columns": [
+                                    {
+                                        "field": "rule",
+                                        "title": "Alert rule",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "alerts",
+                                        "title": "Alerts",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#6366f1"
+                                        }
+                                    },
+                                    {
+                                        "field": "devices",
+                                        "title": "Devices affected",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "last",
+                                        "title": "Last triggered",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    }
+                                ]
                             }
                         }
                     }
@@ -126,9 +583,9 @@
             {
                 "i": "2baa5b46-ae84-49cc-a115-6c3a2176dfe1",
                 "x": 0,
-                "y": 4,
+                "y": 10,
                 "w": 4,
-                "h": 4,
+                "h": 3,
                 "moved": false,
                 "static": false,
                 "z": 0,

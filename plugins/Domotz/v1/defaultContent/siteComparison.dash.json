@@ -1,0 +1,686 @@
+{
+    "name": "Site Comparison",
+    "schemaVersion": "1.5",
+    "timeframe": "last30days",
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "42372a27-205a-4cb3-9955-b21335fd691a",
+                "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Site Scorecard",
+                    "description": "Every collector side by side, lowest uptime first. Devices offline is unknown while a collector is offline, because Domotz keeps the last status it saw",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "WITH v AS (SELECT \"collectorId\", COUNT(*) AS n, COUNT(*) FILTER (WHERE \"status\" = 'error') AS off, SUM(\"openAlerts\") AS o, SUM(\"alertsLast30Days\") AS m FROM \"coverage\" GROUP BY 1) SELECT u.\"collector\" AS \"site\", c.\"organizationName\" AS \"organization\", CASE WHEN c.\"status\" = 'success' THEN 'Online' ELSE 'Offline' END AS \"status\", u.\"uptime\" AS \"uptime\", u.\"targetStatus[Expanded].rawState\" AS \"target\", u.\"downtimeSeconds\" AS \"downtime\", u.\"outages\" AS \"outages\", CASE WHEN c.\"status\" = 'success' THEN CAST(v.off AS VARCHAR) || ' of ' || CAST(v.n AS VARCHAR) ELSE 'Unknown' END AS \"offline\", v.o AS \"open\", CAST(v.m AS DOUBLE) / NULLIF(v.n, 0) AS \"perDevice\" FROM \"uptime\" u LEFT JOIN \"collectors\" c ON c.\"id\" = u.\"collectorId\" LEFT JOIN v ON v.\"collectorId\" = u.\"collectorId\" ORDER BY u.\"uptime\"",
+                            "tables": [
+                                {
+                                    "tableName": "uptime",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectorUptime]}}",
+                                            "name": "collectorUptime",
+                                            "pluginConfigId": "{{configId}}",
+                                            "dataSourceConfig": {
+                                                "target": 99.9
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "tableName": "collectors",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectors]}}",
+                                            "name": "collectors",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "coverage",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[monitoringCoverage]}}",
+                                            "name": "monitoringCoverage",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "scope": {
+                                            "scope": "{{scopes.[Domotz Collectors]}}",
+                                            "workspace": "{{workspaceId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        "metadata": [
+                            {
+                                "name": "uptime",
+                                "displayName": "Uptime",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 2
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "downtime",
+                                "displayName": "Downtime",
+                                "shape": "seconds"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "site",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "organization",
+                                        "title": "Organization",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Now",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Online": "#16a34a",
+                                                "Offline": "#dc2626"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "field": "uptime",
+                                        "title": "Uptime",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 95,
+                                                    "color": "#ef4444"
+                                                },
+                                                {
+                                                    "to": 99.9,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#22c55e"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "target",
+                                        "title": "99.9% target",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Met": "#16a34a",
+                                                "At risk": "#f59e0b",
+                                                "Missed": "#dc2626"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "field": "downtime",
+                                        "title": "Downtime",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "outages",
+                                        "title": "Outages",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "offline",
+                                        "title": "Devices offline",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "open",
+                                        "title": "Open alerts",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "perDevice",
+                                        "title": "Alerts per device",
+                                        "renderer": {
+                                            "type": "number",
+                                            "decimals": 1
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "778027fc-3c27-46e3-83fa-a6ed13efda35",
+                "x": 0,
+                "y": 4,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Internet Speed Consistency",
+                    "description": "Typical speed against the slowest 10% of speed tests. A low consistency means the connection is often much slower than usual",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[internetSpeed]}}",
+                        "name": "internetSpeed",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"collectorName\" AS \"site\", MEDIAN(\"download\") AS \"download\", QUANTILE_CONT(\"download\", 0.1) AS \"slowDownload\", QUANTILE_CONT(\"download\", 0.1) * 100 / NULLIF(MEDIAN(\"download\"), 0) AS \"consistency\", MEDIAN(\"upload\") AS \"upload\", QUANTILE_CONT(\"upload\", 0.1) AS \"slowUpload\", COUNT(*) AS \"tests\" FROM \"dataset\" GROUP BY 1 ORDER BY \"consistency\"",
+                        "metadata": [
+                            {
+                                "name": "download",
+                                "displayName": "Typical download",
+                                "shape": "bitspersecondmetric"
+                            },
+                            {
+                                "name": "slowDownload",
+                                "displayName": "Slowest 10% of downloads",
+                                "shape": "bitspersecondmetric"
+                            },
+                            {
+                                "name": "consistency",
+                                "displayName": "Download consistency",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "upload",
+                                "displayName": "Typical upload",
+                                "shape": "bitspersecondmetric"
+                            },
+                            {
+                                "name": "slowUpload",
+                                "displayName": "Slowest 10% of uploads",
+                                "shape": "bitspersecondmetric"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "site",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "download",
+                                        "title": "Typical download",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "slowDownload",
+                                        "title": "Slowest 10%",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "consistency",
+                                        "title": "Consistency",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "max": 100,
+                                            "thresholds": [
+                                                {
+                                                    "to": 50,
+                                                    "color": "#ef4444"
+                                                },
+                                                {
+                                                    "to": 80,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 9999,
+                                                    "color": "#16a34a"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "upload",
+                                        "title": "Typical upload",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "6912f6be-cc1f-499f-a0e0-7c9df8e3dce0",
+                "x": 2,
+                "y": 4,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Download Speed by Site",
+                    "description": "Average download speed each day",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[internetSpeed]}}",
+                        "name": "internetSpeed",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT STRFTIME(DATE_TRUNC('day', \"timestamp\"), '%Y-%m-%dT%H:%M:%SZ') AS \"day\", \"collectorName\" AS \"site\", AVG(\"download\") AS \"download\" FROM \"dataset\" GROUP BY ALL ORDER BY \"day\"",
+                        "metadata": [
+                            {
+                                "name": "download",
+                                "displayName": "Download",
+                                "shape": "bitspersecondmetric"
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "line",
+                            "encoding": {
+                                "x": {
+                                    "field": "day",
+                                    "type": "temporal",
+                                    "title": "Day"
+                                },
+                                "y": {
+                                    "field": "download",
+                                    "type": "quantitative",
+                                    "title": "Download"
+                                },
+                                "series": {
+                                    "field": "site",
+                                    "type": "nominal"
+                                }
+                            },
+                            "style": {
+                                "legendPosition": "bottom"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "ad434ac2-8c8b-40ad-bad7-39482a6b6ed9",
+                "x": 0,
+                "y": 8,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Connection Quality",
+                    "description": "Latest latency, jitter and packet loss of each site's internet connection, idle and while busy with a speed test",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[collectorMetrics]}}",
+                        "name": "collectorMetrics",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"collectorName\" AS \"site\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'unloaded_latency') AS \"latency\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'loaded_latency_download') AS \"busyLatency\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'unloaded_jitter') AS \"jitter\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'unloaded_packet_loss') AS \"loss\", MAX(\"numericValue\") FILTER (WHERE \"metric\" = 'loaded_packet_loss') AS \"busyLoss\" FROM \"dataset\" GROUP BY 1 ORDER BY \"busyLoss\" DESC NULLS LAST",
+                        "metadata": [
+                            {
+                                "name": "latency",
+                                "displayName": "Latency",
+                                "shape": [
+                                    "milliseconds",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "busyLatency",
+                                "displayName": "Latency when busy",
+                                "shape": [
+                                    "milliseconds",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "jitter",
+                                "displayName": "Jitter",
+                                "shape": [
+                                    "milliseconds",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "loss",
+                                "displayName": "Packet loss",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "busyLoss",
+                                "displayName": "Packet loss when busy",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "site",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "latency",
+                                        "title": "Latency",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "busyLatency",
+                                        "title": "Latency when busy",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "jitter",
+                                        "title": "Jitter",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "loss",
+                                        "title": "Packet loss",
+                                        "renderer": {
+                                            "type": "number",
+                                            "thresholds": [
+                                                {
+                                                    "to": 1,
+                                                    "color": "#16a34a"
+                                                },
+                                                {
+                                                    "to": 5,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "field": "busyLoss",
+                                        "title": "Packet loss when busy",
+                                        "renderer": {
+                                            "type": "number",
+                                            "thresholds": [
+                                                {
+                                                    "to": 1,
+                                                    "color": "#16a34a"
+                                                },
+                                                {
+                                                    "to": 5,
+                                                    "color": "#f59e0b"
+                                                },
+                                                {
+                                                    "to": 100,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "063d3895-3f50-4f6c-9e2d-c8832c403c7a",
+                "x": 2,
+                "y": 8,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Slower Than Usual",
+                    "description": "Devices whose response time in the last 24 hours is at least 50% above their weekly average and over 5 ms",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[deviceResponseTimes]}}",
+                        "name": "deviceResponseTimes",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"device\", \"collectorName\" AS \"site\", \"latest_median\" AS \"latest\", \"avg_median\" AS \"usual\", (\"latest_median\" / \"avg_median\" - 1) * 100 AS \"change\", \"packetLoss\" AS \"loss\" FROM \"dataset\" WHERE \"avg_median\" > 0 AND \"latest_median\" > 5 AND \"latest_median\" >= \"avg_median\" * 1.5 AND \"timestamp\" > NOW() - INTERVAL 1 DAY ORDER BY \"change\" DESC LIMIT 20",
+                        "metadata": [
+                            {
+                                "name": "latest",
+                                "displayName": "Latest",
+                                "shape": [
+                                    "milliseconds",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "usual",
+                                "displayName": "Weekly average",
+                                "shape": [
+                                    "milliseconds",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "change",
+                                "displayName": "Slower by",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 0
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "loss",
+                                "displayName": "Packet loss",
+                                "shape": [
+                                    "percent",
+                                    {
+                                        "decimalPlaces": 1
+                                    }
+                                ]
+                            },
+                            {
+                                "pattern": ".*"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "device",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "site",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "latest",
+                                        "title": "Latest",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "usual",
+                                        "title": "Weekly average",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "change",
+                                        "title": "Slower by",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#f97316"
+                                        }
+                                    },
+                                    {
+                                        "field": "loss",
+                                        "title": "Packet loss",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

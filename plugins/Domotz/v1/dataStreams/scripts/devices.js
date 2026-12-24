@@ -1,5 +1,19 @@
 const collector = context.objects?.[0];
 
+// Network links are not part of the device list. "from" is the switch or router, "to" the device behind it.
+const connectedTo = {};
+const connectedDevices = {};
+try {
+    const response = await fetch(new URL("network-topology", url).href, { headers });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    for (const { from, to } of (await response.json()).edges || []) {
+        (connectedTo[to] ??= new Set()).add(String(from));
+        (connectedDevices[from] ??= new Set()).add(to);
+    }
+} catch (e) {
+    api.report.warning(`Could not read the network topology: ${e.message}`);
+}
+
 // Domotz returns SNMP community strings in "details", so only named fields are copied.
 result = [].concat(data || []).map((d) => ({
     id: String(d.id),
@@ -25,4 +39,6 @@ result = [].concat(data || []).map((d) => ({
     openUdpPorts: d.open_ports?.udp || [],
     tags: (d.tags || []).map((t) => t.name),
     firstSeen: d.first_seen_on ?? null,
+    connectedToIds: [...(connectedTo[d.id] || [])],
+    connectedDevices: connectedDevices[d.id]?.size || 0,
 }));

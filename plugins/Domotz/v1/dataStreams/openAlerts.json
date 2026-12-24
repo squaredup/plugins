@@ -1,0 +1,260 @@
+{
+    "name": "openAlerts",
+    "displayName": "Open Alerts",
+    "description": "Alerts triggered in the last 365 days that are still open, however long ago they started",
+    "tags": [
+        "Alerts"
+    ],
+    "baseDataSourceName": "httpRequestUnscoped",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "alert",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{ new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString() }}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date().toISOString() }}"
+            },
+            {
+                "key": "status",
+                "value": "Open"
+            },
+            {
+                "key": "severity",
+                "value": "{{severity || null}}"
+            },
+            {
+                "key": "collector_id",
+                "value": "{{ (typeof collector !== 'undefined' && collector && collector.length === 1) ? [].concat(collector[0].rawId)[0] : null }}"
+            },
+            {
+                "key": "device_id",
+                "value": "{{ (typeof device !== 'undefined' && device && device.length === 1) ? [].concat(device[0].rawId)[0] : null }}"
+            },
+            {
+                "key": "alert_rule_id",
+                "value": "{{ (typeof alertRule !== 'undefined' && alertRule && alertRule.length === 1) ? [].concat(alertRule[0].rawId)[0] : null }}"
+            }
+        ],
+        "paging": {
+            "mode": "offset",
+            "pageSize": {
+                "realm": "queryArg",
+                "path": "page_size",
+                "value": "100"
+            },
+            "offset": {
+                "mode": "page",
+                "rowCountIn": {
+                    "realm": "payloadArraySize",
+                    "path": "alerts"
+                },
+                "base": 0
+            },
+            "out": {
+                "realm": "queryArg",
+                "path": "page_number"
+            }
+        },
+        "postRequestScript": "openAlerts.js"
+    },
+    "matches": "none",
+    "ui": [
+        {
+            "type": "objects",
+            "name": "collector",
+            "label": "Collector(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Collector"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "device",
+            "label": "Device(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Device"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "objects",
+            "name": "alertRule",
+            "label": "Alert rule(s) (optional)",
+            "matches": {
+                "sourceType": {
+                    "type": "oneOf",
+                    "values": [
+                        "Alert Rule"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "choiceChips",
+            "name": "severity",
+            "label": "Severity",
+            "options": [
+                {
+                    "value": "Critical",
+                    "label": "Critical"
+                },
+                {
+                    "value": "High",
+                    "label": "High"
+                },
+                {
+                    "value": "Warning",
+                    "label": "Warning"
+                },
+                {
+                    "value": "Info",
+                    "label": "Info"
+                }
+            ]
+        }
+    ],
+    "metadata": [
+        {
+            "name": "triggeredAt",
+            "displayName": "Triggered",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "alertRule",
+            "displayName": "Alert rule",
+            "shape": "string",
+            "sourceId": "alertRuleId",
+            "sourceType": "Alert Rule",
+            "drilldown": {
+                "pluginDashboardPath": "alert-rule"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['alertRuleId'] === 'string' ? 'Alert Rule ' + $['alertRuleId'] : null) }}",
+            "role": "label"
+        },
+        {
+            "name": "severity",
+            "displayName": "Severity",
+            "shape": [
+                "state",
+                {
+                    "map": {
+                        "error": [
+                            "Critical",
+                            "High"
+                        ],
+                        "warning": [
+                            "Warning"
+                        ],
+                        "unknown": [
+                            "Info"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "daysOpen",
+            "displayName": "Days open",
+            "shape": [
+                "number",
+                {
+                    "decimalPlaces": 1
+                }
+            ],
+            "role": "value"
+        },
+        {
+            "name": "device",
+            "displayName": "Device",
+            "shape": "string",
+            "sourceId": "deviceId",
+            "sourceType": "Device",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['deviceId'] === 'string' ? 'Device ' + $['deviceId'] : null) }}"
+        },
+        {
+            "name": "collector",
+            "displayName": "Collector",
+            "shape": "string",
+            "sourceId": "collectorId",
+            "sourceType": "Collector",
+            "drilldown": {
+                "pluginDashboardPath": "collector"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['collectorId'] === 'string' ? 'Collector ' + $['collectorId'] : null) }}"
+        },
+        {
+            "name": "condition",
+            "displayName": "Condition",
+            "shape": "string"
+        },
+        {
+            "name": "triggerValue",
+            "displayName": "Trigger value",
+            "shape": [
+                "array",
+                {
+                    "itemShape": "string"
+                }
+            ]
+        },
+        {
+            "name": "id",
+            "displayName": "Alert ID",
+            "shape": "string",
+            "role": "id",
+            "visible": false
+        },
+        {
+            "name": "collectorId",
+            "displayName": "Collector ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "alertRuleId",
+            "displayName": "Alert rule ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": false,
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "triggeredAt",
+                    "asc"
+                ]
+            ]
+        }
+    }
+}

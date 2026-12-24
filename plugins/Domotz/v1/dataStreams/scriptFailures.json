@@ -1,0 +1,127 @@
+{
+    "name": "scriptFailures",
+    "displayName": "Script Failures",
+    "description": "Custom integration scripts that failed on a collector (latest 1,000)",
+    "tags": [
+        "Events"
+    ],
+    "baseDataSourceName": "httpRequestScopedSingle",
+    "config": {
+        "httpMethod": "get",
+        "endpointPath": "custom-driver/agent/{{object.rawId}}/execution-log",
+        "getArgs": [
+            {
+                "key": "from",
+                "value": "{{timeframe.start}}"
+            },
+            {
+                "key": "to",
+                "value": "{{ new Date(Math.min(Date.parse(timeframe.end), Date.now())).toISOString() }}"
+            },
+            {
+                "key": "outcome",
+                "value": "failure"
+            },
+            {
+                "key": "limit",
+                "value": "1000"
+            }
+        ],
+        "paging": {
+            "mode": "none"
+        },
+        "postRequestScript": "scriptFailures.js"
+    },
+    "matches": {
+        "sourceType": {
+            "type": "oneOf",
+            "values": [
+                "Collector"
+            ]
+        }
+    },
+    "metadata": [
+        {
+            "name": "timestamp",
+            "displayName": "Time",
+            "shape": "date",
+            "role": "timestamp"
+        },
+        {
+            "name": "script",
+            "displayName": "Script",
+            "shape": "string",
+            "role": "label"
+        },
+        {
+            "name": "device",
+            "displayName": "Device",
+            "shape": "string",
+            "sourceId": "deviceId",
+            "sourceType": "Device",
+            "drilldown": {
+                "pluginDashboardPath": "device"
+            },
+            "objectPropertyPath": "name",
+            "computed": true,
+            "valueExpression": "{{ object?.name ?? (typeof $['deviceId'] === 'string' ? 'Device ' + $['deviceId'] : null) }}"
+        },
+        {
+            "name": "errorType",
+            "displayName": "Error",
+            "shape": "string",
+            "formatExpression": "{{ $['errorType'] ? $['errorType'].charAt(0) + $['errorType'].slice(1).toLowerCase().replace(/_/g, ' ') : '' }}"
+        },
+        {
+            "name": "errorMessage",
+            "displayName": "Message",
+            "shape": "string"
+        },
+        {
+            "name": "elapsed",
+            "displayName": "Run time",
+            "shape": "milliseconds"
+        },
+        {
+            "name": "collectorName",
+            "displayName": "Collector",
+            "shape": "string",
+            "sourceId": "collectorId",
+            "sourceType": "Collector",
+            "drilldown": {
+                "pluginDashboardPath": "collector"
+            }
+        },
+        {
+            "name": "collectorId",
+            "displayName": "Collector ID",
+            "shape": "string",
+            "visible": false
+        },
+        {
+            "name": "deviceId",
+            "displayName": "Device ID",
+            "shape": "string",
+            "visible": false
+        }
+    ],
+    "timeframes": [
+        "last1hour",
+        "last12hours",
+        "last24hours",
+        "last7days",
+        "last30days",
+        "thisMonth",
+        "lastMonth"
+    ],
+    "defaultShaping": {
+        "sort": {
+            "by": [
+                [
+                    "timestamp",
+                    "desc"
+                ]
+            ]
+        }
+    }
+}

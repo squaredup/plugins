@@ -1,0 +1,813 @@
+{
+    "name": "Monitoring Gaps",
+    "schemaVersion": "1.5",
+    "timeframe": "last30days",
+    "dashboard": {
+        "_type": "layout/grid",
+        "columns": 4,
+        "version": 1,
+        "contents": [
+            {
+                "i": "5325e41e-0fef-4a62-862d-3145564ce779",
+                "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 2,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Monitoring Gaps",
+                    "description": "Problems that no alert is telling you about: Vital devices offline with no open alert, devices offline for over 30 days, Vital devices with no alerts in a year, and devices Domotz cannot log in to",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[monitoringCoverage]}}",
+                        "name": "monitoringCoverage",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT COUNT(*) FILTER (WHERE \"importance\" = 'Vital' AND \"status\" = 'error' AND \"openAlerts\" = 0) AS \"silent\", COUNT(*) FILTER (WHERE \"status\" = 'error' AND \"lastStatusChange\" < NOW() - INTERVAL 30 DAY) AS \"longOffline\", COUNT(*) FILTER (WHERE \"importance\" = 'Vital' AND \"alertsLast365Days\" = 0) AS \"never\", COUNT(*) FILTER (WHERE \"loginProblem\" IS NOT NULL AND \"loginProblem\" <> '') AS \"login\" FROM \"dataset\""
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "scalar",
+                            "encoding": {
+                                "values": [
+                                    {
+                                        "field": "silent",
+                                        "type": "quantitative",
+                                        "title": "Vital, offline, no alert"
+                                    },
+                                    {
+                                        "field": "longOffline",
+                                        "type": "quantitative",
+                                        "title": "Offline over 30 days"
+                                    },
+                                    {
+                                        "field": "never",
+                                        "type": "quantitative",
+                                        "title": "Vital, no alerts in a year"
+                                    },
+                                    {
+                                        "field": "login",
+                                        "type": "quantitative",
+                                        "title": "Login problems"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "c9f90149-27f2-4c22-99ec-82fef88cb0d5",
+                "x": 0,
+                "y": 2,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Vital Devices Offline With No Alert",
+                    "description": "Devices marked Vital that are offline, with no open alert to say so",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[monitoringCoverage]}}",
+                        "name": "monitoringCoverage",
+                        "pluginConfigId": "{{configId}}",
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "importance",
+                                    "operation": "equals",
+                                    "value": "Vital"
+                                },
+                                {
+                                    "column": "status",
+                                    "operation": "equals",
+                                    "value": "error"
+                                },
+                                {
+                                    "column": "openAlerts",
+                                    "operation": "equals",
+                                    "value": "0"
+                                }
+                            ]
+                        },
+                        "sort": {
+                            "by": [
+                                [
+                                    "lastStatusChange",
+                                    "desc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "collectorName",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "lastStatusChange",
+                                        "title": "Offline since",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "type",
+                                        "title": "Type",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "f93e83b4-abe6-4aa0-bb1c-c1b3a6e1ef04",
+                "x": 2,
+                "y": 2,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Sites Domotz Cannot See",
+                    "description": "Collectors that are offline. Their devices keep the last status Domotz saw, so \"online\" devices may be down",
+                    "dataStream": {
+                        "id": "datastream-sql",
+                        "dataSourceConfig": {
+                            "version": "2.0",
+                            "sql": "SELECT c.\"name\" AS \"site\", c.\"lastStatusChange\" AS \"since\", COUNT(v.\"id\") AS \"devices\", COUNT(v.\"id\") FILTER (WHERE v.\"status\" = 'success') AS \"claimed\" FROM \"collectors\" c LEFT JOIN \"coverage\" v ON v.\"collectorId\" = c.\"id\" WHERE c.\"status\" = 'error' GROUP BY 1, 2 ORDER BY 2",
+                            "tables": [
+                                {
+                                    "tableName": "collectors",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[collectors]}}",
+                                            "name": "collectors",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                },
+                                {
+                                    "tableName": "coverage",
+                                    "config": {
+                                        "activePluginConfigIds": [
+                                            "{{configId}}"
+                                        ],
+                                        "dataStream": {
+                                            "id": "{{dataStreams.[monitoringCoverage]}}",
+                                            "name": "monitoringCoverage",
+                                            "pluginConfigId": "{{configId}}"
+                                        },
+                                        "scope": {
+                                            "scope": "{{scopes.[Domotz Collectors]}}",
+                                            "workspace": "{{workspaceId}}"
+                                        },
+                                        "timeframe": "none"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "site",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "since",
+                                        "title": "Offline since",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "devices",
+                                        "title": "Devices",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "claimed",
+                                        "title": "Still shown as online",
+                                        "renderer": {
+                                            "type": "number",
+                                            "thresholds": [
+                                                {
+                                                    "to": 0,
+                                                    "color": "#6b7280"
+                                                },
+                                                {
+                                                    "to": 99999,
+                                                    "color": "#ef4444"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "5a6214d8-c383-483b-a484-42a723f550b2",
+                "x": 0,
+                "y": 6,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Devices Offline Over 30 Days",
+                    "description": "Devices that are probably retired. Remove them from Domotz, or find out why nobody noticed",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[monitoringCoverage]}}",
+                        "name": "monitoringCoverage",
+                        "pluginConfigId": "{{configId}}",
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "status",
+                                    "operation": "equals",
+                                    "value": "error"
+                                },
+                                {
+                                    "column": "lastStatusChange",
+                                    "operation": "datemorethan",
+                                    "value": "30",
+                                    "unit": "days",
+                                    "tenseUnit": "before"
+                                }
+                            ]
+                        },
+                        "sort": {
+                            "by": [
+                                [
+                                    "lastStatusChange",
+                                    "asc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "collectorName",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "lastStatusChange",
+                                        "title": "Offline since",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "openAlerts",
+                                        "title": "Open alerts",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "importance",
+                                        "title": "Importance",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Vital": "#6366f1"
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "b0eb6325-2f00-41a1-b485-7599bc7f469d",
+                "x": 2,
+                "y": 6,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Vital Devices That Never Alert",
+                    "description": "Devices marked Vital with no alerts in the last 365 days. Check that an alert rule covers them",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[monitoringCoverage]}}",
+                        "name": "monitoringCoverage",
+                        "pluginConfigId": "{{configId}}",
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "importance",
+                                    "operation": "equals",
+                                    "value": "Vital"
+                                },
+                                {
+                                    "column": "alertsLast365Days",
+                                    "operation": "equals",
+                                    "value": "0"
+                                }
+                            ]
+                        },
+                        "sort": {
+                            "by": [
+                                [
+                                    "name",
+                                    "asc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "collectorName",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    },
+                                    {
+                                        "field": "type",
+                                        "title": "Type",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "080a87c2-accc-495e-b2c9-6558146fb3aa",
+                "x": 0,
+                "y": 10,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Critical Connection Points",
+                    "description": "Switches and routers that at least 3 other devices connect through. Mark them as Vital in Domotz so an outage stands out",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[devices]}}",
+                        "name": "devices",
+                        "pluginConfigId": "{{configId}}",
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "connectedDevices",
+                                    "operation": "greaterthan",
+                                    "value": "2"
+                                }
+                            ]
+                        },
+                        "sort": {
+                            "by": [
+                                [
+                                    "connectedDevices",
+                                    "desc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "connectedDevices",
+                                        "title": "Connected devices",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#6366f1"
+                                        }
+                                    },
+                                    {
+                                        "field": "status",
+                                        "title": "Status",
+                                        "renderer": {
+                                            "type": "status"
+                                        }
+                                    },
+                                    {
+                                        "field": "importance",
+                                        "title": "Importance",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "VITAL": "#16a34a",
+                                                "FLOATING": "#f59e0b"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "field": "collectorName",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "56fcfb91-181e-4a73-97cb-6bf81a2e685b",
+                "x": 2,
+                "y": 10,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Login Problems",
+                    "description": "Devices that Domotz cannot log in to, so it collects fewer metrics from them",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[monitoringCoverage]}}",
+                        "name": "monitoringCoverage",
+                        "pluginConfigId": "{{configId}}",
+                        "filter": {
+                            "multiOperation": "and",
+                            "filters": [
+                                {
+                                    "column": "loginProblem",
+                                    "operation": "notempty"
+                                }
+                            ]
+                        },
+                        "sort": {
+                            "by": [
+                                [
+                                    "loginProblem",
+                                    "desc"
+                                ],
+                                [
+                                    "name",
+                                    "asc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "collectorName",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "loginProblem",
+                                        "title": "Problem",
+                                        "renderer": {
+                                            "type": "badge",
+                                            "colors": {
+                                                "Wrong credentials": "#ef4444",
+                                                "SNMP not authenticated": "#f59e0b"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "field": "type",
+                                        "title": "Type",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "a1ebe0ee-9cd7-4af7-a77f-e63b400ca77d",
+                "x": 0,
+                "y": 14,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Failing Scripts",
+                    "description": "Custom integration scripts that failed in the selected timeframe. A failing script stops collecting its metrics, so alerts on them stop too",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[scriptFailures]}}",
+                        "name": "scriptFailures",
+                        "pluginConfigId": "{{configId}}",
+                        "sql": "SELECT \"script\", CAST(COUNT(*) AS DOUBLE) AS \"failures\", COUNT(DISTINCT \"deviceId\") AS \"devices\", MODE(\"errorMessage\") AS \"error\", MAX(\"timestamp\") AS \"last\" FROM \"dataset\" GROUP BY 1 ORDER BY 2 DESC LIMIT 20"
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "script",
+                                        "title": "Script",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "failures",
+                                        "title": "Failures",
+                                        "renderer": {
+                                            "type": "bar",
+                                            "color": "#ef4444"
+                                        }
+                                    },
+                                    {
+                                        "field": "devices",
+                                        "title": "Devices",
+                                        "renderer": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    {
+                                        "field": "error",
+                                        "title": "Most common error",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "last",
+                                        "title": "Last failure",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "i": "89ee97ce-b273-47d4-8e20-0f9300fbee3b",
+                "x": 2,
+                "y": 14,
+                "w": 2,
+                "h": 4,
+                "moved": false,
+                "static": false,
+                "z": 0,
+                "config": {
+                    "_type": "tile/data-stream",
+                    "title": "Unmanaged Devices",
+                    "description": "Devices that a collector found on the network but Domotz is not set to monitor, newest first",
+                    "activePluginConfigIds": [
+                        "{{configId}}"
+                    ],
+                    "dataStream": {
+                        "id": "{{dataStreams.[unmanagedDevices]}}",
+                        "name": "unmanagedDevices",
+                        "pluginConfigId": "{{configId}}",
+                        "sort": {
+                            "by": [
+                                [
+                                    "firstSeen",
+                                    "desc"
+                                ]
+                            ]
+                        }
+                    },
+                    "scope": {
+                        "scope": "{{scopes.[Domotz Collectors]}}",
+                        "workspace": "{{workspaceId}}"
+                    },
+                    "timeframe": "none",
+                    "vizSpec": {
+                        "version": "1.0",
+                        "visualization": {
+                            "chartType": "richTable",
+                            "encoding": {
+                                "columns": [
+                                    {
+                                        "field": "name",
+                                        "title": "Device",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "collectorName",
+                                        "title": "Collector",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "firstSeen",
+                                        "title": "First seen",
+                                        "renderer": {
+                                            "type": "date",
+                                            "relative": true
+                                        }
+                                    },
+                                    {
+                                        "field": "vendor",
+                                        "title": "Make",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "type",
+                                        "title": "Type",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    },
+                                    {
+                                        "field": "ipAddresses",
+                                        "title": "IP addresses",
+                                        "renderer": {
+                                            "type": "text"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}
